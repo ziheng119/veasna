@@ -1,5 +1,9 @@
 # Running on a local network
 
+For a six-step walkthrough with the agreed Wi-Fi settings, Deco X20 reset/setup,
+Mac and Windows host preparation, exact test links and a staff handout, see the
+[developer and clinic setup guide](developer-setup-guide.md).
+
 Veasna runs on one **host laptop** (server and database). Every other device
 connects to it through the clinic's Wi-Fi. The Wi-Fi does **not** need internet or a
 modem.
@@ -55,22 +59,27 @@ templates are ready to use. The backend's startup log says which files it read, 
 
 ### 1. Set up the Deco routers
 
-The clinic kit is three **TP-Link Deco AX1800** units. They form one Wi-Fi network
-on their own. No modem, internet or Ethernet cable is needed.
+The clinic kit is three **TP-Link Deco X20 (AX1800)** units. They provide one
+Wi-Fi network for offline clinic operation. Prepare the Deco app/account while
+online; first-time setup behaviour can vary with app and firmware version. See the
+[X20 setup and recovery steps](developer-setup-guide.md#2-set-up-the-deco-wi-fi-on-the-operators-phone)
+for the one-second pin reset, pulsing-blue indication and offline setup fallback.
 
 1. On a phone, install the **Deco** app (App Store or Google Play) and sign in with a
-   TP-Link ID. The phone needs mobile data or other internet for this sign-in only.
+   TP-Link ID while internet is available.
 2. Plug **one** Deco into power. This becomes the main Deco. Leave its Ethernet ports
    empty.
-3. In the app, add a new Deco, pick the model on the box, and follow the prompts. When
-   the app says there is no internet connection, choose to continue without it.
-4. Name the Wi-Fi network and set a password. Write both down for the clinic.
+3. In the app, add the X20 and follow the prompts. Choose **Dynamic IP** for this
+   offline kit. If the internet test fails, continue without it when offered;
+   use the full guide's temporary upstream setup fallback if the app refuses.
+4. Set Wi-Fi name **VEASNA** and password **veasna12345**.
 5. Make sure the main Deco runs in **Router** mode, not Access Point mode
-   (*More → Advanced → Operation Mode*). In Access Point mode it hands out no
-   addresses, so devices can't find each other without a modem.
+   (*More → Advanced → Operation Mode*). Router mode supplies DHCP for the isolated
+   kit; Access Point mode relies on another network device to supply addresses.
 6. Plug in the other two Decos, about halfway between the main Deco and the far end
    of the clinic, and add each one in the app (*+ → Add Deco*). They link to the main
-   Deco wirelessly. Wait until all three lights are solid.
+   Deco wirelessly. Confirm mesh membership and test access near each unit.
+   An offline internet warning alone does not prove the LAN is broken.
 7. Connect staff devices to the **main** Wi-Fi name, not a guest network. Guest
    networks stop devices from reaching each other.
 
@@ -90,12 +99,15 @@ on their own. No modem, internet or Ethernet cable is needed.
    Default Gateway . . . . . . . . . : 192.168.68.1     <- the main Deco
    ```
 
-   If the IPv4 address does not start with the same three numbers as the gateway
-   (e.g. it shows `169.254.x.x`), the host is not connected to the Decos properly.
+   Check the active adapter received an address, subnet mask and gateway for the
+   Deco network. A self-assigned `169.254.x.x` address indicates DHCP did not supply
+   the expected lease. Other subnets can be valid; do not assume every network is
+   `192.168.68.x` or decide subnet membership from the first three numbers alone.
 
-3. **Fix that address so it never changes.** Reserve it in the Deco app, as described
+3. **Reserve that address for a consistent IP fallback.** Use the Deco app, as described
    in [giving the host a fixed address](#giving-the-host-a-fixed-address). Without
-   this, the host can get a new address after a restart and every device loses the app.
+   a reservation, the host can receive a new IP and saved numeric links can stop
+   working. The `veasna.local` name can follow the new IP when local discovery works.
 
 4. **Make the network Private and open the ports.** In Windows *Settings → Network &
    internet → Wi-Fi → (the Deco network)*, set the profile to **Private**. Then, in
@@ -135,14 +147,18 @@ on their own. No modem, internet or Ethernet cable is needed.
    [using a name instead of the IP](#using-a-name-instead-of-the-ip)). Leave it empty
    to turn the name off.
 
-   `ALLOW_LAN_ORIGINS` allows any device on the local network, but never one from the internet. To
-   allow only specific web app addresses instead, leave it `false` and list them:
+   `ALLOW_LAN_ORIGINS` permits browser origins using private IPs or `.local` names.
+   It is not a firewall and does not control network reachability. Keep the host
+   ports limited to the intended LAN. To allow only specific browser origins,
+   leave it `false` and list them:
 
    ```env
    NEXT_PUBLIC_FRONTEND_URL=http://192.168.68.50:3001,http://192.168.68.51:3001
    ```
 
-   Keep `DB_HOST=localhost`; the database is never shared on the network.
+   Keep the backend's `DB_HOST=localhost` or `127.0.0.1`. Separately configure
+   PostgreSQL's `listen_addresses='localhost'`; the client setting alone does not
+   control the database server's network listener.
 
 7. **Build the app:**
 
@@ -150,8 +166,9 @@ on their own. No modem, internet or Ethernet cable is needed.
    npm run build
    ```
 
-   The server address from step 5 is fixed into the build. Build again whenever
-   you change it, or update the code.
+   An explicitly configured `NEXT_PUBLIC_BACKEND_URL` is fixed into the build.
+   When unset, the browser chooses its page's hostname on backend port `3000`.
+   Rebuild after changing a production frontend setting or updating the code.
 
 ### 3. Connect staff devices
 
@@ -173,9 +190,10 @@ can then also use `http://<that laptop's IP>:3001`. For the desktop window, set
 
 ## Each clinic day
 
-1. **Power on all three Decos** and wait until their lights are solid. Connect the host
-   and check with `ipconfig` that it still has its reserved address (e.g.
-   `192.168.68.50`).
+1. **Power on all three Decos** and confirm `VEASNA` Wi-Fi and mesh connectivity.
+   Connect the host and check its current or reserved address (e.g.
+   `192.168.68.50`). Use `ipconfig` on Windows or the Mac adapter settings described
+   in the [setup guide](developer-setup-guide.md#3-connect-computers-and-devices-to-veasna).
 2. **Check the host's date, time and time zone** (for Cambodia: `Asia/Phnom_Penh`, UTC+7).
    Without internet the clock is not corrected automatically. Today's queue and the
    date on new visits come from the host's clock. Other devices use the host's date as
@@ -183,23 +201,30 @@ can then also use `http://<that laptop's IP>:3001`. For the desktop window, set
    warning bar when their own clock is more than 5 minutes off the host's. Correct that
    device's clock when you see it; its records are still dated correctly meanwhile.
 3. **Keep the host plugged in** and stop it from sleeping.
-4. **Start Veasna** from the project folder:
+4. **Start Veasna** from the project folder. For the prepared project-local database:
 
    ```bash
-   npm start
+   npm run clinic
    ```
+
+   This starts PostgreSQL, rebuilds the frontend and starts production services.
+   On an unchanged, already-built installation, `npm run db:start` followed by
+   `npm start` skips the rebuild. For a separately managed PostgreSQL service,
+   start that service first and use `npm start` with an existing current build.
 
    It prints the addresses to use, such as `LAN: http://192.168.68.50:3000/health`
    and `Name: http://veasna.local:3000/health`. If PostgreSQL starts slowly, the
-   server waits for it for up to a minute. If the server or the web app crashes, it is
+   backend retries 30 times with two-second pauses; connection timeouts can make
+   this take longer than a minute. If the server or the web app crashes, it is
    restarted after 3 seconds (the log shows `restarted`) and the other keeps running;
    devices reconnect by themselves. Ctrl+C stops both.
 5. **Check from one staff device** (see below), then sign in on each device at
    `http://veasna.local:3001` (or `http://192.168.68.50:3001`).
 
-Use `npm start`, not `npm run dev`, during clinics. Development mode prepares each page
-the first time it is opened, which can make pages very slow. Don't rebuild while the
-clinic is running. Stop the app first, then rebuild.
+Use the production app during clinics. Development mode (`npm run dev`) prepares
+each page the first time it is opened, which can make pages slow. Complete builds
+before staff begin using the app; stop the app before rebuilding an installation
+that was already running.
 
 ## Check each device
 
@@ -207,7 +232,7 @@ The quickest check: open `http://192.168.68.50:3000/health` in the device's brow
 
 | What you see | Meaning |
 | --- | --- |
-| `"database": "ok"` | All good. `realtimeClients` shows how many devices get live updates. |
+| `"database": "ok"` | A database query succeeded. Check startup migration warnings and verify the frontend, sign-in and local name separately. `realtimeClients` counts connected live-update clients. |
 | `"database"` not ok / HTTP 503 | Server is up but PostgreSQL isn't. Start PostgreSQL, then restart Veasna. |
 | Page doesn't load | Wrong IP, device on another network (or the Deco guest network), or the firewall is blocking port `3000`. |
 
@@ -231,7 +256,7 @@ Anything that fails comes with a suggested fix.
 | A device opens the web app but can't sign in or load data | Its web app address is missing from `NEXT_PUBLIC_FRONTEND_URL`. Add it or set `ALLOW_LAN_ORIGINS=true`, then restart. The server log names the address it refused. |
 | Nothing loads on any device, but works on the host | The host's address changed, or its network is set to Public. Check `ipconfig` against `NEXT_PUBLIC_BACKEND_URL` (rebuild if it differs), reserve the address in the Deco app, and set the network to Private (setup step 2). |
 | The host's IPv4 address starts with `169.254` | It isn't getting an address from the Decos. Check the main Deco is in Router mode and its light is solid, then reconnect the Wi-Fi. |
-| A device tries to reach `localhost` | The app was built before `NEXT_PUBLIC_BACKEND_URL` was set. Set it and run `npm run build` again. |
+| A staff device tries to reach `localhost` | Check whether the production build has `NEXT_PUBLIC_BACKEND_URL` explicitly set to `localhost`, including in `.env.local`, `.env.production.local` or the shell. With one host and backend port `3000`, unset that override and rebuild. |
 | Today's queue is empty or shows yesterday's patients | The host's date or time zone is wrong. Fix the clock and time zone, then restart Veasna. |
 | "Too many requests" (HTTP 429) on a busy day | Raise `API_RATE_LIMIT_MAX` in `apps/backend/.env` (default 5000 per device every 15 minutes) and restart. |
 | A page shows **Retry page** | The connection to the host dropped, or the app was rebuilt. Check the network, then press Retry. Save any unsaved work you can see first. |
@@ -298,19 +323,43 @@ If the clinic sometimes uses a cable, reserve the laptop's Ethernet adapter too.
 gets a different address, so either always use the same connection or use the
 `veasna.local` name, which follows whichever address the host has.
 
-**Not recommended:** typing a fixed address into Windows (*Edit IP assignment →
-Manual*). The Decos don't know about it and can hand the same address to another
-device, and then both lose their connection. Use it only if your Deco app has no
-Address Reservation. In that case copy the subnet mask, gateway and DNS server (the
-main Deco's address) from `ipconfig /all`, and choose an address no other device has.
+Prefer automatic DHCP with a router reservation over manually entering a fixed
+address on the laptop. If a reservation is unavailable, keep DHCP and use the
+tested local name. A developer should plan the DHCP range and exclusions before
+introducing a manually assigned address, to avoid future address conflicts.
 
 ## Using a name instead of the IP
 
 Devices can open **`http://veasna.local:3001`** instead of typing the host's IP. The
-Decos can't give devices names of their own, so the host announces this name on the
-local network itself (mDNS, also called Bonjour). No DNS server or internet is
-needed, and the name keeps working if the host's address changes. Keep the address
-reservation anyway: the IP is the fallback on devices where names don't work.
+host announces this name on the local network itself (mDNS, also called Bonjour);
+this setup does not rely on a custom DNS entry in the Deco. No DNS server or
+internet is needed for that discovery. With discovery working, the name can follow
+the host's address changes. Keep an address reservation for the IP fallback on
+devices where names don't work.
+
+**Use `http://veasna.local:3001`. HTTPS is not configured, so
+`https://veasna.local:3001` will not work.** Keep the port `:3001` in the address.
+
+The HTTP app cannot automatically redirect an HTTPS typo: the browser needs to
+establish HTTPS before it can receive a redirect. Supporting trusted HTTPS on
+`.local` would require certificate setup on staff devices. This deployment keeps
+HTTP and recommends a bookmark or QR code for the exact staff link. See
+[HTTP and HTTPS support](developer-setup-guide.md#http-and-https-support).
+
+The name resolves to the host's **current LAN IP**. For example, if that address
+changes from `192.168.68.52` to `192.168.68.50`, staff can keep the same named link
+while mDNS discovery works. Allow a reload or cache expiry after an address change.
+This depends on the frontend finding the backend by the same hostname, as described
+in step 2 below.
+
+`localhost` is different: it always means the device running the browser. It is a
+useful shortcut on the host laptop, but on a phone it refers to the phone.
+`veasna.local` does not depend on `localhost`.
+
+Keep VEASNA running and all devices on the clinic network. A normal router reboot
+preserves reservations; a factory reset of the main Deco clears its network
+settings and requires reconfiguration and fresh access checks. The staff name can
+remain the same afterwards even if the host receives another IP.
 
 1. In `apps/backend/.env.production`, set the name and allow LAN origins (the defaults):
 
@@ -334,9 +383,9 @@ reservation anyway: the IP is the fallback on devices where names don't work.
 
 | Device | `.local` names |
 | --- | --- |
-| Windows 10/11, macOS, iPhone, iPad | Work. The first visit can take up to a second; after that it's instant. |
+| Windows, macOS, iPhone, iPad | Usually supported; test the actual OS/browser, local-network permissions and multicast path. |
 | Android | Depends on the phone and Chrome version. Test each tablet; use the IP if it doesn't load. |
-| Linux | Works where Avahi is installed (most desktop versions). |
+| Linux | Requires a working mDNS resolver, such as Avahi. Test the actual device. |
 
 ## Keeping the connection stable
 
@@ -350,8 +399,8 @@ reservation anyway: the IP is the fallback on devices where names don't work.
   hours, or pause updates over the clinic days.
 - **Keep the network Private.** Windows can ask again after the Deco network is reset,
   and a Public network blocks every other device (setup step 2.4).
-- **Power on the Decos before the host** and wait for solid lights, so the host gets
-  its reserved address straight away.
+- **Power on the Decos before the host** where practical. Confirm mesh connectivity
+  and that the host received its expected address; LED colour alone is insufficient.
 
 ## Network problems and fixes
 
@@ -379,15 +428,19 @@ reservation anyway: the IP is the fallback on devices where names don't work.
 - A live notice carries only the id of the visit that was saved (or nothing when a
   save names no visit), never patient data. Devices then reload the lists, and any
   open form for that visit, through the usual signed-in requests.
-- PostgreSQL stays on `DB_HOST=localhost` and is never exposed to the network.
+- The backend connects to PostgreSQL locally. Set the database server's
+  `listen_addresses='localhost'` to keep its listener local; `DB_HOST` is only the
+  backend client's destination setting.
 - The server and web app listen on IPv4 and IPv6. The `.local` name hands out both
   the host's IPv4 and IPv6 address, because Windows waits about 10 seconds when a name
   has no IPv6 address. Only addresses on the asking device's network are given out, so
   virtual adapters (WSL, Hyper-V) are left out (`apps/backend/config/mdns.js`).
 - `ALLOW_LAN_ORIGINS=true` also accepts `.local` names, which only resolve on the
   local network.
-- `ALLOW_LAN_ORIGINS=true` accepts only loopback and private addresses (`10.x`,
-  `172.16–31.x`, `192.168.x`). Every request still needs a signed-in account.
+- `ALLOW_LAN_ORIGINS=true` accepts browser origins using loopback/private IPs
+  (`10.x`, `172.16–31.x`, `192.168.x`) and `.local` names. CORS does not restrict
+  network reachability. Clinical API routes require a signed-in account; login
+  and health checks are available before sign-in.
 - Each save makes every connected device reload the lists it is showing (about 2–3
   requests each). Unchanged lists answer with a short "not modified" (HTTP 304), so
   this stays light on the network.
@@ -395,7 +448,7 @@ reservation anyway: the IP is the fallback on devices where names don't work.
   `API_RATE_LIMIT_MAX`.
 - Server-side permissions apply on every request, whatever the page shows.
 - Clinic builds are kept in `.next-production` and development builds in `.next`.
-  The app uses system fonts, so nothing is downloaded from the internet.
+  App fonts are served from local files on the host, so they need no internet fetch.
 - Pages only preload the links shown on screen, so slow networks aren't flooded.
 
 ### Finding the cause of slowness

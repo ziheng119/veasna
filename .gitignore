@@ -17,3 +17,6 @@ coverage/
 
 # database backups (npm run backup)
 backups/
+
+# Project-local PostgreSQL data, logs and credentials
+.local-postgres/
