@@ -16,7 +16,11 @@ out/
 coverage/
 
 # database backups (npm run backup)
-backups/
+/backups/
 
 # Project-local PostgreSQL data, logs and credentials
 .local-postgres/
+
+# Private recovery keys, encrypted artifacts, machine state and upload capabilities
+.recovery/
+*.veasna-pair.json

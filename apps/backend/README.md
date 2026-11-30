@@ -335,3 +335,11 @@ using database settings from the environment or `apps/backend/.env`. Point them
 at a dedicated disposable test database and verify the target before enabling
 them; keep the clinic database out of test runs. See the
 [main README](../../README.md#for-developers).
+
+## Encrypted backup and spare recovery
+
+The optional five-minute encrypted pipeline, backup-only spare, Google Cloud Storage
+uploader, admin **Backups** status page and manual takeover commands are documented
+in the [backup and recovery operator guide](../../docs/backup-recovery.md). With
+`RECOVERY_ENABLED` unset/false, legacy local backup scheduling/retention stays in use.
+Do not run clinic services or account setup on a paired spare.

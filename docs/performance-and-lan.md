@@ -464,3 +464,11 @@ With a clinic build (`npm start`), on a second device:
    live queue updates between two devices and saving should all still work.
 5. Disconnect one device from the network. It should show that it's disconnected, then
    show fresh queues after reconnecting.
+
+## Encrypted backup and spare recovery
+
+The optional five-minute encrypted pipeline, backup-only spare, Google Cloud Storage
+uploader, admin **Backups** status page and manual takeover commands are documented
+in the [backup and recovery operator guide](backup-recovery.md). With
+`RECOVERY_ENABLED` unset/false, legacy local backup scheduling/retention stays in use.
+Do not run clinic services or account setup on a paired spare.

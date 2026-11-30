@@ -8,7 +8,7 @@
   "scripts": {
     "build": "npm run build --workspace apps/frontend",
     "clinic": "npm run db:start && npm run build && npm run start",
-    "start": "concurrently --names server,web --restart-tries -1 --restart-after 3000 \"npm run start:backend\" \"npm run start:frontend\"",
+    "start": "node apps/backend/scripts/clinicGuard.js && concurrently --names server,web --restart-tries -1 --restart-after 3000 \"npm run start:backend\" \"npm run start:frontend\"",
     "dev": "concurrently \"npm run dev:backend\" \"npm run dev:frontend\"",
     "dev:backend": "npm run dev --workspace apps/backend",
     "dev:frontend": "npm run dev --workspace apps/frontend",
@@ -25,7 +25,8 @@
     "seed:demo": "npm run seed:demo --workspace apps/backend",
     "check:lan": "npm run check:lan --workspace apps/backend --",
     "backup": "npm run backup --workspace apps/backend --",
-    "restore": "npm run restore --workspace apps/backend --"
+    "restore": "npm run restore --workspace apps/backend --",
+    "recovery": "node apps/backend/scripts/recovery.js"
   },
   "devDependencies": {
     "concurrently": "^9.2.1"

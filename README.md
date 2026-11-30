@@ -236,3 +236,11 @@ Database changes are applied automatically when the server starts. More detail:
 - [Frontend guide](apps/frontend/README.md): pages and project layout.
 - [Desktop guide](apps/desktop/README.md): the desktop window.
 - [API reference](apps/backend/API_DOCUMENTATION.md): server endpoints.
+
+## Encrypted backup and spare recovery
+
+The optional five-minute encrypted pipeline, backup-only spare, Google Cloud Storage
+uploader, admin **Backups** status page and manual takeover commands are documented
+in the [backup and recovery operator guide](docs/backup-recovery.md). With
+`RECOVERY_ENABLED` unset/false, legacy local backup scheduling/retention stays in use.
+Do not run clinic services or account setup on a paired spare.
