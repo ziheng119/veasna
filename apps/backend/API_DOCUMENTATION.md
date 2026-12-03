@@ -224,8 +224,8 @@ Totals only, with no patient names or notes. Needs `analytics`. See [analytics](
 
 ### Accounts, station data and export
 
-Screening-day accounts see patients queued on their date (and those patients' earlier
-visits; every patient with `view_past`), and save only on that date (to that day's
+Screening-day accounts see patients queued on their date (every patient with `view_past`)
+and that date's visits (every visit with `view_past_visits`), and save only on that date (to that day's
 visits; any visit with `edit_past`). Once the host's date is past it, login
 returns `403` (after the password is checked) and every other request returns `401`
 with a message that the screening has ended. See [accounts](../../docs/user-roles.md).
@@ -233,15 +233,15 @@ with a message that the screening has ended. See [accounts](../../docs/user-role
 - **GET** `accounts`, **POST** `accounts` `{ username, password, screening_date, permissions? }`,
   **PUT** `accounts/{id}` `{ password?, screening_date?, is_active?, permissions? }`,
   **DELETE** `accounts/{id}`: admin only; only screening-day accounts can be changed.
-  `permissions` is a list of `view_today`, `edit_today`, `view_past`, `edit_past`,
-  `pharmacy`, `print`, `analytics` (default `["view_today", "edit_today"]`); what one needs is
+  `permissions` is a list of `view_today`, `edit_today`, `view_past`, `view_past_visits`,
+  `edit_past`, `pharmacy`, `print`, `analytics` (default `["view_today", "edit_today", "view_past"]`); what one needs is
   added, unknown names are dropped, and a value that isn't a list is refused with `400`.
 - **GET** `patients/lookup?q={name}`: returning patients by name
   (3+ letters), identifying fields only.
 - **GET** `form-options`; **PUT** / **DELETE** `form-options/{snellen|tb_red_flags|referral_destinations|consultation_conditions|sticker_colours}`
   (admin). See [station data](../../docs/station-data.md).
 - **GET** `export/patients`: every patient and visit, one row per visit. Needs `print`;
-  without `view_past`, only the patients queued on the account's day.
+  without `view_past_visits`, only the visits on the account's day.
 - **DELETE** `visits/{id}`: removes a visit and all its records. Admin only.
 
 ---
@@ -254,7 +254,7 @@ Save the Snellen's test for a visit. Body: `visit_id`, `left_without_pinhole`, `
 `POST visits/seva/{visit_id}` also takes `referral`: the id of a type on the `seva_referrals` form list (built in: `"cataract_surgery"`, `"seva_general"`), the type the visit was already saved with, or blank/`null` for no referral.
 
 **GET** `visits/referrals?date=YYYY-MM-DD` (or `&from=YYYY-MM-DD&to=YYYY-MM-DD`, or `&all=true`)
-Saved referrals for printing, signed or not, oldest first: one day, a period (both days included) or every date. Needs `print`; without `view_past`, only the account's day. A referral counts on its `referral_date`, or its visit's date when it has none. Each row has the referral fields, `signature`, `signer_name`, `signed_at`, and the patient's `patient_id`, names, `sex`, `address` and `date_of_birth`. `400` unless exactly one of `date`, `from`+`to` or `all=true` is given, or when `from` is after `to`. Never cached.
+Saved referrals for printing, signed or not, oldest first: one day, a period (both days included) or every date. Needs `print`; without `view_past_visits`, only the account's day. A referral counts on its `referral_date`, or its visit's date when it has none. Each row has the referral fields, `signature`, `signer_name`, `signed_at`, and the patient's `patient_id`, names, `sex`, `address` and `date_of_birth`. `400` unless exactly one of `date`, `from`+`to` or `all=true` is given, or when `from` is after `to`. Never cached.
 
 **POST** `visits/referral/{visitId}` `signature` is either drawn strokes (`[[[x, y], ...], ...]`, each 0..1) or an uploaded picture `{ "image": "data:image/png;base64,..." }` (PNG or JPEG, at most 90,000 characters, its contents must match its type); `400` otherwise.
 

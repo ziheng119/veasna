@@ -37,7 +37,7 @@ describe('PermissionPicker', () => {
   test('shows every permission as a toggle, ticked as given', async () => {
     await mount(['view_today', 'edit_today']);
     const toggles = renderer.root.findAll(n => n.type === 'button' && n.props.role === 'checkbox');
-    expect(toggles).toHaveLength(7);
+    expect(toggles).toHaveLength(8);
     expect(toggle("See today's patients").props['aria-checked']).toBe(true);
     expect(toggle('Analytics').props['aria-checked']).toBe(false);
   });
@@ -45,8 +45,8 @@ describe('PermissionPicker', () => {
   test('ticking one that needs others ticks them too, and says so', async () => {
     const onChange = await mount([]);
     await act(async () => toggle('Edit past visits').props.onClick());
-    expect(onChange).toHaveBeenCalledWith(['view_today', 'edit_today', 'view_past', 'edit_past']);
-    expect(text(renderer.root)).toContain("Also ticked: See today's patients, Edit today's queue, See past patients.");
+    expect(onChange).toHaveBeenCalledWith(['view_today', 'edit_today', 'view_past', 'view_past_visits', 'edit_past']);
+    expect(text(renderer.root)).toContain("Also ticked: See today's patients, Edit today's queue, See past patients, See past visits.");
   });
 
   test('pointing at a toggle describes it; Defaults puts back the defaults', async () => {
@@ -55,7 +55,7 @@ describe('PermissionPicker', () => {
     expect(text(renderer.root)).toContain('Add drugs, change stock counts, dispense and cancel prescriptions.');
     const defaults = renderer.root.findAll(n => n.type === 'button' && text(n).includes('Defaults'))[0];
     await act(async () => defaults.props.onClick());
-    expect(onChange).toHaveBeenCalledWith(['view_today', 'edit_today']);
+    expect(onChange).toHaveBeenCalledWith(['view_today', 'edit_today', 'view_past']);
   });
 
   test('with nothing ticked it says the account can only view the queues', async () => {

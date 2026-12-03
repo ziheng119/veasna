@@ -40,6 +40,8 @@ const TABLES = ['users', 'patients', 'visits', 'visit_stations', 'tb_screening',
     await client.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS screening_date DATE;
       INSERT INTO users (id, username, role, is_active, screening_date) VALUES
         (1, 'admin', 'admin', TRUE, NULL), (2, 'dayaccount', 'user', TRUE, '${today}'), (3, 'plainuser', 'user', TRUE, NULL);
+      INSERT INTO users (id, username, role, is_active, screening_date, permissions) VALUES
+        (4, 'pastvisits', 'user', TRUE, '${today}', '{view_today,edit_today,view_past,view_past_visits}');
       INSERT INTO patients (id, english_name, family, last_updated_by) VALUES
         (1, 'Returning Patient', 'A', 1), (2, 'Only Earlier', NULL, 1);
       INSERT INTO visits (id, patient_id, queue_no, visit_date, completed_at, last_updated_by, created_at) VALUES
@@ -118,13 +120,15 @@ const TABLES = ['users', 'patients', 'visits', 'visit_stations', 'tb_screening',
     expect(body.visits.find(v => v.visit_id === 11)).toMatchObject({ has_triage: false, prescription_count: 0, completed_at: null });
   });
 
-  test("non-admin accounts open only today's patients, with their earlier visits", async () => {
+  test("non-admin accounts see past patients by default; earlier visits need See past visits", async () => {
     for (const [id, role] of [[2, 'user'], [3, 'user']]) {
       expect((await as(id, role, '/patient/1')).status).toBe(200);
-      expect((await as(id, role, '/patient/visit/10')).status).toBe(200); // the returning patient's history
-      expect((await as(id, role, '/patient/2')).status).toBe(404); // not queued today
+      expect((await as(id, role, '/patient/visit/10')).status).toBe(404); // the returning patient's history
+      expect((await as(id, role, '/patient/2')).status).toBe(200); // not queued today
       expect((await as(id, role, '/patient/visit/20')).status).toBe(404);
     }
+    expect((await as(4, 'user', '/patient/visit/10')).status).toBe(200);
+    expect((await as(4, 'user', '/patient/visit/20')).status).toBe(200);
     expect((await as(1, 'admin', '/patient/2')).status).toBe(200);
   });
 
@@ -132,8 +136,10 @@ const TABLES = ['users', 'patients', 'visits', 'visit_stations', 'tb_screening',
     const editable = async (id, role) => Object.fromEntries((await as(id, role, '/patient/1')).body.visits
       .map(v => [v.visit_id, v.editable]));
     expect(await editable(1, 'admin')).toEqual({ 10: true, 11: true });
-    expect(await editable(2, 'user')).toEqual({ 10: false, 11: true });
-    expect(await editable(3, 'user')).toEqual({ 10: false, 11: true });
+    // Without See past visits the earlier visit isn't listed at all.
+    expect(await editable(2, 'user')).toEqual({ 11: true });
+    expect(await editable(3, 'user')).toEqual({ 11: true });
+    expect(await editable(4, 'user')).toEqual({ 10: false, 11: true });
     // The flag matches what the server enforces on save (checkDayScope).
     const put = (id, role, url) => request(app).put(url).set('Authorization', `Bearer ${jwt.sign({ id, role }, secret)}`).send({});
     expect((await put(2, 'user', '/visits/10/vitals')).status).toBe(403);

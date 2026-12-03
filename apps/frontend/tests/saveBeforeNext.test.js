@@ -98,6 +98,12 @@ test('a failed save keeps the patient here; another patient\'s Next never saves 
 });
 
 test('Past visits shows only for a returning patient and opens their record, coming back to this queue', async () => {
+  const { useUserStore } = require('../src/stores/useUserStore');
+  const signedIn = useUserStore.getState().user;
+  // Without "See past visits" (the default) there is nothing to open.
+  await mount(2);
+  expect(button('Past visits')).toBeUndefined();
+  useUserStore.setState({ user: { ...signedIn, permissions: ['view_today', 'edit_today', 'view_past', 'view_past_visits'] } });
   await mount(2);
   expect(renderer.root.findAll(node => node.props['data-visit-id'] === 1)[0].findAllByType('button').some(node => label(node).includes('Past visits'))).toBe(false);
   expect(label(button('Past visits'))).toContain('Past visits (2)');
@@ -105,6 +111,7 @@ test('Past visits shows only for a returning patient and opens their record, com
   await act(async () => button('Past visits').props.onClick());
   expect(save).toHaveBeenCalledTimes(1);
   expect(push).toHaveBeenCalledWith(`/patient-details?id=102&from=${encodeURIComponent('/dental?visit=2')}`);
+  useUserStore.setState({ user: signedIn });
 });
 
 test('the open form can ask first: cancelling keeps the patient, before anything is saved', async () => {

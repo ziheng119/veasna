@@ -86,10 +86,12 @@ router.get(
         COALESCE($2::boolean OR v.visit_date = $3::date, FALSE) AS editable
       FROM visits v
       WHERE v.patient_id = $1
+        -- An account without view_past_visits sees its day's visit only (utils/dayScope.js).
+        AND ($4::date IS NULL OR v.visit_date = $4::date)
       ORDER BY v.visit_date DESC, v.created_at DESC
     `;
       const scope = saveScope(req.user);
-      const visitsResult = await db.query(visitsQuery, [id, scope.all, scope.day]);
+      const visitsResult = await db.query(visitsQuery, [id, scope.all, scope.day, req.user.visit_scope_date ?? null]);
 
       res.status(200).json({
         patient: patient,
