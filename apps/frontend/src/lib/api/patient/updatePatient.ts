@@ -19,6 +19,7 @@ export async function updatePatient(
       sex: patientData.sex ?? '',
       phone_number: patientData.phone_number ?? null,
       address: patientData.address ?? null,
+      nid: patientData.nid ?? null,
       expected_updated_at: expectedUpdatedAt,
     };
 

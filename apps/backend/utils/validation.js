@@ -46,4 +46,15 @@ function isRequestId(value) {
   return typeof value === 'string' && /^[A-Za-z0-9_-]{8,64}$/.test(value);
 }
 
-module.exports = { MAX_INT, toPositiveInt, toCount, isIsoDate, localDate, integerParams, isRequestId };
+// Cambodian National Identity Card number: optional free text (formats vary between card issues).
+// Returns the trimmed number, null when blank or left out, or undefined when it is not valid.
+const NID_MAX_LENGTH = 50;
+function optionalNid(value) {
+  if (value === undefined || value === null) return null;
+  if (typeof value !== 'string' && typeof value !== 'number') return undefined;
+  const nid = String(value).trim();
+  if (nid === '') return null;
+  return nid.length <= NID_MAX_LENGTH ? nid : undefined;
+}
+
+module.exports = { MAX_INT, toPositiveInt, toCount, isIsoDate, localDate, integerParams, isRequestId, NID_MAX_LENGTH, optionalNid };

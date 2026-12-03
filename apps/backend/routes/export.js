@@ -14,7 +14,7 @@ router.get('/patients', authenticateToken, async (req, res) => {
     SELECT
       p.id AS patient_id, p.face_id, p.family,
       p.english_name, p.khmer_name, TO_CHAR(p.date_of_birth, 'YYYY-MM-DD') AS date_of_birth, p.sex,
-      p.address, p.phone_number,
+      p.address, p.phone_number, p.nid,
       v.id AS visit_id, TO_CHAR(v.visit_date, 'YYYY-MM-DD') AS visit_date, v.queue_no,
       v.sticker_colour,
       TO_CHAR(v.completed_at, 'YYYY-MM-DD HH24:MI') AS discharged_at, v.auto_discharged,

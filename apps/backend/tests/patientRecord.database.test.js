@@ -85,6 +85,16 @@ const TABLES = ['users', 'patients', 'visits', 'visit_stations', 'tb_screening',
     expect((await put({ address: 'Older app' })).status).toBe(200);
   });
 
+  test('the NID number is saved on a Patient Details edit and kept when an older app leaves it out', async () => {
+    const put = (body) => request(app).put('/patient/2').set('Authorization', `Bearer ${jwt.sign({ id: 1, role: 'admin' }, secret)}`)
+      .send({ english_name: 'Only Earlier', date_of_birth: '1990-01-01', sex: 'F', ...body });
+    expect((await put({ nid: ' 010203040 ' })).body.patient.nid).toBe('010203040');
+    expect((await put({ address: 'No nid sent' })).body.patient.nid).toBe('010203040');
+    expect((await as(1, 'admin', '/patient/2')).body.patient.nid).toBe('010203040');
+    expect((await put({ nid: 'x'.repeat(51) })).status).toBe(400);
+    expect((await put({ nid: '' })).body.patient.nid).toBeNull();
+  });
+
   test('a visit shows its prescriptions, stations, and every station record', async () => {
     const { status, body } = await as(1, 'admin', '/patient/visit/10');
     expect(status).toBe(200);

@@ -347,7 +347,18 @@ function ensureAutoDischarge() {
   return autoDischargePromise;
 }
 
+// patients.nid: the optional Cambodian National Identity Card number.
+let patientNidPromise;
+function ensurePatientNid() {
+  if (!patientNidPromise) {
+    patientNidPromise = runMigration('034_patient_nid.sql')
+      .catch(err => { patientNidPromise = null; throw err; });
+  }
+  return patientNidPromise;
+}
+
 module.exports = {
+  ensurePatientNid,
   ensureAutoDischarge,
   ensureReferOptician,
   ensureEditableSevaReferrals,

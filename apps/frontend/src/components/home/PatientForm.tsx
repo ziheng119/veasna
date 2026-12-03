@@ -103,6 +103,7 @@ const emptyPatientInfo: PatientFormData = {
     sex: "",
     phone_number: "",
     address: "",
+    nid: "",
     age: undefined,
     queue_no: "",
 };
@@ -366,6 +367,7 @@ export function PatientForm({ existingPatients, onSubmit }: PatientFormProps) {
         sex: found.sex,
         address: found.address || "",
         phone_number: found.phone_number || "",
+        nid: found.nid || "",
         age: undefined,
       }));
       setErrors((prev) => ({
@@ -710,6 +712,19 @@ export function PatientForm({ existingPatients, onSubmit }: PatientFormProps) {
                     value={patientInfo.address || ""}
                     onChange={(e) => setPatientInfo(prev => ({ ...prev, address: e.target.value }))}
                     placeholder="Enter address"
+                    className="mt-2"
+                  />
+                </div>
+
+                <div>
+                  <Label htmlFor="nid">Cambodian National Identity Card (NID)</Label>
+                  <Input
+                    id="nid"
+                    value={patientInfo.nid || ""}
+                    onChange={(e) => setPatientInfo(prev => ({ ...prev, nid: e.target.value }))}
+                    placeholder="NID number (optional)"
+                    maxLength={50}
+                    autoComplete="off"
                     className="mt-2"
                   />
                 </div>

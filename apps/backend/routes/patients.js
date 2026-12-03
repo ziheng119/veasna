@@ -112,7 +112,7 @@ router.get('/lookup', authenticateToken, requireRole(['any']), async (req, res) 
   if (q.length < LOOKUP_MIN_LENGTH) return res.status(200).json([]);
   const { rows } = await db.query(
     `SELECT id, face_id, english_name, khmer_name,
-            TO_CHAR(date_of_birth, 'YYYY-MM-DD') AS date_of_birth, sex, address, phone_number, family
+            TO_CHAR(date_of_birth, 'YYYY-MM-DD') AS date_of_birth, sex, address, phone_number, nid, family
      FROM patients
      WHERE english_name ILIKE $1 OR khmer_name ILIKE $1
      ORDER BY english_name ASC LIMIT 10`,
