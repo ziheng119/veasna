@@ -32,7 +32,7 @@ const READINGS: [string, (row: OpticianReferral) => string | null][] = [
 ];
 
 /**
- * Analytics: patients Triage ticked "Refer to optician" for in the period, newest visit first, with
+ * Analytics: patients Triage ticked "Suspected myopia" → "Send to optician" for in the period, newest visit first, with
  * their details and visual acuity readings to take to the optician.
  */
 export default function OpticianSection({ id, date, period, token, refresh, delay }: Props) {
@@ -55,8 +55,8 @@ export default function OpticianSection({ id, date, period, token, refresh, dela
   const count = data?.patients.length ?? 0;
 
   return <SectionCard id={id} icon={Glasses} title="Optician referrals" delay={delay}
-    description={count > 0 ? `${count} ${count === 1 ? "patient" : "patients"}${data?.more ? " or more" : ""} to refer to an optician in this period.` : "Patients ticked “Refer to optician” at Triage."}
-    info="From “Refer to optician” under the visual acuity at Triage, by visit date. The readings are the Snellen test taken at Triage (L left eye, R right eye).">
+    description={count > 0 ? `${count} ${count === 1 ? "patient" : "patients"}${data?.more ? " or more" : ""} to refer to an optician in this period.` : "Patients ticked “Suspected myopia” → “Send to optician” at Triage."}
+    info="From “Suspected myopia” → “Send to optician” under the visual acuity at Triage, by visit date. The readings are the Snellen test taken at Triage (L left eye, R right eye).">
     <div aria-live="polite">
       {error && <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-destructive/10 p-4 text-sm text-destructive">
         <span>{error}</span>

@@ -45,7 +45,7 @@ reporting on a trip afterwards.
   before), **All time**, or **Choose dates** (from and to, by visit date). It is the
   station's **Referral list** pop-up for those dates; the types are edited on
   [Station data](station-data.md).
-- **Optician referrals** lists the patients Triage marked **Suspected cataract** → **Refer to optician** for (under
+- **Optician referrals** lists the patients Triage marked **Suspected myopia** → **Send to optician** for (under
   the visual acuity), newest visit first: name, markers, sex, date of birth, phone,
   address, and the Snellen readings taken (L left eye, R right eye) with the Triage notes.
 - **Referral lists:** under **Patients by referral destination**, each destination shows
