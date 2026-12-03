@@ -19,7 +19,6 @@
   },
   "dependencies": {
     "bcrypt": "^5.1.1",
-    "body-parser": "^1.20.3",
     "cors": "^2.8.5",
     "dotenv": "^16.6.1",
     "express": "^4.21.2",
@@ -31,7 +30,6 @@
     "socket.io": "^4.8.1"
   },
   "devDependencies": {
-    "eslint": "^9.0.0",
     "jest": "^29.7.0",
     "nodemon": "^3.0.3",
     "prettier": "^3.2.5",

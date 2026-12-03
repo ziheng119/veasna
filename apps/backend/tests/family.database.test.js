@@ -21,6 +21,15 @@ describe('family letters', () => {
     expect(nextFamilyLetters(['A', null])).toBe('B');
     expect(nextFamilyLetters(['A', 'C'])).toBe('B');
   });
+
+  test('past Z the next family is AA, then AB; ZZ is followed by AAA', () => {
+    const aToZ = Array.from({ length: 26 }, (_, i) => familyLetters(i));
+    expect(nextFamilyLetters(aToZ)).toBe('AA');
+    expect(nextFamilyLetters([...aToZ, 'AA'])).toBe('AB');
+    // A freed single letter is still used before a new double one.
+    expect(nextFamilyLetters([...aToZ.filter((letter) => letter !== 'Q'), 'AA'])).toBe('Q');
+    expect([701, 702].map(familyLetters)).toEqual(['ZZ', 'AAA']);
+  });
 });
 
 const USER_ID = 2;

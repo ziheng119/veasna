@@ -282,12 +282,14 @@ function ensureLocationsRemoved() {
   return removeLocationsPromise;
 }
 
-// users.permissions: what each non-admin account may do (utils/permissions.js).
+// users.permissions: what each non-admin account may do (utils/permissions.js), with "See past
+// patients" on by default and "See past visits" apart from it (035).
 let accountPermissionsPromise;
 function ensureAccountPermissions() {
   if (!accountPermissionsPromise) {
     accountPermissionsPromise = ensureDayAccountsAndFormOptions()
       .then(() => runMigration('028_account_permissions.sql'))
+      .then(() => runMigration('035_view_past_visits.sql'))
       .catch(err => { accountPermissionsPromise = null; throw err; });
   }
   return accountPermissionsPromise;

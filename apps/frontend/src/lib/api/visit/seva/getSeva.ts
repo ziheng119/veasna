@@ -21,7 +21,6 @@ export async function getSeva(visitId: number): Promise<Seva | null> {
       headers["Authorization"] = `Bearer ${token}`;
     }
 
-    // Add If-None-Match header if we have an ETag for this visit
     if (cachedETags[visitId]) {
       headers["If-None-Match"] = cachedETags[visitId];
     }
@@ -30,9 +29,7 @@ export async function getSeva(visitId: number): Promise<Seva | null> {
       headers 
     });
 
-    // Handle 304 Not Modified (use cached data)
     if (res.status === 304) {
-      console.log(`✅ SEVA for visit ${visitId} not modified, using cache`);
       return cachedSeva[visitId] ?? null;
     }
 
@@ -70,7 +67,6 @@ export async function getSeva(visitId: number): Promise<Seva | null> {
       notes: json.notes ?? "",
     };
 
-    // Update cache and ETag
     cachedSeva[visitId] = data;
     cachedETags[visitId] = res.headers.get("ETag") || "";
 

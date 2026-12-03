@@ -3,7 +3,7 @@
 import { PlusIcon } from "@/assets/icons";
 import { CrossIcon } from "@/assets/icons/CrossIcon";
 import { FullSearchBar } from "@/components/patient-list/FullSearchBar";
-import { PatientPageHeader } from "@/components/patient-list/PageHeader";
+import PageHeader from "@/components/shared/PageHeader";
 import DownloadAllPatientsButton from "@/components/patient-list/DownloadAllPatientsButton";
 import { PatientTable } from "@/components/patient-list/PatientTable";
 import { PatientInfo } from "@/lib/types/patient";
@@ -88,7 +88,7 @@ export default function PatientListPage() {
 
   return (
     <div className={PAGE_SHELL}>
-      <PatientPageHeader/>
+      <PageHeader title="Patient List" />
 
       <div className='flex items-center justify-between gap-4' data-tour="patient-search">
         <FullSearchBar

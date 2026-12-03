@@ -1,6 +1,7 @@
 import * as React from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
+import { STABLE_SCROLLBAR } from "@/lib/pageLayout";
 
 interface PageCardProps {
   title: React.ReactNode;
@@ -39,7 +40,7 @@ export function PageCard({
         </CardTitle>
         {headerExtra}
       </CardHeader>
-      <CardContent className={cn("xl:min-h-0 xl:flex-1 xl:overflow-y-auto", contentClassName)}>{children}</CardContent>
+      <CardContent className={cn("xl:min-h-0 xl:flex-1 xl:overflow-y-auto", STABLE_SCROLLBAR, contentClassName)}>{children}</CardContent>
       {footer}
     </Card>
   );

@@ -13,7 +13,6 @@ export async function getVisit(visitId: number, token: string) {
       'Authorization': `Bearer ${token}`,
     };
 
-    // Add If-None-Match header if we have an ETag for this visit
     if (cachedVisitETags[cacheKey]) {
       headers['If-None-Match'] = cachedVisitETags[cacheKey];
     }
@@ -23,8 +22,6 @@ export async function getVisit(visitId: number, token: string) {
     });
 
     if (res.status === 304 && cachedVisits[cacheKey]) {
-      // Data not modified, return cached
-      console.log(`Visit ${visitId} data not modified, using cache`);
       return cachedVisits[cacheKey];
     }
 
@@ -39,11 +36,9 @@ export async function getVisit(visitId: number, token: string) {
 
     const data = await res.json();
 
-    // Update cache and ETag
     cachedVisits[cacheKey] = data;
     cachedVisitETags[cacheKey] = res.headers.get('ETag') || '';
 
-    console.log(`GET Visit ${visitId} (Success)`);
     return data;
   } catch (err: any) {
     console.error('GET Visit (Error):', err);
@@ -62,5 +57,4 @@ export async function getVisit(visitId: number, token: string) {
 export function clearVisitCache(visitId: number) {
   delete cachedVisits[visitId];
   delete cachedVisitETags[visitId];
-  console.log(`Cleared cache for visit ${visitId}`);
 }

@@ -1,0 +1,2 @@
+# Shell launchers must keep LF line endings on Windows checkouts, or sh cannot run them
+**/skills/impeccable/scripts/impeccable text eol=lf

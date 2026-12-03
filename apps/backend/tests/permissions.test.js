@@ -20,7 +20,8 @@ test('the admin always has every permission; other accounts what was saved, or t
  expect(permissionsFor('invalid', PERMISSIONS)).toEqual([]);
 });
 test('ticking a permission also ticks what it needs; unknown names are dropped', () => {
- expect(normalizePermissions(['edit_past'])).toEqual(['view_today', 'edit_today', 'view_past', 'edit_past']);
+ expect(normalizePermissions(['edit_past'])).toEqual(['view_today', 'edit_today', 'view_past', 'view_past_visits', 'edit_past']);
+ expect(normalizePermissions(['view_past_visits'])).toEqual(['view_today', 'view_past', 'view_past_visits']);
  expect(normalizePermissions(['view_past', 'bogus'])).toEqual(['view_today', 'view_past']);
  expect(normalizePermissions([])).toEqual([]);
  expect(normalizePermissions('analytics')).toBeNull();

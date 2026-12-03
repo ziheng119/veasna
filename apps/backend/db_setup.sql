@@ -36,10 +36,10 @@ CREATE TABLE users (
     password_hash TEXT,
     role VARCHAR(20) NOT NULL DEFAULT 'user',
     is_active BOOLEAN DEFAULT TRUE,
-    -- Set for a screening-day account: it sees only patients queued that day (utils/dayScope.js).
+    -- Set for a screening-day account: it works on that day only (utils/dayScope.js).
     screening_date DATE NULL,
     -- What a non-admin account may do (utils/permissions.js); the admin may do everything.
-    permissions TEXT[] NOT NULL DEFAULT ARRAY['view_today', 'edit_today']::TEXT[],
+    permissions TEXT[] NOT NULL DEFAULT ARRAY['view_today', 'edit_today', 'view_past']::TEXT[],
     last_updated_at TIMESTAMP NOT NULL DEFAULT NOW(),
     last_updated_by INT NULL REFERENCES users(id) ON UPDATE CASCADE,
     created_at TIMESTAMP DEFAULT NOW()

@@ -717,7 +717,7 @@ export function PatientForm({ existingPatients, onSubmit }: PatientFormProps) {
                 </div>
 
                 <div>
-                  <Label htmlFor="nid">Cambodian National Identity Card (NID)</Label>
+                  <Label htmlFor="nid">Other Unique Identifiers - Cambodian National Identity Card (NID)</Label>
                   <Input
                     id="nid"
                     value={patientInfo.nid || ""}

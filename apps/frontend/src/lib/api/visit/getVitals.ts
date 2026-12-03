@@ -1,6 +1,6 @@
 import { backend_url } from "@/constants/env_variable";
 import { Vitals } from "@/lib/types/vitals";
-import formatDate from "@/helper/format_date"; // optional if you want to format dates
+import formatDate from "@/helper/format_date";
 import { useUserStore } from "@/stores/useUserStore";
 import { apiFetch } from "@/lib/api/request";
 
@@ -19,7 +19,6 @@ export async function getVitals(patientId: number, visitId: number): Promise<Vit
       headers['Authorization'] = `Bearer ${token}`;
     }
 
-    // Add If-None-Match header if we have an ETag for this record
     if (cachedETags[cacheKey]) {
       headers['If-None-Match'] = cachedETags[cacheKey];
     }
@@ -27,7 +26,6 @@ export async function getVitals(patientId: number, visitId: number): Promise<Vit
     const res = await apiFetch(`${backend_url}/api/visits/vitals/${patientId}/${visitId}`, { headers });
 
     if (res.status === 304 && cachedVitals[cacheKey]) {
-      console.log(`✅ Vitals for patient ${patientId} visit ${visitId} not modified, using cache`);
       return cachedVitals[cacheKey];
     }
 
@@ -44,7 +42,6 @@ export async function getVitals(patientId: number, visitId: number): Promise<Vit
       created_at: formatDate(json.created_at),
     };
 
-    // Update cache and ETag
     cachedVitals[cacheKey] = data;
     cachedETags[cacheKey] = res.headers.get('ETag') || '';
 

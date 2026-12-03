@@ -162,7 +162,7 @@ export default function FamilyButton({ patient, patients, onOpenChange, onChange
               />
             </div>
 
-            <div role="listbox" aria-label="Patients and families found" className="max-h-72 space-y-1.5 overflow-y-auto p-0.5">
+            <div role="listbox" aria-label="Patients and families found" className="max-h-72 space-y-1.5 overflow-y-auto [scrollbar-gutter:stable] p-0.5">
               {!text && <p className="px-1 text-muted-foreground">Type to search the patient list.</p>}
               {text && targets.length === 0 && <p className="px-1 text-muted-foreground">No one on the patient list matches.</p>}
               {targets.map((target, index) => {

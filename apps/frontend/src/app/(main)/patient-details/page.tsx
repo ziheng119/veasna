@@ -16,7 +16,8 @@ import PatientInfoCard, { PatientRecord } from "@/components/patient-details/Pat
 import VisitRecordTabs from "@/components/patient-details/VisitRecordTabs";
 import { clearPatientCache, getPatient } from "@/lib/api/patient/getPatients";
 import { clearVisitCache, getVisit } from "@/lib/api/visit/getVisit";
-import { canEditSavedData, canEditVisit as canEditVisitFor, isAdmin } from "@/lib/permissions";
+import { can, canEditSavedData, canEditVisit as canEditVisitFor, isAdmin } from "@/lib/permissions";
+import { hostToday } from "@/stores/useHostClockStore";
 import formatDate from "@/helper/format_date";
 import { VisitDetails, VisitSummary } from "@/lib/types/visit";
 import { PAGE_SHELL, PANEL_SCROLL, PANEL_WRAPPER, STABLE_SCROLLBAR } from "@/lib/pageLayout";
@@ -53,6 +54,8 @@ export default function PatientDetailsPage() {
   const canEdit = canEditSavedData(user);
   // Deleting a visit can't be undone, so it stays with the admin account.
   const canDelete = useUserStore((state) => isAdmin(state.user?.role));
+  // Without "See past visits" the host sends only this account's day's visits.
+  const seesPastVisits = can(user, "view_past_visits");
 
   const [patientData, setPatientData] = useState<PatientData | null>(null);
   const [selectedVisitId, setSelectedVisitId] = useState<number | null>(null);
@@ -175,6 +178,9 @@ export default function PatientDetailsPage() {
   const selectedSummary = visits.find(visit => visit.visit_id === selectedVisitId);
   // Visits this account can't change are read-only (the server sends `editable` per visit).
   const canEditVisit = canEditVisitFor(user, selectedSummary);
+  // The visit on the host's clinic day is the current one; every other visit is a past one.
+  const today = hostToday();
+  const isCurrent = (visitDate: string | null | undefined) => visitDate === today;
 
   return (
     <div className={PAGE_SHELL}>
@@ -194,8 +200,8 @@ export default function PatientDetailsPage() {
       </div>
 
       {/* Main Layout: Patient Info (Left 1/3) + Visits/Details (Right 2/3) */}
-      <div className="grid grid-cols-3 gap-6 xl:grid-rows-1 xl:min-h-0 xl:flex-1">
-        <div className={cn("col-span-1", PANEL_SCROLL, STABLE_SCROLLBAR, ENTER)}>
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3 xl:grid-rows-1 xl:min-h-0 xl:flex-1">
+        <div className={cn("lg:col-span-1", PANEL_SCROLL, STABLE_SCROLLBAR, ENTER)}>
           <PatientInfoCard
             patient={patient}
             // Without "Edit past visits", only a patient with a visit this account may change (queued today).
@@ -206,13 +212,16 @@ export default function PatientDetailsPage() {
         </div>
 
         {/* Right Side: Visits List OR Visit Details */}
-        <div className={`col-span-2 ${PANEL_WRAPPER}`}>
+        <div className={`min-w-0 lg:col-span-2 ${PANEL_WRAPPER}`}>
           {selectedVisitId === null ? (
             <Card key="visit-list" className={cn("xl:min-h-0 xl:max-h-full", ENTER_FAST)}>
               <CardHeader>
                 <div>
                   <CardTitle>Visit History</CardTitle>
-                  <CardDescription>{visits.length} total visits</CardDescription>
+                  <CardDescription>
+                    {visits.length} total visits
+                    {!seesPastVisits && " shown. Earlier visits need the \"See past visits\" permission."}
+                  </CardDescription>
                 </div>
                 <div className="relative mt-4">
                   <SearchIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
@@ -233,14 +242,17 @@ export default function PatientDetailsPage() {
                       {dateSearch ? 'No visits found for this date' : 'No visits recorded'}
                     </p>
                   ) : (
-                    filteredVisits.map((visit, index) => (
+                    filteredVisits.map((visit, index) => {
+                      const current = isCurrent(visit.visit_date);
+                      return (
                       <button
                         type="button"
                         key={visit.visit_id}
                         onClick={() => handleVisitClick(visit)}
                         style={{ animationDelay: `${Math.min(index, MAX_STAGGERED_VISITS) * 40}ms` }}
                         className={cn(
-                          "group block w-full cursor-pointer rounded-xl border border-border bg-card p-4 text-left",
+                          "group block w-full cursor-pointer rounded-xl border p-4 text-left",
+                          current ? "border-primary/60 bg-primary/5 ring-1 ring-primary/30" : "border-border bg-card",
                           "transition duration-200 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md",
                           "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:translate-y-0 motion-reduce:transform-none",
                           ENTER_FAST, PRESS,
@@ -253,6 +265,7 @@ export default function PatientDetailsPage() {
                               <span className="font-bold text-lg text-foreground">
                                 {formatDate(visit.visit_date)}
                               </span>
+                              {current ? <Badge className="border-primary bg-primary text-primary-foreground">Current visit</Badge> : <Badge variant="inactive">Past visit</Badge>}
                             </div>
                             <div className="text-sm text-muted-foreground ml-7">
                               Queue: <span className="font-medium">{visit.queue_no}</span>
@@ -278,7 +291,8 @@ export default function PatientDetailsPage() {
                           </div>
                         </div>
                       </button>
-                    ))
+                      );
+                    })
                   )}
                 </div>
               </CardContent>
@@ -305,8 +319,11 @@ export default function PatientDetailsPage() {
                 </div>
                 <div className="mt-2">
                   {/* Prefer the loaded visit so edits to date or queue show at once. */}
-                  <CardTitle className="text-2xl">
+                  <CardTitle className="flex items-center gap-2 text-2xl">
                     {formatDate(visitDetails?.visit_date ?? selectedSummary?.visit_date ?? null)}
+                    {isCurrent(visitDetails?.visit_date ?? selectedSummary?.visit_date)
+                      ? <Badge className="border-primary bg-primary text-primary-foreground">Current visit</Badge>
+                      : <Badge variant="inactive">Past visit</Badge>}
                   </CardTitle>
                   <CardDescription className="text-base mt-1">
                     Queue {visitDetails?.queue_no ?? selectedSummary?.queue_no}

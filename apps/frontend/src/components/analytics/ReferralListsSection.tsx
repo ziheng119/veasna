@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ComponentType, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { printSavedReferrals } from "@/components/shared/PrintReferralsDialog";
 import toast from "react-hot-toast";
 import { FileText, Printer } from "lucide-react";
@@ -26,7 +26,6 @@ const plural = (count: number) => `${count} ${count === 1 ? "patient" : "patient
 
 interface Props {
   id?: string;
-  icon: ComponentType<{ className?: string }>;
   date: string;
   period: AnalyticsPeriod;
   // How the period reads on the printout, e.g. "15 Oct – 21 Oct 2026".
@@ -34,7 +33,6 @@ interface Props {
   token: string;
   // Bumped by the page's Refresh button.
   refresh: number;
-  delay?: number;
 }
 
 /**
@@ -42,7 +40,7 @@ interface Props {
  * destination to list its patients; print one list or every list to take on referral days.
  * Admin only, like the rest of Analytics.
  */
-export default function ReferralListsSection({ id, icon, date, period, dateRange, token, refresh, delay }: Props) {
+export default function ReferralListsSection({ id, date, period, dateRange, token, refresh }: Props) {
   const [data, setData] = useState<AnalyticsReferralLists | null>(null);
   const [error, setError] = useState("");
   const [retry, setRetry] = useState(0);
@@ -82,8 +80,7 @@ export default function ReferralListsSection({ id, icon, date, period, dateRange
     finally { setPrintingReferrals(false); }
   };
 
-  return <SectionCard id={id} icon={icon} title="Patients by referral destination" label="Referral lists" delay={delay}
-    description="Who was referred where in this period. Pick a destination to see its patients. A referral can name several destinations, so the lists can add up to more than the visits with referrals."
+  return <SectionCard id={id} title="Patients by referral destination" label="Referral lists"
     info="Each referred visit is listed once under every destination on its referral, so a patient referred to two places appears in both lists. Unsigned drafts are included. It does not confirm the patient attended."
     actions={<Button type="button" variant="outline" size="sm" disabled={!current || total === 0} onClick={() => print(lists)}>
       <Printer aria-hidden="true" />Print all lists
@@ -91,7 +88,7 @@ export default function ReferralListsSection({ id, icon, date, period, dateRange
     <div aria-live="polite">
       {error && <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-destructive/10 p-4 text-sm text-destructive animate-in fade-in duration-200 motion-reduce:animate-none">
         <span>{error}</span>
-        <button type="button" onClick={() => setRetry(value => value + 1)} className="rounded-full border border-destructive/30 px-3 py-1 font-medium transition hover:bg-destructive/10 active:scale-95">Try again</button>
+        <Button type="button" variant="outline" size="sm" onClick={() => setRetry(value => value + 1)}>Try again</Button>
       </div>}
       {!data && !error && <div role="status" aria-label="Loading referral lists" className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">
         <div className="space-y-3">{[0, 1, 2].map(i => <div key={i} className="h-12 animate-pulse rounded-lg bg-muted motion-reduce:animate-none" style={{ animationDelay: `${i * 100}ms` }} />)}</div>
@@ -143,7 +140,7 @@ export default function ReferralListsSection({ id, icon, date, period, dateRange
           </div>
           {selected.patients.length === 0
             ? <p className="px-4 py-10 text-center text-sm text-muted-foreground">No patients referred to {selected.label} in this period.</p>
-            : <ol key={selected.label} className="max-h-[28rem] divide-y divide-border overflow-y-auto" aria-label={`Patients referred to ${selected.label}`}>
+            : <ol key={selected.label} className="max-h-[28rem] divide-y divide-border overflow-y-auto [scrollbar-gutter:stable]" aria-label={`Patients referred to ${selected.label}`}>
               {selected.patients.map((patient, index) => {
                 const reason = [patient.condition, patient.reason].filter(text => text?.trim()).join(": ");
                 const who = ageSex(patient);

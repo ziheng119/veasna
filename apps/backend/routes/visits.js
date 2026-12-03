@@ -16,7 +16,7 @@ const { normalizeSnellenFields } = require('../utils/snellen');
 const { textOrEmpty, dateOrNull } = require('../utils/partialFields');
 const { TB_MIN_RED_FLAGS, normalizeRedFlags, rejectUnsavableVisit, flagTb, observeTb, TB_ROUTE } = require('../utils/tb');
 const { normalizeVitals } = require('../utils/vitals');
-const { patientOnDaySql } = require('../utils/dayScope');
+const { visitOnDaySql } = require('../utils/dayScope');
 const { normalizeStickerColour, getOptions } = require('../utils/formOptions');
 const { canEditSavedRecords } = require('../utils/permissions');
 const { rejectChangedRecord } = require('../utils/recordVersion');
@@ -56,7 +56,7 @@ const MAX_DOCTOR_NAME = 100;
 
 // Saved referrals to print, for a day, a period or every date (utils/referralFilter.js). Includes
 // completed visits and unsigned drafts, not just patients still queued. An account without
-// view_past gets only its day's visits. Ordered by referral date, then registration.
+// view_past_visits gets only its day's visits. Ordered by referral date, then registration.
 router.get('/referrals', authenticateToken, async (req, res) => {
   const filter = parseReferralFilter(req.query);
   if (filter.error) return res.status(400).json({ error: filter.error });
@@ -76,7 +76,7 @@ router.get('/referrals', authenticateToken, async (req, res) => {
         AND ($3::date IS NULL OR v.visit_date = $3::date)
         AND ($4::int[] IS NULL OR r.visit_id = ANY($4::int[]))
       ORDER BY COALESCE(r.referral_date, v.visit_date) ASC, v.created_at ASC, v.id ASC
-    `, [filter.from, filter.to, req.user.scope_date ?? null, filter.visitIds ?? null]);
+    `, [filter.from, filter.to, req.user.visit_scope_date ?? null, filter.visitIds ?? null]);
     res.setHeader('Cache-Control', 'no-store');
     res.json(rows);
   } catch (error) {
@@ -610,10 +610,10 @@ router.get('/seva-referrals', authenticateToken, async (req, res) => {
       JOIN visits v ON v.id = s.visit_id
       JOIN patients p ON p.id = v.patient_id
       WHERE s.referral IS NOT NULL
-        AND ${patientOnDaySql('p.id', '$1')}
+        AND ${visitOnDaySql('v.visit_date', '$1')}
       ORDER BY v.visit_date DESC, s.last_updated_at DESC
       `,
-      [req.user.scope_date ?? null]
+      [req.user.visit_scope_date ?? null]
     );
     res.status(200).json(rows);
   } catch (err) {
