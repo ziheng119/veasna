@@ -39,8 +39,9 @@ function familyHeading(family: string, results: QueuedPatient[]) {
   return `Family ${family} (${size} ${size === 1 ? "person" : "people"})${more ? `, ${more} more ${more === 1 ? "match" : "matches"}` : ""}`
 }
 
-// A family's letter on its own ("c") or after "family"/"fam" ("family c").
-const FAMILY_QUERY = /^(?:fam(?:ily)?\s*)?([a-z]{1,3})$/
+// A family's letters on their own ("c", "ab") or after "family"/"fam" ("family c"): 1 to 4, as the
+// host allows (A ... Z, AA, AB, ...).
+const FAMILY_QUERY = /^(?:fam(?:ily)?\s*)?([a-z]{1,4})$/
 
 /**
  * Patients matching the query by queue number, name or family letter, in queue-number order. A
@@ -109,15 +110,19 @@ export default function SearchBar() {
     setOpeningVisitId(null)
   }
 
-  // Clicking elsewhere hides the dropdown but keeps what was typed.
+  // Clicking elsewhere closes the search but keeps what was typed, so reopening shows it again.
+  // Not while a chosen patient's page is opening: the row shows where it is going until then.
   useEffect(() => {
-    if (!open) return
+    if (!expanded || isNavigating) return
     const onPointerDown = (event: PointerEvent) => {
-      if (!containerRef.current?.contains(event.target as Node)) setShowSuggestions(false)
+      if (containerRef.current?.contains(event.target as Node)) return
+      setExpanded(false)
+      setShowSuggestions(false)
+      setHighlightedIndex(0)
     }
     document.addEventListener("pointerdown", onPointerDown)
     return () => document.removeEventListener("pointerdown", onPointerDown)
-  }, [open])
+  }, [expanded, isNavigating])
 
   // Collapsing only dismisses the lookup; it does not clear the selected patient.
   const closeSearch = () => {
@@ -254,7 +259,7 @@ export default function SearchBar() {
           {results.length === 0 ? (
             <p className="px-3 py-6 text-center text-sm text-muted-foreground">{emptyMessage}</p>
           ) : (
-            <ul id={listId} role="listbox" aria-label="Patients in today's queue" className="max-h-80 overflow-y-auto p-1">
+            <ul id={listId} role="listbox" aria-label="Patients in today's queue" className="max-h-80 overflow-y-auto [scrollbar-gutter:stable] p-1">
               {results.map((patient, idx) => {
                 const isOpening = opening === patient.visit_id
                 const highlighted = opening ? isOpening : idx === highlightedIndex

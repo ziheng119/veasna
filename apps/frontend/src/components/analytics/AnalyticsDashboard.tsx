@@ -4,11 +4,9 @@ import { PRIMARY_SERIES_COLOR, conditionColor } from "@/constants/consultationCo
 import { useFormOptions } from "@/stores/useFormOptionsStore";
 import { ComponentType, ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import toast from "react-hot-toast";
-import {
-  CalendarDays, CalendarX2, CheckCircle2, ClipboardCheck, FileWarning, HeartPulse, Info, Lightbulb, MapPin, PieChart, Printer,
-  RefreshCw, Send, Stethoscope, Users, X,
-} from "lucide-react";
+import { CalendarDays, CalendarX2, Printer } from "lucide-react";
 import { useUserStore } from "@/stores/useUserStore";
+import { useRealtimeStore } from "@/stores/useRealtimeStore";
 import { getAnalytics, Analytics, AnalyticsPeriod, AnalyticsTrend } from "@/lib/api/analytics";
 import { can } from "@/lib/permissions";
 import { STATIONS } from "@/constants/stations";
@@ -26,8 +24,9 @@ import PartnerNgoSection from "./PartnerNgoSection";
 import OpticianSection from "./OpticianSection";
 import { buildAnalyticsCsv, downloadFile } from "./exportCsv";
 import { analyticsReportDocumentHtml } from "./analyticsReportDocument";
-import { daysCovered, periodRangeText, readableDate } from "./dates";
+import { periodRangeText, readableDate } from "./dates";
 import { enter, ExportMenu, fieldClass, InfoTip, Meter, panel, Segmented, SectionCard, SECTION_SCROLL } from "./ui";
+import PageHeader from "@/components/shared/PageHeader";
 import { hostToday, isoDate } from "@/stores/useHostClockStore";
 
 const PERIODS: { id: AnalyticsPeriod; label: string; title: string }[] = [
@@ -40,7 +39,6 @@ const PERIODS: { id: AnalyticsPeriod; label: string; title: string }[] = [
 const PERIOD_NAMES: Record<AnalyticsPeriod, string> = { day: "Single day", week: "Past week", month: "Past 30 days", trip: "This trip", all: "Overall" };
 const PERIOD_OFFSET: Partial<Record<AnalyticsPeriod, number>> = { week: 6, month: 29 };
 const AGE_GROUPS = ["Under 18", "18–59", "60+", "Unknown"];
-const GUIDE_KEY = "veasna.analytics.guideDismissed";
 const SECTIONS = [
   { id: "overview", label: "Summary" },
   { id: "follow-up", label: "Follow-up" },
@@ -75,7 +73,7 @@ function readUrlFilters(): { period?: AnalyticsPeriod; date?: string } {
   return { ...(isPeriod(period) && { period }), ...(isDate(date) && date <= hostToday() && { date }) };
 }
 
-/** One sentence for the whole period, e.g. "On 18 Nov 2026, 42 patients were reached and 30 consulted; …". */
+/** One sentence for the whole period, for the printed report, e.g. "On 18 Nov 2026, 42 patients were reached and 30 consulted; …". */
 export function headlineSentence(data: Analytics, period: AnalyticsPeriod, live: boolean, range: string): string {
   const s = data.summary;
   const clinicDays = data.days?.length ?? 0;
@@ -91,34 +89,16 @@ export function headlineSentence(data: Analytics, period: AnalyticsPeriod, live:
   return `${parts[0]}; ${parts[1]}; ${parts[2]}.`;
 }
 
-// The headline with its numbers in semibold, and its last clause (who is still open) in Caution
-// Amber ink, or Done Green when every visit was discharged. The words say the same without colour.
-function Headline({ text, live }: { text: string; live: boolean }) {
-  const clauses = text.replace(/\.$/, "").split("; ");
-  const last = clauses.pop() ?? "";
-  // Counts in semibold; dates and notes in brackets, e.g. "(17 – 18 Nov 2026)", stay plain.
-  const numbers = (part: string) => part.split(/(\([^)]*\))/).flatMap((chunk, c) => c % 2 ? [chunk]
-    : chunk.split(/(\d+)/).map((piece, i) => i % 2 ? <span key={`${c}-${i}`} className="font-semibold tabular-nums">{piece}</span> : piece));
-  const allDone = last.startsWith("every visit");
-  return <p className={cn(enter, "max-w-4xl text-lg leading-7")}>
-    {clauses.map((clause, i) => <span key={i}>{numbers(clause)}; </span>)}
-    <span className={allDone ? "text-success-ink" : live ? "text-warning-ink" : "text-foreground"}>{numbers(last)}</span>.
-  </p>;
-}
-
-function StatCard({ icon: Icon, label, value, detail, info, delay, action, meter, detailTone }: {
-  icon: ComponentType<{ className?: string }>; label: string; value: number; detail: ReactNode; info: string; delay: number;
+function StatCard({ label, value, detail, info, action, meter, detailTone }: {
+  label: string; value: number; detail: ReactNode; info: string;
   action?: { label: string; icon: ComponentType<{ className?: string }>; onClick: () => void };
   // The value's share of a whole, as a split bar under it.
   meter?: { parts: { value: number; className: string }[]; total: number };
   detailTone?: string;
 }) {
   const ActionIcon = action?.icon;
-  return <article style={{ animationDelay: `${delay}ms` }} className={cn(panel, enter, "flex flex-col")}>
-    <div className="flex items-center justify-between gap-2">
-      <div className="flex items-center gap-1"><h3 className="text-sm font-medium text-muted-foreground">{label}</h3><InfoTip label={label}>{info}</InfoTip></div>
-      <Icon className="size-4 text-muted-foreground" aria-hidden="true" />
-    </div>
+  return <article className={cn(panel, enter, "flex flex-col")}>
+    <div className="flex items-center gap-1"><h3 className="text-sm font-medium text-muted-foreground">{label}</h3><InfoTip label={label}>{info}</InfoTip></div>
     <p className="my-2 text-3xl font-semibold tabular-nums">{value}</p>
     {meter && <Meter {...meter} className="mb-2" />}
     <p className={cn("text-xs leading-5", detailTone ?? "text-muted-foreground")}>{detail}</p>
@@ -134,28 +114,18 @@ export default function AnalyticsDashboard() {
   const canPrint = useUserStore(state => can(state.user, "print"));
   const [date, setDate] = useState(() => readUrlFilters().date ?? hostToday());
   const conditions = useFormOptions("consultation_conditions");
-  const [chosenCondition, setCondition] = useState("diabetes");
-  // Falls back to the first listed condition if the chosen one was removed on the Station data page.
-  const condition = conditions.some(item => item.id === chosenCondition) ? chosenCondition : conditions[0]?.id ?? "";
   const [period, setPeriod] = useState<AnalyticsPeriod>(() => readUrlFilters().period ?? "day");
   const [data, setData] = useState<Analytics | null>(null);
   const [trend, setTrend] = useState<AnalyticsTrend | null>(null);
   const [error, setError] = useState("");
-  const [refresh, setRefresh] = useState(0);
+  // The top bar's Refresh button reloads every section; "Try again" after an error does too.
+  const requested = useRealtimeStore(state => state.refreshRequests);
+  const [retry, setRetry] = useState(0);
+  const refresh = requested + retry;
   const [loading, setLoading] = useState(false);
-  const [showGuide, setShowGuide] = useState(false);
   const [activeSection, setActiveSection] = useState("overview");
   const [printingReferrals, setPrintingReferrals] = useState(false);
   const pageRef = useRef<HTMLDivElement>(null);
-
-  // Storage can be unavailable (private windows, blocked site data); the guide then just shows.
-  useEffect(() => {
-    try { setShowGuide(localStorage.getItem(GUIDE_KEY) !== "1"); } catch { setShowGuide(true); }
-  }, []);
-  const dismissGuide = () => {
-    setShowGuide(false);
-    try { localStorage.setItem(GUIDE_KEY, "1"); } catch { /* Preference is optional. */ }
-  };
 
   // Keep the address in step with the filters (replace, so Back still leaves the page).
   useEffect(() => {
@@ -231,13 +201,13 @@ export default function AnalyticsDashboard() {
   };
 
   const cards = shown ? [
-    { icon: Users, label: "Patients reached", value: shown.summary.people,
+    { label: "Patients reached", value: shown.summary.people,
       detail: `${plural(shown.summary.visits, "registered visit")}`, info: "Different people registered in this period. Someone who visits more than once is counted once." },
-    { icon: Stethoscope, label: "Patients consulted", value: shown.summary.consultedPeople,
+    { label: "Patients consulted", value: shown.summary.consultedPeople,
       detail: shown.summary.people ? `${Math.round(shown.summary.consultedPeople / shown.summary.people * 100)}% of patients reached` : "No patients yet",
       meter: { total: shown.summary.people, parts: [{ value: shown.summary.consultedPeople, className: "bg-primary" }] },
       info: "Different people whose Consult station was marked complete. Saving notes alone does not count." },
-    { icon: Send, label: "Visits with referrals", value: shown.summary.referralVisits,
+    { label: "Visits with referrals", value: shown.summary.referralVisits,
       detail: shown.summary.unsignedReferrals ? `Including ${shown.summary.unsignedReferrals} unsigned` : shown.summary.referralVisits ? "All signed" : "None saved",
       detailTone: shown.summary.unsignedReferrals ? "font-medium text-warning-ink" : undefined,
       meter: { total: shown.summary.referralVisits, parts: [
@@ -245,7 +215,7 @@ export default function AnalyticsDashboard() {
         { value: shown.summary.unsignedReferrals, className: "bg-warning" }] },
       info: "Visits with a saved referral form, signed or not. A referral can name several destinations, so the destination lists below can add up to more. It does not confirm the patient attended.",
       action: canPrint ? { label: "Print referral letters", icon: Printer, onClick: () => setPrintingReferrals(true) } : undefined },
-    { icon: CheckCircle2, label: "Visits discharged", value: shown.summary.dischargedVisits,
+    { label: "Visits discharged", value: shown.summary.dischargedVisits,
       detail: `${shown.summary.visits - shown.summary.dischargedVisits} ${live ? "still in the clinic" : "not discharged"}`,
       detailTone: live && shown.summary.visits > shown.summary.dischargedVisits ? "font-medium text-warning-ink" : undefined,
       meter: { total: shown.summary.visits, parts: [
@@ -259,8 +229,7 @@ export default function AnalyticsDashboard() {
   const days = shown?.days ?? [];
   const maxDayPeople = Math.max(1, ...days.map(day => day.people));
 
-  const workload = shown && <SectionCard icon={ClipboardCheck} title="Station workload" delay={live ? 120 : 300}
-    description={live ? "How many visits each station has, has finished, and is serving now." : "How many visits each station had, finished, and left open."}
+  const workload = shown && <SectionCard title="Station workload"
     info={<>Counts visits, not people. {live ? "Waiting means the visit is at this station now." : "Not discharged means the visit was still at this station when it was left open."} Reopening a station puts it back to pending.</>}>
     <div className="overflow-x-auto">
       <table className="w-full min-w-[22rem] text-left text-sm">
@@ -290,18 +259,9 @@ export default function AnalyticsDashboard() {
   </SectionCard>;
 
   return <div ref={pageRef} className="flex flex-col gap-5 pb-8 text-foreground">
-    <header className="flex flex-wrap items-end justify-between gap-4">
-      <div className="min-w-0">
-        <h1 className="text-3xl font-bold">Clinic analytics</h1>
-        <p className="mt-1 text-sm text-muted-foreground">Totals for a day, a week, a trip or all time, and who still needs follow-up.</p>
-      </div>
-      <div className="flex items-center gap-2">
-        <Button type="button" variant="outline" size="icon" aria-label="Refresh data" title="Reload data" className="group size-10" disabled={loading || !date} onClick={() => setRefresh(value => value + 1)}>
-          <RefreshCw className={cn("size-4 transition-transform duration-500", loading ? "animate-spin motion-reduce:animate-none" : "group-hover:rotate-90")} aria-hidden="true" />
-        </Button>
+    <PageHeader title="Clinic analytics" actions={<>
         <ExportMenu disabled={!shown || !current} onCsv={exportCsv} onPrint={printReport} />
-      </div>
-    </header>
+      </>} />
 
     {/* Filters and section links stay in reach while the page scrolls (main is the scroll area). */}
     <div className="sticky -top-5 z-20 -mx-6 border-b border-border bg-background/95 px-6 pb-3 pt-4 backdrop-blur-md">
@@ -338,19 +298,10 @@ export default function AnalyticsDashboard() {
       </nav>}
     </div>
 
-    {showGuide && <aside aria-label="How to use this page" className={cn(enter, "flex items-start gap-3 rounded-lg border border-primary/20 bg-primary/5 px-4 py-3 text-sm")}>
-      <Lightbulb className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
-      <p className="flex-1 leading-6"><span className="font-semibold">How to use this page: </span>
-        pick a period and date above, tap <Info className="inline size-3.5 align-[-2px]" aria-label="info" /> on any card to see what it means, and use the links above to jump between sections. Export prints a one-page report.</p>
-      <Button type="button" variant="ghost" size="icon" aria-label="Hide guide" onClick={dismissGuide} className="size-7 shrink-0 text-primary">
-        <X className="size-4" aria-hidden="true" />
-      </Button>
-    </aside>}
-
     <div aria-live="polite">
       {error && <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-destructive/10 p-4 text-sm text-destructive animate-in fade-in duration-200">
         <span>{error}</span>
-        <Button type="button" variant="outline" size="sm" onClick={() => setRefresh(value => value + 1)}>Try again</Button>
+        <Button type="button" variant="outline" size="sm" onClick={() => setRetry(value => value + 1)}>Try again</Button>
       </div>}
       {loading && !shown && !error && <div role="status" aria-label="Loading clinic activity" className="space-y-5">
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{[0, 1, 2, 3].map(i => <div key={i} className="h-36 animate-pulse rounded-xl bg-muted motion-reduce:animate-none" style={{ animationDelay: `${i * 100}ms` }} />)}</div>
@@ -371,18 +322,16 @@ export default function AnalyticsDashboard() {
     {shown && hasVisits && <div className={cn("flex flex-col gap-5 transition-opacity duration-200", !current && "opacity-60")} aria-busy={!current}>
       <section id="overview" aria-label="Clinic activity" className={cn(SECTION_SCROLL, "space-y-4")}>
         <h2 className="sr-only">Summary</h2>
-        <Headline text={headlineSentence(shown, period, live, range)} live={live} />
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          {cards.map((card, i) => <StatCard key={card.label} {...card} delay={i * 70} />)}
+          {cards.map(card => <StatCard key={card.label} {...card} />)}
           {canPrint && <PrintReferralsDialog open={printingReferrals} onOpenChange={setPrintingReferrals}
             choices={["today", "date", "period", "all"]} initialDate={date} />}
         </div>
         {/* While the clinic is open, the stations come first: where patients are waiting now. */}
         {live && workload}
-        {days.length > 1 && <SectionCard icon={MapPin} title="By clinic day" delay={140}
-          description={`${plural(days.length, "clinic day")} in this period${period === "trip" && data?.startDate ? `, over ${plural(daysCovered(data.startDate, date), "calendar day")}` : ""}, with the screening-day account (named for the village) used on each.`}
-          info="Patients are counted once per day, so someone seen on two days appears on both and the rows can add up to more than Patients reached. Each bar is that day's patients against the busiest day; the darker part was consulted.">
-          <div className="max-h-80 overflow-auto">
+        {days.length > 1 && <SectionCard title={`By clinic day (${days.length})`}
+          info="The village column is the screening-day account used that day. Patients are counted once per day, so someone seen on two days appears on both and the rows can add up to more than Patients reached. Each bar is that day's patients against the busiest day; the darker part was consulted.">
+          <div className="max-h-80 overflow-auto [scrollbar-gutter:stable]">
             <table className="w-full min-w-[28rem] text-left text-sm">
               <thead className="sticky top-0 bg-card text-xs text-muted-foreground"><tr>
                 <th className="pb-3 font-medium">Date</th><th className="pb-3 font-medium">Village account</th>
@@ -405,71 +354,41 @@ export default function AnalyticsDashboard() {
         </SectionCard>}
       </section>
 
-      {token && <FollowUpSection id="follow-up" date={date} period={period} live={live} token={token} refresh={refresh} delay={150} />}
+      {token && <FollowUpSection id="follow-up" date={date} period={period} live={live} token={token} refresh={refresh} />}
 
-      {token && <TrendSection id="trends" date={date} period={period} token={token} refresh={refresh} onLoaded={onTrendLoaded} delay={175} />}
+      {token && <TrendSection id="trends" date={date} period={period} token={token} refresh={refresh} onLoaded={onTrendLoaded} />}
 
-      <SectionCard id="conditions" icon={HeartPulse} title="Conditions seen in consultation" label="Condition analytics" delay={200}
-        description="Based on the condition categories doctors tick at the Consult station."
-        info="Each patient counts once per condition in this period, but can appear under several conditions. A consultation counts as recorded once a category or None is ticked; one with nothing ticked is not treated as 'no condition'.">
-        <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
-          <div className="space-y-4">
-            <div>
-              <h3 className="text-sm font-medium">Conditions addressed in consultation</h3>
-              <p className="mt-1 text-xs text-muted-foreground">Pick a condition, or tap one in the chart.</p>
-            </div>
-            <label className="flex flex-col gap-1.5 text-xs font-medium text-muted-foreground">Condition
-              <select aria-label="Condition" value={condition} onChange={event => setCondition(event.target.value)} className={cn(fieldClass, "text-foreground")}>
-                {conditions.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
-              </select>
-            </label>
-            <div key={condition} className="rounded-lg bg-muted/50 p-4 animate-in fade-in duration-300 motion-reduce:animate-none">
-              <p className="flex items-center gap-2 text-sm font-medium">
-                <span className="size-2.5 rounded-full" style={{ background: conditionColor(condition, conditions) }} aria-hidden="true" />
-                Patients consulted with {conditions.find(item => item.id === condition)?.label.toLowerCase()}
-              </p>
-              {consulted > 0 && reviewed === 0
-                ? <p className="mt-2 text-sm text-muted-foreground"><span className="font-semibold text-foreground">Not recorded</span>: no consultation in this period has conditions ticked yet.</p>
-                : <p className="mt-2 text-3xl font-semibold tabular-nums">{shown.conditions?.find(item => item.id === condition)?.count ?? 0}</p>}
-            </div>
-            <div>
-              <div className="mb-1.5 flex justify-between gap-3 text-xs text-muted-foreground"><span>Consultations with conditions recorded (None counts)</span><span className="shrink-0 tabular-nums">{reviewed} of {consulted}</span></div>
-              <div className="h-2 overflow-hidden rounded-full bg-muted" role="progressbar" aria-label="Consultations with conditions recorded" aria-valuemin={0} aria-valuemax={consulted} aria-valuenow={reviewed}>
-                <div className="bar-grow h-full rounded-full bg-primary" style={{ width: `${consulted ? reviewed / consulted * 100 : 0}%` }} />
-              </div>
-            </div>
-            {reviewed < consulted && <p className="rounded-lg border border-warning-line bg-warning-soft p-3 text-xs leading-5 text-warning-ink">Incomplete condition data: {consulted - reviewed} of {consulted} consultations have nothing ticked. Counts reflect recorded selections only.</p>}
-          </div>
-          <div className="min-w-0">
-            <div className="mb-4 flex items-center gap-2"><PieChart className="size-4 text-muted-foreground" aria-hidden="true" /><h3 className="text-sm font-medium">Condition mix</h3>
-              <InfoTip label="Condition mix">Each slice is that condition&apos;s share of all conditions ticked in this period. A patient with two conditions adds to both slices, so the total is selections, not patients.</InfoTip></div>
-            {conditionTotal > 0
-              ? <DonutChart caption="Condition mix for the selected period" centerLabel="conditions ticked" selected={condition} onSelect={setCondition}
-                  items={shown.conditions.map(item => ({ ...item, color: conditionColor(item.id, conditions) }))} />
-              : <p className="grid h-48 place-items-center rounded-lg border border-dashed border-border text-sm text-muted-foreground">No conditions recorded for this period.</p>}
-          </div>
-        </div>
+      <SectionCard id="conditions" title="Conditions seen in consultation" label="Condition analytics"
+        info="The condition categories doctors tick at Consult. Each patient counts once per condition but can appear under several, so the total is selections, not patients. A consultation with nothing ticked is not treated as 'no condition'.">
+        {consulted > 0 && reviewed === 0
+          ? <p className="grid h-48 place-items-center rounded-lg border border-dashed border-border px-4 text-center text-sm text-muted-foreground"><span><span className="font-semibold text-foreground">Not recorded</span>: no consultation in this period has conditions ticked yet.</span></p>
+          : conditionTotal > 0
+            ? <div className="max-w-2xl"><DonutChart caption="Condition mix for the selected period" centerLabel="conditions ticked"
+                items={shown.conditions.map(item => ({ ...item, color: conditionColor(item.id, conditions) }))} /></div>
+            : <p className="grid h-48 place-items-center rounded-lg border border-dashed border-border text-sm text-muted-foreground">No conditions recorded for this period.</p>}
+        <p className={cn("mt-4 text-xs tabular-nums", reviewed < consulted ? "font-medium text-warning-ink" : "text-muted-foreground")}>
+          {reviewed} of {consulted} consultations have conditions recorded{reviewed < consulted && "; counts cover those only"}.
+        </p>
       </SectionCard>
 
-      {token && <ReferralListsSection id="referrals" icon={Send}
-        date={date} period={period} dateRange={range} token={token} refresh={refresh} delay={225} />}
+      {token && <ReferralListsSection id="referrals"
+        date={date} period={period} dateRange={range} token={token} refresh={refresh} />}
 
-      {token && <PartnerNgoSection id="partner-ngo" token={token} refresh={refresh} delay={250} />}
+      {token && <PartnerNgoSection id="partner-ngo" token={token} refresh={refresh} />}
 
-      {token && <OpticianSection id="optician" date={date} period={period} token={token} refresh={refresh} delay={275} />}
+      {token && <OpticianSection id="optician" date={date} period={period} token={token} refresh={refresh} />}
 
       <section id="operations" aria-label="Clinic operations" className={cn(SECTION_SCROLL, "grid gap-5 lg:grid-cols-2")}>
         <h2 className="sr-only">Clinic operations</h2>
         {!live && workload}
-        <SectionCard icon={Users} title="Who we reached" delay={350}
-          description="Different patients by age group." info="Age is worked out on the selected date. Missing or future birth dates are shown as Unknown.">
+        <SectionCard title="Patients by age group" info="Different patients, by age on the selected date. Missing or future birth dates are shown as Unknown.">
           <BarList color={PRIMARY_SERIES_COLOR} unit="patients" items={AGE_GROUPS.map(label => {
             const count = shown.ages.find(item => item.label === label)?.count ?? 0;
             return { id: label, label, value: count, detail: shown.summary.people ? `${Math.round(count / shown.summary.people * 100)}%` : undefined };
           })} />
         </SectionCard>
-        <SectionCard icon={FileWarning} title="Documentation check" delay={400} className={live ? undefined : "lg:col-span-2"}
-          description="Records that may need a second look." info="These are prompts for review, not measures of clinical quality. Saved notes do not necessarily mean a consultation is complete. Unsigned referrals are named under Needs follow-up.">
+        <SectionCard title="Documentation check" className={live ? undefined : "lg:col-span-2"}
+          info="These are prompts for review, not measures of clinical quality. Saved notes do not necessarily mean a consultation is complete. Unsigned referrals are named under Needs follow-up.">
           <dl className="space-y-1 text-sm">
             {([
               ["Visits with non-empty consultation notes", shown.summary.notesSaved, false],

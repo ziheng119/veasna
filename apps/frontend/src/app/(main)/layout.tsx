@@ -26,7 +26,10 @@ export default async function MainLayout({
           <ClockWarning />
           {/* A station page split into queue and patient (StationSurface) fills the page edge to edge
               from lg, so drops the padding and max width. */}
-          <main className="flex-1 min-h-0 w-full overflow-y-auto bg-background px-6 py-5 lg:has-[[data-station-surface]]:p-0">
+          {/* relative: hidden screen-reader text (sr-only, absolutely placed) stays inside main
+              instead of stretching the window below the footer. The gutter is kept so content
+              doesn't shift sideways when a page becomes tall enough to scroll. */}
+          <main className="relative flex-1 min-h-0 w-full overflow-y-auto [scrollbar-gutter:stable] bg-background px-6 py-5 lg:has-[[data-station-surface]]:p-0">
             <div className="mx-auto w-full max-w-[1600px] lg:h-full lg:has-[[data-station-surface]]:max-w-none">
               <PageTransition><GuidePage>{children}</GuidePage></PageTransition>
             </div>

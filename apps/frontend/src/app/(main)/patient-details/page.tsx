@@ -194,8 +194,8 @@ export default function PatientDetailsPage() {
       </div>
 
       {/* Main Layout: Patient Info (Left 1/3) + Visits/Details (Right 2/3) */}
-      <div className="grid grid-cols-3 gap-6 xl:grid-rows-1 xl:min-h-0 xl:flex-1">
-        <div className={cn("col-span-1", PANEL_SCROLL, STABLE_SCROLLBAR, ENTER)}>
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3 xl:grid-rows-1 xl:min-h-0 xl:flex-1">
+        <div className={cn("lg:col-span-1", PANEL_SCROLL, STABLE_SCROLLBAR, ENTER)}>
           <PatientInfoCard
             patient={patient}
             // Without "Edit past visits", only a patient with a visit this account may change (queued today).
@@ -206,7 +206,7 @@ export default function PatientDetailsPage() {
         </div>
 
         {/* Right Side: Visits List OR Visit Details */}
-        <div className={`col-span-2 ${PANEL_WRAPPER}`}>
+        <div className={`min-w-0 lg:col-span-2 ${PANEL_WRAPPER}`}>
           {selectedVisitId === null ? (
             <Card key="visit-list" className={cn("xl:min-h-0 xl:max-h-full", ENTER_FAST)}>
               <CardHeader>

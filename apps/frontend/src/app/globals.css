@@ -31,6 +31,17 @@
   background-color: var(--muted-foreground);
 }
 
+/* A table whose header row stays at the top while it scrolls: the scrollbar starts below the
+   header (--table-head, set by the table) instead of running beside it. Chromium/WebKit only;
+   Firefox keeps a full-height scrollbar. The background stays put while the rows scroll, so the
+   header's colour runs on through the scrollbar's space to the table's edge. */
+.scroll-below-head {
+  background: linear-gradient(var(--muted) 0 var(--table-head, 0px), var(--card) 0);
+}
+.scroll-below-head::-webkit-scrollbar-track:vertical {
+  margin-top: var(--table-head, 0px);
+}
+
 /* TeX Gyre Heros (a free Helvetica lookalike, GUST Font License) is served from public/fonts by
    the host, so every LAN device shows the same font without internet. */
 @font-face {
@@ -193,24 +204,6 @@
   100% { transform: scale(1); box-shadow: 0 0 0 10px color-mix(in oklch, var(--success) 0%, transparent); }
 }
 .ready-pop { animation: ready-pop 600ms cubic-bezier(0.2, 0.8, 0.2, 1); }
-
-/* Analytics "Needs follow-up" while anything is outstanding: a slow red pulse on the card's border.
-   On ::after so it doesn't replace the card's entrance animation. */
-/* Only opacity is animated: browsers may step, not blend, between color-mix() colours, which
-   showed as the glow switching on and off. The ring's colour and glow are fixed. */
-@keyframes attention-glow { from { opacity: 0.35; } to { opacity: 1; } }
-.attention-glow { position: relative; }
-.attention-glow::after {
-  content: ""; position: absolute; inset: -1px; border-radius: inherit; pointer-events: none;
-  border: 1px solid color-mix(in oklch, var(--destructive) 75%, transparent);
-  box-shadow: 0 0 16px 2px color-mix(in oklch, var(--destructive) 28%, transparent);
-  /* Swells and eases back (alternate), slow in and slow out each way, never fully off. */
-  animation: attention-glow 3s cubic-bezier(0.37, 0, 0.63, 1) infinite alternate;
-  will-change: opacity;
-}
-@media (prefers-reduced-motion: reduce) {
-  .attention-glow::after { animation: none; opacity: 0.7; }
-}
 
 /* Drag-and-drop lists (components/shared/SortableList.tsx): the lifted row and the gap it leaves. */
 @keyframes lift-in { from { transform: scale(1); box-shadow: none; } to { transform: scale(1.02); } }

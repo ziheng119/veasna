@@ -41,7 +41,7 @@ test('shows real counts, distinguishes proposed metrics and discards obsolete re
   try {
     await act(async () => { renderer = create(React.createElement(Dashboard)); });
     expect(JSON.stringify(renderer.toJSON())).toContain('Patients consulted');
-    expect(JSON.stringify(renderer.toJSON())).toContain('Conditions addressed in consultation');
+    expect(JSON.stringify(renderer.toJSON())).toContain('Conditions seen in consultation');
     getAnalytics.mockImplementationOnce((date, token, signal) => {
       oldSignal = signal;
       return new Promise(resolve => { resolveOld = () => resolve(sample(date)); });
@@ -56,7 +56,9 @@ test('shows real counts, distinguishes proposed metrics and discards obsolete re
     expect(alert.findByType('button').children.join('')).toBe('Try again');
     expect(JSON.stringify(renderer.toJSON())).not.toContain('Patients consulted');
     getAnalytics.mockImplementationOnce((date, _token, _signal, period) => Promise.resolve({ ...sample(date), period, summary: { ...sample(date).summary, people: 0, visits: 0 } }));
-    await act(async () => renderer.root.findAllByProps({ 'aria-label': 'Refresh data' })[0].props.onClick());
+    // The top bar's Refresh button reloads Analytics too (the page has no button of its own).
+    expect(renderer.root.findAllByProps({ 'aria-label': 'Refresh data' })).toHaveLength(0);
+    await act(async () => require('../src/stores/useRealtimeStore').useRealtimeStore.getState().requestRefresh());
     expect(JSON.stringify(renderer.toJSON())).toContain('No visits are recorded');
   } finally {
     if (renderer) await act(async () => renderer.unmount());
@@ -80,18 +82,17 @@ test('period selection requests fresh data and hides results from the previous p
  } finally {if(renderer) await act(async()=>renderer.unmount());log.mockRestore();}
 });
 
-test('condition dropdown shows all seven choices and unclassified data never looks like zero cases', async () => {
+test('unclassified condition data never looks like zero cases', async () => {
  const log=jest.spyOn(console,'error').mockImplementation(()=>{});
  getAnalytics.mockImplementation(date=>Promise.resolve({...sample(date),summary:{...sample(date).summary,conditionReviewedVisits:0}}));
  let renderer;
  try {
   await act(async()=>{renderer=create(React.createElement(Dashboard));});
-  const selector=renderer.root.findByProps({'aria-label':'Condition'});
-  expect(selector.findAllByType('option').map(option=>option.children.join(''))).toEqual(['Diabetes','Hypertension','Musculoskeletal issues','Gastrointestinal issues','Respiratory issues','Vision issues','Skin conditions']);
-  expect(JSON.stringify(renderer.toJSON())).toContain('Not recorded');
-  await act(async()=>selector.props.onChange({target:{value:'skin'}}));
-  expect(JSON.stringify(renderer.toJSON())).toContain('Patients consulted with ');
-  expect(JSON.stringify(renderer.toJSON())).toContain('Incomplete condition data');
+  const text=JSON.stringify(renderer.toJSON());
+  expect(text).toContain('Not recorded');
+  expect(renderer.root.findAllByProps({'aria-label':'Condition mix for the selected period'})).toHaveLength(0);
+  expect(text).toContain('consultations have conditions recorded');
+  expect(text).toContain('; counts cover those only');
  } finally {if(renderer) await act(async()=>renderer.unmount());log.mockRestore();}
 });
 
@@ -180,14 +181,12 @@ test('export menu downloads a CSV of the visible data and help tips explain each
  } finally {if(renderer) await act(async()=>renderer.unmount());delete global.document;log.mockRestore();}
 });
 
-test('guide can be dismissed and empty results offer a wider view', async () => {
+test('there is no how-to guide and empty results offer a wider view', async () => {
  const log=jest.spyOn(console,'error').mockImplementation(()=>{});
  getAnalytics.mockImplementation((date,_t,_s,period)=>Promise.resolve({...sample(date),period,summary:{...sample(date).summary,people:0,visits:0}}));
  let renderer;
  try {
   await act(async()=>{renderer=create(React.createElement(Dashboard));});
-  expect(JSON.stringify(renderer.toJSON())).toContain('How to use this page');
-  await act(async()=>renderer.root.findByProps({'aria-label':'Hide guide'}).props.onClick());
   expect(JSON.stringify(renderer.toJSON())).not.toContain('How to use this page');
   const wider=renderer.root.findAll(node=>node.type==='button'&&node.children.join('')==='Try all time')[0];
   await act(async()=>wider.props.onClick());
@@ -195,7 +194,7 @@ test('guide can be dismissed and empty results offer a wider view', async () => 
  } finally {if(renderer) await act(async()=>renderer.unmount());log.mockRestore();}
 });
 
-test('a headline sums up the period and follow-up names who is still open', async () => {
+test('no headline sentence on the page, and follow-up names who is still open', async () => {
  const log=jest.spyOn(console,'error').mockImplementation(()=>{});
  getAnalytics.mockImplementation((date,_t,_s,period)=>Promise.resolve({...sample(date),period}));
  let renderer;
@@ -203,21 +202,19 @@ test('a headline sums up the period and follow-up names who is still open', asyn
   await act(async()=>{renderer=create(React.createElement(Dashboard));});
   const text=JSON.stringify(renderer.toJSON());
   // Today's Day view: open visits are still in the clinic; Station workload says Waiting.
-  const words=node=>typeof node==='string'?node:(node.children||[]).map(words).join('');
-  const headline=words(renderer.root.findByProps({id:'overview'}).findAllByType('p')[0]);
-  expect(headline).toBe('Today, 4 patients were reached and 2 consulted; 2 visits have a referral (1 unsigned); 3 still in the clinic.');
+  // The stat cards carry the numbers; the sentence is only on the printed report.
+  expect(text).not.toContain('were reached and');
   expect(text).toContain('Still in the clinic');
   expect(text).toContain('Sok Dara');
   expect(text).toContain('Waiting');
   await act(async()=>renderer.root.findByType('input').props.onChange({target:{value:'2026-10-20'}}));
   const past=JSON.stringify(renderer.toJSON());
-  expect(words(renderer.root.findByProps({id:'overview'}).findAllByType('p')[0])).toContain('3 visits not discharged');
   expect(past).not.toContain('Still in the clinic');
   expect(past).toContain('Not discharged');
  } finally {if(renderer) await act(async()=>renderer.unmount());log.mockRestore();}
 });
 
-test('headlineSentence reads naturally for one patient and for a trip', () => {
+test('headlineSentence (printed report) reads naturally for one patient and for a trip', () => {
  const { headlineSentence } = require('../src/components/analytics/AnalyticsDashboard');
  const one = { ...sample('2026-10-21'), summary: { ...sample('2026-10-21').summary, people: 1, consultedPeople: 1, visits: 1, dischargedVisits: 1, referralVisits: 1, unsignedReferrals: 0 },
    days: [{ date: '2026-10-20' }, { date: '2026-10-21' }] };

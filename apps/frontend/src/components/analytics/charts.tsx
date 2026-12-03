@@ -55,7 +55,7 @@ function TableView({ caption, columns, rows }: { caption: string; columns: strin
     <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 rounded-full px-2 py-1 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">
       <span className="inline-block transition-transform duration-200 group-open:rotate-90" aria-hidden="true">›</span> Show as table
     </summary>
-    <div className="mt-3 max-h-72 overflow-auto rounded-lg border border-border animate-in fade-in duration-200 motion-reduce:animate-none">
+    <div className="mt-3 max-h-72 overflow-auto [scrollbar-gutter:stable] rounded-lg border border-border animate-in fade-in duration-200 motion-reduce:animate-none">
       <table className="w-full text-left text-xs">
         <caption className="sr-only">{caption}</caption>
         <thead className="sticky top-0 bg-muted text-muted-foreground"><tr>{columns.map((column, i) => <th key={column} className={cn("px-3 py-2 font-medium", i && "text-right")}>{column}</th>)}</tr></thead>

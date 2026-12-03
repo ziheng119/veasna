@@ -1,6 +1,6 @@
 "use client";
 
-import { ComponentType, KeyboardEvent, ReactNode, useEffect, useRef, useState } from "react";
+import { KeyboardEvent, ReactNode, useEffect, useRef, useState } from "react";
 import { ChevronDown, Download, FileSpreadsheet, Info, Printer } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ENTER } from "@/lib/motion";
@@ -28,10 +28,8 @@ export function InfoTip({ label, children }: { label: string; children: ReactNod
 }
 
 interface SectionCardProps {
-  id?: string; title: string; icon?: ComponentType<{ className?: string }>; description?: ReactNode;
-  info?: ReactNode; actions?: ReactNode; children: ReactNode; className?: string; delay?: number; label?: string;
-  // The icon tile's colours: neutral unless the icon means something (e.g. a station's mark).
-  tone?: string;
+  id?: string; title: string; description?: ReactNode;
+  info?: ReactNode; actions?: ReactNode; children: ReactNode; className?: string; label?: string;
 }
 
 // A thin bar split into coloured parts of a whole, e.g. discharged (green) and still open (amber).
@@ -46,16 +44,12 @@ export function Meter({ parts, total, className }: { parts: { value: number; cla
 // Scroll offset for a section jumped to from the sticky page bar.
 export const SECTION_SCROLL = "scroll-mt-40";
 
-export function SectionCard({ id, title, icon: Icon, description, info, actions, children, className, delay = 0, label, tone = "bg-muted text-muted-foreground" }: SectionCardProps) {
-  return <section id={id} aria-label={label ?? title} style={{ animationDelay: `${delay}ms` }}
-    className={cn(panel, enter, SECTION_SCROLL, className)}>
+export function SectionCard({ id, title, description, info, actions, children, className, label }: SectionCardProps) {
+  return <section id={id} aria-label={label ?? title} className={cn(panel, enter, SECTION_SCROLL, className)}>
     <div className="flex flex-wrap items-start justify-between gap-4">
-      <div className="flex min-w-0 items-start gap-3">
-        {Icon && <span className={cn("grid size-9 shrink-0 place-items-center rounded-lg", tone)} aria-hidden="true"><Icon className="size-4" /></span>}
-        <div className="min-w-0">
-          <div className="flex items-center gap-1"><h2 className="text-base font-semibold">{title}</h2>{info && <InfoTip label={title}>{info}</InfoTip>}</div>
-          {description && <p className="mt-1 text-xs leading-5 text-muted-foreground">{description}</p>}
-        </div>
+      <div className="min-w-0">
+        <div className="flex items-center gap-1"><h2 className="text-base font-semibold">{title}</h2>{info && <InfoTip label={title}>{info}</InfoTip>}</div>
+        {description && <p className="mt-1 text-xs leading-5 text-muted-foreground">{description}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-end gap-3">{actions}</div>}
     </div>

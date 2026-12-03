@@ -27,6 +27,8 @@ export default function Login() {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  // Shown under the empty field, where the eye already is.
+  const [missing, setMissing] = useState<"username" | "password" | null>(null);
 
   useEffect(() => {
     if (user?.token) {
@@ -36,22 +38,18 @@ export default function Login() {
 
   const handleSubmit = async () => {
     const normalizedUsername = username.trim();
-    if (!normalizedUsername) {
-      toast.error("Please enter a username.");
+    if (!normalizedUsername || !password) {
+      const field = !normalizedUsername ? "username" : "password";
+      setMissing(field);
+      document.getElementById(field)?.focus();
       return;
     }
-
-    if (!password) {
-      toast.error("Enter your password.");
-      return;
-    }
+    setMissing(null);
 
     try {
       setIsSubmitting(true);
       const loggedInUser = await loginUser(normalizedUsername, password);
       setUser(loggedInUser);
-
-      toast.success(`Welcome, ${loggedInUser.username}!`);
       router.push(defaultPage(loggedInUser));
     } catch (error) {
       console.error(error);
@@ -85,10 +83,13 @@ export default function Login() {
             <Input
               id="username"
               value={username}
-              onChange={(e) => setUsername(e.target.value)}
+              onChange={(e) => { setUsername(e.target.value); if (missing === "username") setMissing(null); }}
               placeholder="Enter username"
               autoComplete="username"
+              aria-invalid={missing === "username" || undefined}
+              aria-describedby={missing === "username" ? "username-error" : undefined}
             />
+            {missing === "username" && <p id="username-error" className="text-xs text-destructive">Enter your username.</p>}
           </div>
 
           <div className="space-y-2">
@@ -96,18 +97,18 @@ export default function Login() {
             <Input
               id="password"
               value={password}
-              onChange={(e) => setPassword(e.target.value)}
+              onChange={(e) => { setPassword(e.target.value); if (missing === "password") setMissing(null); }}
               type="password"
               placeholder="Password"
               autoComplete="current-password"
+              aria-invalid={missing === "password" || undefined}
+              aria-describedby={missing === "password" ? "password-error" : undefined}
             />
-            <p className="text-xs text-muted-foreground">
-              Enter your account password.
-            </p>
+            {missing === "password" && <p id="password-error" className="text-xs text-destructive">Enter your password.</p>}
           </div>
 
           <Button type="submit" className="w-full" disabled={isSubmitting}>
-            {isSubmitting ? "Please wait..." : "Login"}
+            {isSubmitting ? "Signing in..." : "Sign in"}
           </Button>
         </CardContent>
       </Card>

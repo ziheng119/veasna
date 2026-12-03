@@ -3,7 +3,9 @@
 import React, { useEffect, useMemo, useState } from "react"
 import { DrugTable } from "@/components/pharmacy/DrugTable"
 import { Drug } from "@/lib/types/drug"
-import { PageHeader } from "@/components/pharmacy/PageHeader"
+import PageHeader from "@/components/shared/PageHeader"
+import Link from "next/link"
+import { LayoutDashboard } from "lucide-react"
 import { PlusIcon } from "@/assets/icons"
 import { AddDrugSidebar } from "@/components/pharmacy/AddDrugSidebar"
 import { FullSearchBar } from "@/components/patient-list/FullSearchBar"
@@ -107,8 +109,11 @@ export default function PharmacyDashboard() {
 
     return (
       <div className={PAGE_SHELL}>
-          <div>
-            <PageHeader />
+          <PageHeader title="Manage inventory" actions={
+            <Button asChild variant="outline">
+              <Link href="/pharmacy"><LayoutDashboard aria-hidden="true" />View pharmacy</Link>
+            </Button>
+          } />
 
             <div className="flex items-center justify-between">
               <FullSearchBar
@@ -128,7 +133,6 @@ export default function PharmacyDashboard() {
                   </Button>
                 : <p className="ml-4 shrink-0 text-sm text-muted-foreground">Read only: changing stock needs the &quot;Pharmacy stock&quot; permission.</p>}
             </div>
-          </div>
 
           <div className={PANEL_GRID}>
             <div className={`${PANEL_WRAPPER} ${showAddTab ? "xl:col-span-8" : "xl:col-span-12"}`}>

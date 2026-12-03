@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import PageHeader from "@/components/shared/PageHeader";
 import OptionListEditor from "@/components/station-data/OptionListEditor";
 import { PARTNER_NGO_NAME } from "@/constants/partnerNgo";
 import { TB_MIN_RED_FLAGS } from "@/constants/tb";
@@ -15,12 +16,7 @@ const SECTION_TITLE = "scroll-mt-24 text-xl font-semibold text-foreground";
 export default function StationDataPage() {
   return (
     <div className="mx-auto flex max-w-4xl flex-col gap-6 pb-8">
-      <header>
-        <h1 className="text-3xl font-bold text-foreground">Station data</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Change the dropdown and checkbox choices in the station forms. Saved changes appear on every device.
-        </p>
-      </header>
+      <PageHeader title="Station data" description="The dropdown and checkbox choices in the station forms. Saved changes appear on every device." />
 
       <h2 id="registration" className={SECTION_TITLE}>Registration</h2>
       <OptionListEditor listKey="sticker_colours" kind="id" title="Sticker colours"

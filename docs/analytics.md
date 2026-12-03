@@ -20,15 +20,16 @@ reporting on a trip afterwards.
   days between one clinic date and the next. A longer gap starts a new trip. A trip report
   also shows **By clinic day**: each date with its screening-day account (named for the
   village, e.g. `dec13village`), patients, consultations and referrals.
-- **Summary** opens with one sentence for the period, e.g. *Today, 42 patients were
-  reached and 30 consulted; 8 visits have a referral (2 unsigned); 5 still in the clinic.*
-  On today's **Day** view, **Station workload** follows straight after, since that is where
+- **Summary** shows four cards: patients reached, patients consulted, visits with
+  referrals and visits discharged. The printed report opens with the same numbers as one
+  sentence, e.g. *Today, 42 patients were reached and 30 consulted; 8 visits have a
+  referral (2 unsigned); 5 still in the clinic.* On today's **Day** view, **Station workload** follows straight after, since that is where
   patients are waiting now.
 - **Needs follow-up** names the visits not yet discharged (with the station each is at)
   and the referrals saved without a signature, with the same TB, family and sticker
   markers as the queue. Pressing a name opens the patient's record. Today these patients
   are *still in the clinic*; on a past date they are visits that were *not discharged*.
-  While either list has anyone on it, the card's border pulses red. An unsigned referral
+  Each list's count shows amber while anyone is on it. An unsigned referral
   links to where it is signed: **Sign at Consult** (the patient is waiting at Consult today;
   their referral opens) or **Sign in record** (that visit's Consultation tab in the patient's record, with the referral form open). The
   referral form fills in the account's saved signature when the referral has none.
@@ -40,8 +41,8 @@ reporting on a trip afterwards.
   Referrals, Partner NGO, Optician and Clinic operations, and show which one you are reading.
 - **Partner NGO referrals** lists the patients the Partner NGO station marked as
   **Referral needed**, one table per referral type, with the referral date,
-  visit date, names, markers, sex, date of birth, phone and diagnosis. It has its own dates,
-  separate from the page's time period: **Today**, **This week** (today and the 6 days
+  visit date, names, markers, sex, date of birth, phone and diagnosis. It has its own dates
+  (labelled **Dates for this section**), separate from the page's time period: **Today**, **This week** (today and the 6 days
   before), **All time**, or **Choose dates** (from and to, by visit date). It is the
   station's **Referral list** pop-up for those dates; the types are edited on
   [Station data](station-data.md).
@@ -59,7 +60,7 @@ reporting on a trip afterwards.
   on older referrals that are no longer on the list appear after them.
 - **ⓘ buttons** explain what each number means. Hover over one to preview it, or tap
   it to keep it open.
-- **Refresh** reloads the latest saved data.
+- The **Refresh** button in the top bar reloads the latest saved data, here and on every other page.
 - **Export** downloads a spreadsheet (CSV) or prints a one-page **report** (A4, no patient
   names): the summary sentence, totals, clinic days, conditions, ages, referral
   destinations and station workload. Both work without internet.
@@ -85,7 +86,7 @@ state, not a snapshot from the end of that day. Dates are written like *18 Nov 2
 | Age groups | Patients by age on the end date. Missing or future birth dates show as Unknown. |
 | Patients by referral destination | Referred visits for each destination. One referral can choose several, so a patient can be in more than one list and the lists can add up to more than Visits with referrals. A name differing only in capitals or spacing (e.g. `OPTICIAN`) counts under the current choice. |
 | Conditions | Consulted patients for each condition the doctor ticked. A patient can count under several conditions. A consultation counts as *recorded* once a condition or **None** is ticked. |
-| Condition mix (pie) | Each condition's share of all ticked conditions, not of patients. The centre shows the total. |
+| Condition mix (pie) | Each condition's share of all ticked conditions, not of patients. The centre shows the total; hover a slice for its count. Below it, how many consultations have conditions recorded. |
 | Documentation checks | Consultation notes written, referrals not yet signed, and missing or future birth dates. These are reminders to review, not quality scores. |
 
 **Trends** show patients reached and consulted, or conditions, over the period: the 7
@@ -136,8 +137,7 @@ These need new or checked data before they can be shown:
 - Each total is counted in its own query, so joining several station records never
   double-counts. A failed request shows an error, not zeros. If the filters change
   while a request is loading, the old result is ignored.
-- The default date is the host's today. Dismissing the "How to use this page" tip
-  is remembered on that browser only.
+- The default date is the host's today.
 - Charts are plain SVG with a fixed colour and dash pattern per condition
   (`conditionColor`, `conditionDash` in `constants/consultationConditions.ts`); no chart
   library is used. Condition colours avoid red (kept for TB and danger) and brand blue

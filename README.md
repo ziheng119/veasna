@@ -166,8 +166,9 @@ A few things worth knowing:
   someone saves. A patient sent on from another device closes on yours, with a note
   saying where they went.
 - The **account menu** (your username, top right) opens out of the button itself.
-  Point at an option to see what it does. It holds Analytics (when allowed), Station
-  data and Accounts (admin), and Logout.
+  It holds Analytics (when allowed), Station data and Accounts (admin), and Logout.
+  For a screening-day account it also lists what the account may do; its screening
+  day shows in a line under the top bar.
 - **Patient List** (the first tab) opens sorted by **Last Seen**, most recent first: today's patients
   on top, the most recently registered first. Click any column header to sort by it
   (the sorted header is raised and bold, with a coloured arrow); click again to

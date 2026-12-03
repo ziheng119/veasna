@@ -39,7 +39,7 @@ export function ExistingPatientDialog({
           <DialogDescription>{description}</DialogDescription>
         </DialogHeader>
 
-        <div className="max-h-80 space-y-2 overflow-y-auto">
+        <div className="max-h-80 space-y-2 overflow-y-auto [scrollbar-gutter:stable]">
           {matches.map((patient) => {
             const age = calculateAge(patient.date_of_birth);
             const details = [

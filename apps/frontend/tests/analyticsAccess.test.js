@@ -32,8 +32,8 @@ test.each([
     await act(async () => { nav = create(React.createElement(TopNav)); page = create(React.createElement(Page)); });
     const menu = nav.root.findByType('menu').findAllByType('div');
     expect(menu.map(entry => entry.children.join(''))).toEqual(entries);
-    // Every entry says what it does.
-    expect(menu.every(entry => entry.props.title)).toBe(true);
+    // Labels only; Logout alone explains itself (drafts stay on the device).
+    expect(menu.filter(entry => entry.props.title).map(entry => entry.children.join(''))).toEqual(['Logout']);
     if (entries.includes('Analytics')) {
       await act(async () => menu[0].props.onClick());
       expect(push).toHaveBeenCalledWith('/analytics');

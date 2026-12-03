@@ -260,12 +260,12 @@ export default function QueuePatientPicker({
         : "xl:col-span-4 border-2 border-primary/25 shadow-md"}
       data={{ "data-queue-compact": compact ? "" : undefined }}
       footer={footer && (
-        <div className={cn("-mb-5 mt-auto flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-border py-3", compact ? "px-4" : "px-5")}>
+        <div className={cn("-mb-5 mt-auto flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-border py-3", compact ? "px-4" : "px-6")}>
           {footer}
         </div>
       )}
       headerClassName={cn("transition-[padding] duration-250 ease-out motion-reduce:transition-none", compact && "px-4")}
-      contentClassName={cn("px-7 pt-3 pb-4 transition-[padding] duration-250 ease-out motion-reduce:transition-none", compact && "px-4 pt-4", embedded && "lg:min-h-0 lg:flex-1 lg:overflow-y-auto")}
+      contentClassName={cn("px-6 pt-3 pb-4 transition-[padding] duration-250 ease-out motion-reduce:transition-none", compact && "px-4 pt-4", embedded && "lg:min-h-0 lg:flex-1 lg:overflow-y-auto")}
       action={
         <span className="flex shrink-0 items-center gap-1.5">
           {/* Slides away when folded, leaving the name and >>. */}
