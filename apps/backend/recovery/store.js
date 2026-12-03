@@ -84,8 +84,9 @@ function pidAlive(pid) {
     return e.code !== "ESRCH";
   }
 }
-async function lock(name, env, action) {
+async function lock(name, env, action, { waitMs = 0 } = {}) {
   const file = path.join(directory(env), `${name}.lock`);
+  const deadline = Date.now() + waitMs;
   await fsp.mkdir(path.dirname(file), { recursive: true, mode: 0o700 });
   for (let attempt = 0; ; attempt++) {
     try {
@@ -121,11 +122,14 @@ async function lock(name, env, action) {
         }
         continue;
       }
-      if (name !== "status" || attempt >= 200)
+      const canWait = name === "status" ? attempt < 200 : Date.now() < deadline;
+      if (!canWait)
         throw new Error(
           `Recovery ${name} is already running (or its lock needs operator inspection).`,
         );
-      await new Promise((resolve) => setTimeout(resolve, 25));
+      await new Promise((resolve) =>
+        setTimeout(resolve, name === "status" ? 25 : 250),
+      );
     }
   }
   try {

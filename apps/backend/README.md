@@ -338,6 +338,10 @@ them; keep the clinic database out of test runs. See the
 
 ## Encrypted backup and spare recovery
 
+Run `npm run clinic-backup` from the project root to start a paired spare.
+For first-time setup, run `npm run clinic-backup -- --file PATH_TO_PAIRING_BUNDLE`
+with the private bundle exported by the active host.
+
 The optional five-minute encrypted pipeline, backup-only spare, Google Cloud Storage
 uploader, admin **Backups** status page and manual takeover commands are documented
 in the [backup and recovery operator guide](../../docs/backup-recovery.md). With

@@ -1,9 +1,7 @@
 # Backup/recovery change review
 
-Prepared locally on 30 November 2026. Branch: `feature/backup-recovery`.
-Depends on the still-open setup [PR #35](https://github.com/ziheng119/veasna/pull/35)
-(base commit `6655ecf53fae8cc2068103feb19694d566e36152`). No changes were published,
-merged or deployed, and no primary configuration or clinic database was changed.
+Branch `feature/backup-recovery` builds on setup
+[PR #35](https://github.com/ziheng119/veasna/pull/35).
 
 ## Implemented behavior
 
@@ -75,6 +73,11 @@ Windows directory ACLs require provisioning on the actual machine.
   before the environment switch left startup blocked; the same journal resumed
   successfully. The test injects service-idle checks instead of stopping this
   workspace's existing application.
+- On one Mac, `clinic-backup` paired a temporary standby, received an encrypted
+  test artifact and resumed after restart. `clinic-takeover` stopped the worker,
+  started a disposable PostgreSQL cluster, restored a synthetic backup, checked
+  the restored admin password and handed the selected database to a test launch
+  process. A separate test covered cancelling the confirmation.
 - Encryption tests cover missing/wrong keys, manifest tampering, ciphertext tampering,
   truncation and cleanup. LAN tests use actual loopback HTTP, unauthorized/path
   denial, persisted replay rejection after listener restart, a dropped stream and
@@ -94,9 +97,6 @@ Windows directory ACLs require provisioning on the actual machine.
 
 Re-run commands and a complete recovery drill are in the
 [operator guide](backup-recovery.md#pre-trip-drill-and-measured-evidence).
-Local evidence logs: `/tmp/veasna-recovery-final-backend-tests.txt` and
-`/tmp/veasna-recovery-audit.json`. The isolated build location is recorded in
-`/tmp/veasna-review-build-location.txt`.
 
 ## Operator commands
 
@@ -112,20 +112,21 @@ npm run clinic
 npm run backup
 
 # Spare; physically carry the private bundle and keep an independent secured copy.
-npm run recovery -- pair --file "/PRIVATE-USB/clinic.veasna-pair.json"
-npm run recovery -- start
+npm run clinic-backup -- --file "/PRIVATE-USB/clinic.veasna-pair.json"
+# For later starts, use npm run clinic-backup without a bundle.
 # In another terminal:
 npm run recovery -- status
 npm run recovery -- cloud-status
 npm run recovery -- list
 npm run recovery -- stop
 
-# Prepared spare's local PostgreSQL only; does not start clinic services.
+# Take over on a paired spare with project-local PostgreSQL set up.
+# Isolate the old host before typing TAKEOVER, then sign in as the restored admin.
+npm run clinic-takeover
+
+# Manual restore check on the prepared spare.
 npm run db:start
 npm run recovery -- restore --id BACKUP-UUID --check
-npm run recovery -- restore --id BACKUP-UUID
-# Stop worker, physically isolate former host, then authenticate as restored admin:
-npm run recovery -- promote --former-host-isolated
 
 # Optional approved cloud recovery, after configuring approved bucket/ADC:
 npm run recovery -- cloud-list
@@ -148,10 +149,3 @@ actual Deco discovery and takeover from a separate staff device; real USB-tether
 internet alongside Deco LAN; whole-host power-loss and physical isolation drill;
 real admin pairing/key custody; live approved GCS upload/download/restore using
 **encrypted synthetic data first**; return and re-pairing of the old host.
-
-The local feature patch at `/tmp/veasna-backup-recovery.patch` excludes the owner's
-pre-existing peer-metadata lockfile edits and the supplied `docs/prompts/` file.
-The working tree retains both. The feature implementation is committed locally
-for review; the pre-existing lockfile peer edits and supplied prompt remain outside
-that commit. Please review this change set and operator drill before authorizing
-PR publication or deployment.

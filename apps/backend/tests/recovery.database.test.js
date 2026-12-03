@@ -322,7 +322,6 @@ suite("real portable PostgreSQL recovery, synthetic data only", () => {
       (await primary.query("SELECT datname FROM pg_database ORDER BY datname"))
         .rows,
     ).toEqual(beforeDb);
-    await R.restore(backup.id, spare);
     const envFile = path.join(root, "spare production.env");
     await fs.writeFile(
       envFile,
@@ -346,6 +345,8 @@ suite("real portable PostgreSQL recovery, synthetic data only", () => {
         authorize: async () => {},
         envFile,
         checkServices: async () => {},
+        backupId: backup.id,
+        prepare: () => R.restore(backup.id, spare),
       }),
     ).rejects.toThrow("Synthetic power failure");
     spy.mockRestore();
@@ -358,6 +359,10 @@ suite("real portable PostgreSQL recovery, synthetic data only", () => {
       authorize: async () => {},
       envFile,
       checkServices: async () => {},
+      backupId: backup.id,
+      prepare: () => {
+        throw new Error("Resuming must reuse the prepared database");
+      },
     });
     expect(await fs.readFile(envFile, "utf8")).toContain("MDNS_NAME=veasna");
     expect(await fs.readFile(envFile, "utf8")).toContain("OTHER=keep");

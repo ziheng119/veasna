@@ -98,12 +98,16 @@ async function tick(c, env) {
   await C.cloudTick(c, env);
 }
 async function start(env = process.env) {
-  const c = await S.config(env);
-  if (c?.role !== "standby")
-    throw new Error(
-      "Worker requires standby pairing. It never starts clinic services.",
-    );
   return S.lock("worker", env, async () => {
+    const c = await S.config(env);
+    if (c?.role === "primary" || env.RECOVERY_ROLE === "primary")
+      throw new Error(
+        "This laptop is configured as the active host. Run clinic-backup on the spare laptop.",
+      );
+    if (c?.role !== "standby")
+      throw new Error(
+        "Pair this laptop first: npm run clinic-backup -- --file PATH_TO_PRIVATE_BUNDLE",
+      );
     const stopFile = path.join(S.directory(env), "stop");
     await fs.rm(stopFile, { force: true });
     let stopping = false;

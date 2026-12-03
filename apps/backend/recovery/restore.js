@@ -172,14 +172,19 @@ async function promote(
     authorize,
     envFile = ENV_FILE,
     checkServices = portsIdle,
+    prepare,
+    backupId,
+    waitForWorkerMs = 0,
   } = {},
 ) {
   if (!isolated)
     throw new Error(
       "Physically power off or isolate the former host, then supply --former-host-isolated. Ping/mDNS is not fencing.",
     );
-  return S.lock("worker", env, () =>
-    S.lock("restore", env, async () => {
+  return S.lock(
+    "worker",
+    env,
+    async () => {
       await checkServices();
       const dir = S.directory(env),
         c = await S.config(env);
@@ -188,97 +193,113 @@ async function promote(
         throw new Error(
           "Promotion already completed. Start npm run clinic; keep the former host isolated.",
         );
-      const prepared =
-        journal?.prepared || (await S.read(path.join(dir, "prepared.json")));
-      if (!prepared)
+      if (journal && backupId && journal.prepared.id !== backupId)
         throw new Error(
-          "Run recovery restore --id ID first. No verified database is prepared.",
+          "A different backup is already being promoted. Run clinic-takeover again to review it.",
         );
-      const m = await S.read(
-        path.join(S.jobDir(prepared.id, env), "manifest.json"),
-      );
-      A.verifyManifest(m, c);
-      if (m.sha256 !== prepared.sha256)
-        throw new Error("Prepared artifact differs. Repeat restore.");
-      if (!journal && (c.role !== "standby" || !S.sameHistory(m, c)))
+      if (!journal && c?.role !== "standby")
         throw new Error("Promotion requires the intended standby history.");
-      if ((await P.codeVersion()).schemaCode !== m.metadata.code.schemaCode)
-        throw new Error(
-          "Application changed after restore; repeat with compatible code.",
+      // A takeover can restore while holding the worker lock. Use that exact result
+      // even if another operator prepares a different backup before the switch.
+      const restored = !journal && prepare ? await prepare() : null;
+      return S.lock("restore", env, async () => {
+        const prepared =
+          journal?.prepared ||
+          restored ||
+          (await S.read(path.join(dir, "prepared.json")));
+        if (!prepared)
+          throw new Error(
+            "Run recovery restore --id ID first. No verified database is prepared.",
+          );
+        const m = await S.read(
+          path.join(S.jobDir(prepared.id, env), "manifest.json"),
         );
-      const db = await P.clientFor(env, prepared.database);
-      try {
-        await db.query("BEGIN READ ONLY");
-        await P.validate(db, m.metadata.inventory);
-        await db.query("COMMIT");
-        await authorize(db);
-      } finally {
-        await db.end();
-      }
-      const current = await fs.promises.readFile(envFile, "utf8").catch((e) => {
-        if (e.code === "ENOENT") return "";
-        throw e;
-      });
-      if (!journal) {
-        const nextConfig = {
-          ...c,
-          role: "primary",
-          source: c.installation,
-          generation: crypto.randomUUID(),
-          sequence: 0,
-          pairSecret: crypto.randomBytes(32).toString("hex"),
-          previousHistory: {
-            source: prepared.source,
-            generation: prepared.generation,
-            id: prepared.id,
+        A.verifyManifest(m, c);
+        if (m.sha256 !== prepared.sha256)
+          throw new Error("Prepared artifact differs. Repeat restore.");
+        if (!journal && !S.sameHistory(m, c))
+          throw new Error("Promotion requires the intended standby history.");
+        if ((await P.codeVersion()).schemaCode !== m.metadata.code.schemaCode)
+          throw new Error(
+            "Application changed after restore; repeat with compatible code.",
+          );
+        const db = await P.clientFor(env, prepared.database);
+        try {
+          await db.query("BEGIN READ ONLY");
+          await P.validate(db, m.metadata.inventory);
+          await db.query("COMMIT");
+          await authorize(db);
+        } finally {
+          await db.end();
+        }
+        const current = await fs.promises
+          .readFile(envFile, "utf8")
+          .catch((e) => {
+            if (e.code === "ENOENT") return "";
+            throw e;
+          });
+        if (!journal) {
+          const nextConfig = {
+            ...c,
+            role: "primary",
+            source: c.installation,
+            generation: crypto.randomUUID(),
+            sequence: 0,
+            pairSecret: crypto.randomBytes(32).toString("hex"),
+            previousHistory: {
+              source: prepared.source,
+              generation: prepared.generation,
+              id: prepared.id,
+            },
+          };
+          delete nextConfig.primaryUrl;
+          delete nextConfig.fallbackUrl;
+          journal = {
+            phase: "switching",
+            prepared,
+            oldEnv: current,
+            newEnv: editEnv(current, {
+              DB_NAME: prepared.database,
+              RECOVERY_ROLE: "primary",
+              RECOVERY_ENABLED: "true",
+              MDNS_NAME: "veasna",
+            }),
+            nextConfig,
+            mode:
+              (await fs.promises.stat(envFile).catch(() => ({ mode: 0o600 })))
+                .mode & 0o777,
+          };
+          await S.atomic(path.join(dir, "promotion.json"), journal);
+        }
+        // Resume only our own interrupted switch. Do not silently overwrite later operator edits.
+        if (current !== journal.oldEnv && current !== journal.newEnv)
+          throw new Error(
+            "Production environment changed during promotion. Preserve the journal and resolve the edit before resuming.",
+          );
+        await S.saveConfig(journal.nextConfig, env);
+        await S.atomic(envFile, journal.newEnv, journal.mode);
+        await S.updateStatus(
+          {
+            local: null,
+            spare: null,
+            spareSeenAt: null,
+            cloud: { state: "disabled", queued: 0 },
+            promotion: {
+              at: new Date().toISOString(),
+              database: prepared.database,
+            },
           },
-        };
-        delete nextConfig.primaryUrl;
-        delete nextConfig.fallbackUrl;
-        journal = {
-          phase: "switching",
-          prepared,
-          oldEnv: current,
-          newEnv: editEnv(current, {
-            DB_NAME: prepared.database,
-            RECOVERY_ROLE: "primary",
-            RECOVERY_ENABLED: "true",
-            MDNS_NAME: "veasna",
-          }),
-          nextConfig,
-          mode:
-            (await fs.promises.stat(envFile).catch(() => ({ mode: 0o600 })))
-              .mode & 0o777,
-        };
-        await S.atomic(path.join(dir, "promotion.json"), journal);
-      }
-      // Resume only our own interrupted switch. Do not silently overwrite later operator edits.
-      if (current !== journal.oldEnv && current !== journal.newEnv)
-        throw new Error(
-          "Production environment changed during promotion. Preserve the journal and resolve the edit before resuming.",
+          env,
         );
-      await S.saveConfig(journal.nextConfig, env);
-      await S.atomic(envFile, journal.newEnv, journal.mode);
-      await S.updateStatus(
-        {
-          local: null,
-          spare: null,
-          spareSeenAt: null,
-          cloud: { state: "disabled", queued: 0 },
-          promotion: {
-            at: new Date().toISOString(),
-            database: prepared.database,
-          },
-        },
-        env,
-      );
-      await S.atomic(path.join(dir, "promotion.json"), {
-        ...journal,
-        phase: "complete",
-        completedAt: new Date().toISOString(),
+        await S.atomic(path.join(dir, "promotion.json"), {
+          ...journal,
+          phase: "complete",
+          completedAt: new Date().toISOString(),
+        });
+        return prepared;
       });
-      return prepared;
-    }),
+    },
+    { waitMs: waitForWorkerMs },
   );
 }
 module.exports = {

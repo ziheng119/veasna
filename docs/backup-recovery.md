@@ -1,11 +1,8 @@
 # Backup, spare laptop and manual recovery
 
-This feature is for **local owner review**, on `feature/backup-recovery`. It is based
-on setup PR [#35](https://github.com/ziheng119/veasna/pull/35), commit
-`6655ecf53fae8cc2068103feb19694d566e36152`. That PR was still open when checked on
-30 November 2026. This branch depends on its `clinic` and `db:*` commands; it does
-not modify or publish that PR. Do not deploy this branch until the field checks
-below are complete.
+This feature depends on the `clinic` and `db:*` commands in
+[setup PR #35](https://github.com/ziheng119/veasna/pull/35). Complete the field
+checks below before clinic use.
 
 ## What is protected
 
@@ -55,8 +52,8 @@ architectures and Mac/Windows combinations are supported through logical dumps.
 `PG_BIN` must contain compatible `pg_dump`, `pg_restore`, `createdb`, `dropdb`.
 Do not copy a live PostgreSQL data directory or the primary's entire `.env`.
 
-Follow [the new-host setup guide](developer-setup-guide.md#appendix-a-prepare-a-new-mac-or-windows-host)
-through **A5** for a fresh spare: its own cluster, local role with `CREATEDB`, local
+To prepare the spare for restores and takeover, follow [the new-host setup guide](developer-setup-guide.md#appendix-a-prepare-a-new-mac-or-windows-host)
+through **A5**. Set up its own cluster, local role with `CREATEDB`, local
 credentials and `DB_HOST=127.0.0.1`. **Skip A6 and A7 on the spare**: do not load
 `db_setup.sql`, run `setup:backend` or seed/reset accounts. `DB_NAME=postgres` is
 sufficient before restoring; there need not be an empty clinical database.
@@ -173,19 +170,24 @@ an encrypted USB held by the designated custodian), and one usable offline on th
 spare. Agree custody/replacement access with the owner before field use. Do not
 rely on a key only on the Mac or an online key service.
 
-Physically carry the private bundle to the intended **spare**:
+Physically carry the private bundle to the intended **spare**. With the project
+and its Node dependencies already installed, pair and start the worker together:
 
 ```text
-npm run recovery -- pair --file "/PRIVATE-USB/clinic.veasna-pair.json"
-npm run recovery -- status
+npm run clinic-backup -- --file "/PRIVATE-USB/clinic.veasna-pair.json"
 ```
+
+This saves the standby role and primary address for later runs. The worker can
+receive backups before you provision PostgreSQL for restores. Press Ctrl+C to
+stop the worker. To save pairing without starting it, use
+`npm run recovery -- pair --file "/PRIVATE-USB/clinic.veasna-pair.json"`.
 
 The default primary address is `http://veasna.local:3002`. For an explicit fallback,
 first verify the primary's actual address and reservation in the Deco app and its
 source/history printed by `recovery status`. Then pair with BOTH addresses:
 
 ```text
-npm run recovery -- pair --file "E:\Private Recovery\clinic.veasna-pair.json" --primary http://veasna.local:3002 --fallback http://VERIFIED-RESERVED-IP:3002
+npm run clinic-backup -- --file "E:\Private Recovery\clinic.veasna-pair.json" --primary http://veasna.local:3002 --fallback http://VERIFIED-RESERVED-IP:3002
 ```
 
 Replace the placeholder; do not type `.50` or `.52` from old examples. Either
@@ -224,7 +226,7 @@ Spare (one foreground worker, no frontend build/server, DB connection, migration
 auto-discharge, seeding or mDNS):
 
 ```text
-npm run recovery -- start
+npm run clinic-backup
 ```
 
 Leave this terminal open. Its PID lock prevents a second uploader/receiver. It can
@@ -350,6 +352,29 @@ be restored. Preserve surviving primary storage and seek the independent key cop
 there is no password reset/decryption bypass.
 
 ## Local-only recovery and manual takeover
+
+On a paired spare with its project-local PostgreSQL cluster already provisioned,
+run:
+
+```text
+npm run clinic-takeover
+```
+
+The command shows the newest completed local backup from the paired host and its
+snapshot time. Power off the old host or disconnect it from the clinic network
+before typing `TAKEOVER`. The command starts PostgreSQL, requests the backup
+worker to stop and waits for its lock. It then restores and verifies the selected
+backup. Sign in as the restored administrator to switch the spare to active and
+launch the clinic. The old host must stay isolated when it comes back.
+
+To choose a specific backup, run `npm run clinic-takeover -- --id BACKUP-UUID`.
+If the selected backup fails verification, the command stops. Use
+`npm run recovery -- list` to check your options before choosing another backup.
+After an interrupted promotion, run `npm run clinic-takeover` again to resume the
+same switch. Once the switch completes, use `npm run clinic` for normal restarts.
+
+Use the steps below for a restore check, step-by-step takeover, or a separately
+managed PostgreSQL service.
 
 1. Record the newest complete point from `npm run recovery -- list` on the spare.
    Each entry identifies source/history, UTC snapshot age and restore-test fact.

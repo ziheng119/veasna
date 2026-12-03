@@ -5,7 +5,9 @@ require("../config/env").loadEnv({ mode: "production" });
 const fs = require("fs").promises;
 const path = require("path");
 const crypto = require("crypto");
+const { spawn } = require("node:child_process");
 const { Writable } = require("stream");
+const { parseArgs } = require("node:util");
 const readline = require("readline/promises");
 const S = require("../recovery/store");
 const P = require("../recovery/snapshot");
@@ -16,10 +18,10 @@ function option(name) {
   const i = args.indexOf(`--${name}`);
   return i < 0 ? undefined : args[i + 1];
 }
-function fileOption(name) {
-  const f = option(name);
-  if (!f) throw new Error(`Supply --${name} with a private local file path.`);
-  return path.resolve(process.env.INIT_CWD || process.cwd(), f);
+function fileOption(name, value = option(name)) {
+  if (!value)
+    throw new Error(`Supply --${name} with a private local file path.`);
+  return path.resolve(process.env.INIT_CWD || process.cwd(), value);
 }
 function noShellOverrides() {
   if (
@@ -78,6 +80,179 @@ async function admin() {
     await db.end();
   }
 }
+const standbyUsage =
+  "First run: npm run clinic-backup -- --file FILE [--primary URL] [--fallback URL]. After pairing: npm run clinic-backup.";
+const takeoverUsage =
+  "npm run clinic-takeover [-- --id BACKUP-UUID] on the standby laptop with its local PostgreSQL cluster configured.";
+
+async function configureStandby(env) {
+  const { values } = parseArgs({
+    args: args.slice(1),
+    options: {
+      file: { type: "string" },
+      primary: { type: "string" },
+      fallback: { type: "string" },
+      "replace-pairing": { type: "boolean" },
+      help: { type: "boolean" },
+    },
+  });
+  if (values.help) {
+    console.log(standbyUsage);
+    return;
+  }
+
+  if (Object.hasOwn(values, "file")) {
+    await pairStandby(env, values);
+    console.log(
+      "Paired to the supplied source history. This laptop is configured as a standby.",
+    );
+  } else if (command === "pair" || Object.keys(values).length > 0) {
+    throw new Error(standbyUsage);
+  }
+
+  if (command === "start") {
+    return require("../recovery/worker").start(env);
+  }
+  console.log("Run npm run clinic-backup to start the backup worker.");
+}
+
+async function pairStandby(env, options) {
+  noShellOverrides();
+  const bundle = await S.read(fileOption("file", options.file));
+  if (!bundle)
+    throw new Error("Pairing bundle not found. Check the local file path.");
+  if (bundle.format !== 1) throw new Error("Unsupported pairing bundle.");
+  S.assertId(bundle.source);
+  S.assertId(bundle.generation);
+  S.assertId(bundle.keyId);
+  require("../recovery/artifact").keys(bundle);
+  if (!/^[a-f0-9]{64}$/.test(bundle.pairSecret || ""))
+    throw new Error("Invalid machine pairing secret.");
+
+  await S.lock("worker", env, async () => {
+    const current = await S.config(env);
+    if (current?.role === "primary" || env.RECOVERY_ROLE === "primary")
+      throw new Error(
+        "This laptop is configured as the active host. Run clinic-backup on the spare laptop.",
+      );
+    if (current && (current.role !== "standby" || !options["replace-pairing"]))
+      throw new Error(
+        "Already paired. Run npm run clinic-backup. For a deliberate re-pair, stop the worker and use --replace-pairing with a private bundle.",
+      );
+    const c = {
+      role: "standby",
+      installation: current?.installation || crypto.randomUUID(),
+      source: bundle.source,
+      generation: bundle.generation,
+      keyId: bundle.keyId,
+      keys: { ...current?.keys, ...bundle.keys },
+      pairSecret: bundle.pairSecret,
+      primaryUrl: options.primary ?? "http://veasna.local:3002",
+      fallbackUrl: options.fallback,
+    };
+    require("../recovery/transport").addresses(c);
+    await S.saveConfig(c, env);
+    await fs.rm(path.join(S.directory(env), "receiving.json"), { force: true });
+    await R.writeEnvironment({
+      RECOVERY_ENABLED: "true",
+      RECOVERY_ROLE: "standby",
+      MDNS_NAME: "",
+    });
+    await S.updateStatus(
+      {
+        local: null,
+        spare: null,
+        spareSeenAt: null,
+        cloud: { state: "disabled" },
+        receiveError: null,
+        restoreTest: null,
+        primarySeenAt: null,
+      },
+      env,
+    );
+  });
+}
+
+async function takeover(env, id) {
+  const dir = S.directory(env);
+  const journal = await S.read(path.join(dir, "promotion.json"));
+  if (journal?.phase === "complete")
+    throw new Error(
+      "Takeover already completed. Use npm run clinic to start the active host.",
+    );
+  const config = await S.config(env);
+  if (!journal && config?.role !== "standby")
+    throw new Error("Run clinic-takeover on the paired standby laptop.");
+
+  let backup;
+  if (journal) {
+    backup = journal.prepared;
+    if (id && id !== backup.id)
+      throw new Error(
+        "A takeover is already in progress for a different backup. Omit --id to resume it.",
+      );
+  } else {
+    const completed = await S.list(env, config);
+    backup = id
+      ? completed.find((candidate) => candidate.id === id)
+      : completed[0];
+    if (!backup)
+      throw new Error(
+        "No matching complete local backup from the paired host. Check npm run recovery -- list.",
+      );
+    require("../recovery/artifact").verifyManifest(backup, config);
+  }
+
+  if (!process.stdin.isTTY)
+    throw new Error("Takeover requires an interactive operator terminal.");
+  console.log(
+    `Selected backup ${backup.id}, captured at ${backup.snapshotAt} (UTC).`,
+  );
+  const confirm = readline.createInterface({
+    input: process.stdin,
+    output: process.stdout,
+  });
+  try {
+    const answer = await confirm.question(
+      "Power off or disconnect the former host from the clinic network. Once it is isolated, type TAKEOVER to proceed: ",
+    );
+    if (answer.trim() !== "TAKEOVER") throw new Error("Takeover cancelled.");
+  } finally {
+    confirm.close();
+  }
+
+  await new Promise((resolve, reject) => {
+    const child = spawn(
+      process.execPath,
+      [path.join(__dirname, "localPostgres.js"), "start"],
+      {
+        env,
+        stdio: "inherit",
+      },
+    );
+    child.once("error", reject);
+    child.once("exit", (code) => {
+      if (code === 0) resolve();
+      else
+        reject(
+          new Error("Could not start the standby's local PostgreSQL cluster."),
+        );
+    });
+  });
+  await S.atomic(path.join(dir, "stop"), "stop\n");
+  console.log("Waiting for the backup worker to release its lock.");
+  await R.promote(env, {
+    isolated: true,
+    authorize,
+    backupId: backup.id,
+    waitForWorkerMs: 180_000,
+    prepare: async () => {
+      console.log(`Restoring backup ${backup.id}.`);
+      return R.restore(backup.id, env);
+    },
+  });
+}
+
 async function main() {
   const env = process.env,
     dir = S.directory(env);
@@ -145,63 +320,7 @@ async function main() {
     );
     return;
   }
-  if (command === "pair") {
-    noShellOverrides();
-    const file = fileOption("file"),
-      bundle = await S.read(file);
-    if (bundle?.format !== 1) throw new Error("Unsupported pairing bundle.");
-    S.assertId(bundle.source);
-    S.assertId(bundle.generation);
-    S.assertId(bundle.keyId);
-    require("../recovery/artifact").keys(bundle);
-    if (!/^[a-f0-9]{64}$/.test(bundle.pairSecret || ""))
-      throw new Error("Invalid machine pairing secret.");
-    const current = await S.config(env);
-    if (
-      current &&
-      (!args.includes("--replace-pairing") || current.role !== "standby")
-    )
-      throw new Error(
-        "Already configured. To deliberately replace standby pairing use --replace-pairing; keep previous key bundles independently.",
-      );
-    await S.lock("worker", env, async () => {
-      const c = {
-        role: "standby",
-        installation: current?.installation || crypto.randomUUID(),
-        source: bundle.source,
-        generation: bundle.generation,
-        keyId: bundle.keyId,
-        keys: { ...current?.keys, ...bundle.keys },
-        pairSecret: bundle.pairSecret,
-        primaryUrl: option("primary") || "http://veasna.local:3002",
-        fallbackUrl: option("fallback"),
-      };
-      require("../recovery/transport").addresses(c);
-      await S.saveConfig(c, env);
-      await fs.rm(path.join(dir, "receiving.json"), { force: true });
-      await R.writeEnvironment({
-        RECOVERY_ENABLED: "true",
-        RECOVERY_ROLE: "standby",
-        MDNS_NAME: "",
-      });
-      await S.updateStatus(
-        {
-          local: null,
-          spare: null,
-          spareSeenAt: null,
-          cloud: { state: "disabled" },
-          receiveError: null,
-          restoreTest: null,
-          primarySeenAt: null,
-        },
-        env,
-      );
-    });
-    console.log(
-      "Paired to the supplied source history. Spare clinic services are blocked. Start npm run recovery -- start.",
-    );
-    return;
-  }
+  if (command === "pair" || command === "start") return configureStandby(env);
   if (command === "rotate-key") {
     await admin();
     await S.lock("snapshot", env, async () => {
@@ -228,7 +347,6 @@ async function main() {
     );
     return;
   }
-  if (command === "start") return require("../recovery/worker").start(env);
   if (command === "stop") {
     await S.atomic(path.join(dir, "stop"), "stop\n");
     console.log(
@@ -292,17 +410,32 @@ async function main() {
     );
     return;
   }
-  if (command === "promote") {
+  if (command === "takeover" || command === "promote") {
+    const takeoverArgs =
+      command === "takeover"
+        ? parseArgs({
+            args: args.slice(1),
+            options: { id: { type: "string" }, help: { type: "boolean" } },
+          }).values
+        : null;
+    if (takeoverArgs?.help) {
+      console.log(takeoverUsage);
+      return;
+    }
     noShellOverrides();
-    await R.promote(env, {
-      isolated: args.includes("--former-host-isolated"),
-      authorize,
-    });
+    if (takeoverArgs) {
+      if (takeoverArgs.id !== undefined) S.assertId(takeoverArgs.id);
+      await takeover(env, takeoverArgs.id);
+    } else {
+      await R.promote(env, {
+        isolated: args.includes("--former-host-isolated"),
+        authorize,
+      });
+    }
     console.log(
       "Promotion committed. Former host must remain isolated. Starting the production app; re-pair a new spare to the new history.",
     );
     // Fresh process reloads newly committed production values; do not inherit the old loaded DB_NAME.
-    const { spawn } = require("child_process");
     const child = process.env.npm_execpath
       ? spawn(process.execPath, [process.env.npm_execpath, "run", "clinic"], {
           cwd: S.ROOT,
@@ -331,22 +464,26 @@ async function main() {
     return;
   }
   console.log(
-    "Production recovery commands: init-primary | export-pair --out FILE | pair --file FILE [--primary http://veasna.local:3002] [--fallback http://VERIFIED-IP:3002] [--replace-pairing] | rotate-key | snapshot | start | stop | status | cloud-status | list | cloud-list | cloud-download --id ID | restore --id ID [--check] | promote --former-host-isolated",
+    "Production recovery commands: init-primary | export-pair --out FILE | pair --file FILE [--primary http://veasna.local:3002] [--fallback http://VERIFIED-IP:3002] [--replace-pairing] | rotate-key | snapshot | start | stop | status | cloud-status | list | cloud-list | cloud-download --id ID | restore --id ID [--check] | promote --former-host-isolated | takeover [--id ID]",
   );
 }
 main().catch(async (e) => {
-  console.error(
-    e.code
-      ? "Recovery failed: check local permissions, space, PostgreSQL/network access and configuration."
-      : e.message,
-  );
-  if (command === "promote") {
+  if (typeof e.code === "string" && e.code.startsWith("ERR_PARSE_ARGS_")) {
+    console.error(command === "takeover" ? takeoverUsage : standbyUsage);
+  } else {
+    console.error(
+      e.code
+        ? "Recovery failed: check local permissions, space, PostgreSQL/network access and configuration."
+        : e.message,
+    );
+  }
+  if (command === "promote" || command === "takeover") {
     const journal = await S.read(
       path.join(S.directory(), "promotion.json"),
     ).catch(() => null);
     console.error(
       journal?.phase === "switching"
-        ? "Promotion is interrupted; clinic startup is blocked. Preserve the private journal, correct the error and repeat promote --former-host-isolated to resume."
+        ? `Promotion is interrupted. Preserve the private journal, correct the error and run ${command === "takeover" ? "npm run clinic-takeover" : "npm run recovery -- promote --former-host-isolated"} to resume.`
         : "Promotion was not newly committed. Inspect recovery status and preserve the prior databases/configuration before retrying.",
     );
   }
