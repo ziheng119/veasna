@@ -66,7 +66,7 @@ const historyValues = (history: MedicalHistory | null): MedicalHistory => ({
 });
 // True when any field has something in it.
 const anyFilled = (values: object) => Object.values(values).some((value) => String(value ?? "").trim() !== "");
-// The readings and notes, or a ticked "Refer to optician" (an unticked box is not an entry).
+// The readings and notes, or a ticked "Send to optician" (an unticked box is not an entry).
 const acuityFilled = ({ refer_optician, ...rest }: VisualAcuity) => Boolean(refer_optician) || anyFilled(rest);
 
 // The free-text boxes of Presenting Complaints and Medical History, in order. Required ones (*) make
@@ -107,6 +107,34 @@ function NoteBox<T extends object>({ form, field, values, onChange }: {
             <Textarea id={id} aria-describedby={`${id}-hint`} value={String(values[field.key] ?? "")}
                 onChange={(e) => onChange(field.key, e.target.value)} rows={field.rows} className="mt-2" />
             <p id={`${id}-hint`} className="mt-1 text-xs text-muted-foreground">{field.hint}</p>
+        </div>
+    );
+}
+
+const CHECKBOX_CLASS = "bg-background data-[state=checked]:bg-primary data-[state=checked]:border-primary";
+
+// A suspected eye problem on Visual Acuity: ticking it shows where to send the patient.
+function EyeConcernBox({ id, label, checked, onCheckedChange, optionId, optionLabel, optionHint, optionChecked, optionDisabled, onOptionChange }: {
+    id: string; label: string; checked: boolean; onCheckedChange: (on: boolean) => void;
+    optionId: string; optionLabel: string; optionHint?: string; optionChecked: boolean; optionDisabled?: boolean;
+    onOptionChange: (on: boolean) => void;
+}) {
+    return (
+        <div className="rounded-lg border border-border p-3">
+            <div className="flex items-start gap-2">
+                <Checkbox id={id} checked={checked} onCheckedChange={(c) => onCheckedChange(c === true)} className={`mt-0.5 ${CHECKBOX_CLASS}`} />
+                <Label htmlFor={id}>{label}</Label>
+            </div>
+            {checked && (
+                <div className="mt-3 flex items-start gap-2 pl-6">
+                    <Checkbox id={optionId} checked={optionChecked} disabled={optionDisabled}
+                        onCheckedChange={(c) => onOptionChange(c === true)} className={`mt-0.5 ${CHECKBOX_CLASS}`} />
+                    <div>
+                        <Label htmlFor={optionId}>{optionLabel}</Label>
+                        {optionHint && <p className="mt-1 text-xs text-muted-foreground">{optionHint}</p>}
+                    </div>
+                </div>
+            )}
         </div>
     );
 }
@@ -210,12 +238,15 @@ export function TriageTabs({ patient, visit_id, patient_id, stations, onStations
 
     const [visualAcuity, setVisualAcuity] = useState<VisualAcuity>({ ...EMPTY_EYE_READINGS, notes: "" });
 
-    // "Suspected cataract" (Visual Acuity): send to the partner NGO (ticks it under Next stations),
-    // refer to an optician (saved as refer_optician), or both.
+    // Two boxes on Visual Acuity: "Suspected cataract / other eye problems" offers sending to the
+    // partner NGO (ticks it under Next stations); "Suspected myopia" offers sending to an optician
+    // (saved as refer_optician, listed on Analytics).
     const [cataractOpen, setCataractOpen] = useState(false);
-    useEffect(() => { setCataractOpen(false); }, [visit_id]);
+    const [myopiaOpen, setMyopiaOpen] = useState(false);
+    useEffect(() => { setCataractOpen(false); setMyopiaOpen(false); }, [visit_id]);
     const sendToNgo = cataractOpen && nextStations.includes("seva");
-    const suspectedCataract = cataractOpen || visualAcuity.refer_optician === true;
+    const suspectedCataract = cataractOpen;
+    const suspectedMyopia = myopiaOpen || visualAcuity.refer_optician === true;
     // Unticking takes the partner NGO off Next stations only if it wasn't already on the route.
     const setNgo = (on: boolean) => {
         const keep = on || queuedNext.includes("seva") || doneNext.includes("seva");
@@ -224,7 +255,11 @@ export function TriageTabs({ patient, visit_id, patient_id, stations, onStations
     const setOptician = (on: boolean) => setVisualAcuity(p => ({ ...p, refer_optician: on }));
     const setSuspectedCataract = (on: boolean) => {
         setCataractOpen(on);
-        if (!on) { setNgo(false); setOptician(false); }
+        if (!on) setNgo(false);
+    };
+    const setSuspectedMyopia = (on: boolean) => {
+        setMyopiaOpen(on);
+        if (!on) setOptician(false);
     };
 
     const [presentingComplaint, setPresentingComplaint] = useState<PresentingComplaint>({
@@ -504,38 +539,29 @@ export function TriageTabs({ patient, visit_id, patient_id, stations, onStations
                 <TabsContent value="visual-acuity" className="mt-0"><SavedRecordFields locked={locked("acuity")}>
                     <section className="space-y-5">
                         <EyeReadingsGrid values={visualAcuity} onChange={(field, value) => setVisualAcuity(p => ({ ...p, [field]: value }))} />
-                        <div className="rounded-lg border border-border p-3">
-                            <div className="flex items-start gap-2">
-                                <Checkbox
-                                    id="suspected-cataract"
-                                    checked={suspectedCataract}
-                                    onCheckedChange={(checked) => setSuspectedCataract(checked === true)}
-                                    className="mt-0.5 bg-background data-[state=checked]:bg-primary data-[state=checked]:border-primary"
-                                />
-                                <div>
-                                    <Label htmlFor="suspected-cataract">Suspected cataract</Label>
-                                    <p className="mt-1 text-xs text-muted-foreground">
-                                        Send to the {PARTNER_NGO_NAME} today, refer to an optician (listed on the Analytics page), or both.
-                                    </p>
-                                </div>
-                            </div>
-                            {suspectedCataract && (
-                                <fieldset className="mt-3 flex flex-wrap gap-x-6 gap-y-2 pl-6">
-                                    <legend className="sr-only">Suspected cataract: where to send</legend>
-                                    <div className="flex items-center gap-2">
-                                        <Checkbox id="cataract-ngo" checked={sendToNgo} disabled={!stations}
-                                            onCheckedChange={(checked) => setNgo(checked === true)}
-                                            className="bg-background data-[state=checked]:bg-primary data-[state=checked]:border-primary" />
-                                        <Label htmlFor="cataract-ngo">Send to {PARTNER_NGO_NAME}</Label>
-                                    </div>
-                                    <div className="flex items-center gap-2">
-                                        <Checkbox id="cataract-optician" checked={visualAcuity.refer_optician === true}
-                                            onCheckedChange={(checked) => setOptician(checked === true)}
-                                            className="bg-background data-[state=checked]:bg-primary data-[state=checked]:border-primary" />
-                                        <Label htmlFor="cataract-optician">Refer to optician</Label>
-                                    </div>
-                                </fieldset>
-                            )}
+                        <div className="grid gap-3 sm:grid-cols-2">
+                            <EyeConcernBox
+                                id="suspected-cataract"
+                                label="Suspected cataract / other eye problems"
+                                checked={suspectedCataract}
+                                onCheckedChange={setSuspectedCataract}
+                                optionId="cataract-ngo"
+                                optionLabel={`Send to ${PARTNER_NGO_NAME}`}
+                                optionChecked={sendToNgo}
+                                optionDisabled={!stations}
+                                onOptionChange={setNgo}
+                            />
+                            <EyeConcernBox
+                                id="suspected-myopia"
+                                label="Suspected myopia"
+                                checked={suspectedMyopia}
+                                onCheckedChange={setSuspectedMyopia}
+                                optionId="myopia-optician"
+                                optionLabel="Send to optician"
+                                optionHint="Listed on the Analytics page."
+                                optionChecked={visualAcuity.refer_optician === true}
+                                onOptionChange={setOptician}
+                            />
                         </div>
                         <div>
                             <Label htmlFor="triage-visualAcuity-notes">Notes</Label>

@@ -31,7 +31,7 @@ const { localDate } = require('../utils/validation');
         is_active BOOLEAN DEFAULT TRUE, created_at TIMESTAMP DEFAULT NOW());
       CREATE UNIQUE INDEX test_username ON users (LOWER(username));
       CREATE TEMP TABLE patients (id INT PRIMARY KEY, english_name TEXT, khmer_name TEXT, face_id TEXT,
-        date_of_birth DATE, sex TEXT, address TEXT, phone_number TEXT, family TEXT);
+        date_of_birth DATE, sex TEXT, address TEXT, phone_number TEXT, nid TEXT, family TEXT);
       INSERT INTO patients (id, english_name) VALUES (1, 'Alice Returning'), (2, 'Bob Earlier');
       CREATE TEMP TABLE visits (id INT PRIMARY KEY, patient_id INT, visit_date DATE, completed_at TIMESTAMP, created_at TIMESTAMP DEFAULT NOW());
       INSERT INTO visits VALUES (10, 1, '2025-01-01', NOW()), (11, 1, '${today}', NULL), (20, 2, '2025-01-01', NOW());
@@ -122,7 +122,7 @@ const { localDate } = require('../utils/validation');
   test('a returning patient can be found by name to be queued, with identifying details only', async () => {
     const found = (await as('today_village', 'get', '/patients/lookup?q=Bob')).body;
     expect(found.map(p => p.id)).toEqual([2]);
-    expect(Object.keys(found[0]).sort()).toEqual(['address', 'date_of_birth', 'english_name', 'face_id', 'family', 'id', 'khmer_name', 'phone_number', 'sex']);
+    expect(Object.keys(found[0]).sort()).toEqual(['address', 'date_of_birth', 'english_name', 'face_id', 'family', 'id', 'khmer_name', 'nid', 'phone_number', 'sex']);
     expect((await as('today_village', 'get', '/patients/lookup?q=Bo')).body).toEqual([]);
   });
 

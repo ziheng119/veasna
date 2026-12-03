@@ -10,6 +10,8 @@ export type PatientInfo = {
     sex?: "M" | "F" | "";
     address?: string | null;
     phone_number?: string | null;
+    // Cambodian National Identity Card number, optional.
+    nid?: string | null;
     lastUpdated: string;
     // Most recent screening date (YYYY-MM-DD); only returned by the patient list.
     last_visit_date?: string | null;
@@ -61,6 +63,7 @@ export type PatientFormData = {
     sex?: "M" | "F" | "";
     address?: string;
     phone_number?: string;
+    nid?: string;  // Cambodian National Identity Card number, optional
     queue_no?: string;
     age?: string;
     height?: string;

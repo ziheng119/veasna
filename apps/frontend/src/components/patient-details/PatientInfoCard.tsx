@@ -16,6 +16,7 @@ type PatientDraft = {
   sex: string;
   phone_number: string;
   address: string;
+  nid: string;
 };
 
 const SEX_OPTIONS: FieldOption[] = [
@@ -47,6 +48,7 @@ export default function PatientInfoCard({ patient, canEdit, onSaved, onStale }: 
     sex: patient.sex ?? "",
     phone_number: patient.phone_number ?? "",
     address: patient.address ?? "",
+    nid: patient.nid ?? "",
   }), [patient]);
 
   const fields: FieldSpec<PatientDraft>[] = [
@@ -56,6 +58,7 @@ export default function PatientInfoCard({ patient, canEdit, onSaved, onStale }: 
     { key: "sex", label: "Sex", kind: "select", options: SEX_OPTIONS },
     { key: "phone_number", label: "Phone Number", kind: "text" },
     { key: "address", label: "Address", kind: "textarea", wide: true },
+    { key: "nid", label: "Cambodian National Identity Card (NID)", kind: "text" },
   ];
 
   const age = calculateAge(patient.date_of_birth);

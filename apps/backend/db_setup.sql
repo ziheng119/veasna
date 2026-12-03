@@ -57,6 +57,7 @@ CREATE TABLE patients (
     sex sex_type,
     address TEXT,
     phone_number VARCHAR(50),
+    nid VARCHAR(50),                                    -- Cambodian National Identity Card number, optional
     -- Family letter shared by patients who come together (A, B, ... AA). A family
     -- always has at least two members; letters freed up are used again.
     family TEXT NULL CONSTRAINT patients_family_check CHECK (family ~ '^[A-Z]{1,4}$'),

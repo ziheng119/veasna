@@ -68,6 +68,7 @@ Registers a visit, creating the patient if needed, in one transaction. This is w
 ```
 
 - For an existing patient, send `patientInfo.id`. Otherwise `english_name` and `sex` (`M`/`F`) are required.
+- `patientInfo.nid` is optional: the Cambodian National Identity Card number, free text up to 50 characters, trimmed; blank is not given, longer is `400`. For a returning patient a blank NID keeps the saved one. Not unique, so records from different hosts merge cleanly (migration `034_patient_nid.sql`). Returned by `GET patient/{id}`, `GET patients`, `GET patients/lookup` and the patient export.
 - The queue number is always the next one for today, assigned under the queue lock so devices registering at once get different numbers. A `visit.queue_no` in the body (sent by older apps) is ignored. The visit date is always the host's today.
 - `hef.has_nssf` and `hef.uses_hef_nssf` are `"yes"` or `"no"` (`400` otherwise). Left out, by an older app, they are saved as `null` (not asked).
 - Families are grouped after registering, from Today's Queue (`POST family/group`). The answer's `family` is the patient's family letter, or `null`.
@@ -94,7 +95,7 @@ Delete a patient.
 Fetch a patient plus a lightweight visit list (used by the patient details page).
 
 **PUT** `patient/{id}`
-Correct a patient’s demographic details: `english_name`, `date_of_birth` (`YYYY-MM-DD`) and `sex` (`M`/`F`) are required; `khmer_name`, `phone_number` and `address` are optional. The Unique ID is regenerated from the names and date of birth. Sets `last_updated_by` and `last_updated_at`. Takes an optional `expected_updated_at`, as the station saves do: the patient's `last_updated_at` when editing started; `409` with the current `last_updated_at` if the patient was saved since. The old `PUT patients/{id}` route was removed; it wrote to a column that does not exist.
+Correct a patient’s demographic details: `english_name`, `date_of_birth` (`YYYY-MM-DD`) and `sex` (`M`/`F`) are required; `khmer_name`, `phone_number`, `address` and `nid` (Cambodian National Identity Card number, up to 50 characters) are optional. `nid` left out, by an older app, keeps the saved number; blank clears it. The Unique ID is regenerated from the names and date of birth. Sets `last_updated_by` and `last_updated_at`. Takes an optional `expected_updated_at`, as the station saves do: the patient's `last_updated_at` when editing started; `409` with the current `last_updated_at` if the patient was saved since. The old `PUT patients/{id}` route was removed; it wrote to a column that does not exist.
 
 **GET** `patient/visit/{visitId}`
 Every record of one visit: `queue_no`, `visit_date`, `completed_at`, then `vitals`, `hef`, `visual_acuity`, `presenting_complaint`, `history`, `seva`, `physiotherapy` (with `painpoints`), `consultation` (with `condition_categories`), `tb` and `referrals` (with `signature`, `signer_name`, `signed_at`). A section is `null` when it was never recorded. Responses carry a content-hash `ETag`, so `If-None-Match` returns `304` only when nothing in the visit changed.
@@ -248,7 +249,7 @@ with a message that the screening has ended. See [accounts](../../docs/user-role
 ### Triage and Seva
 
 **POST** `triage/visual-acuity`
-Save the Snellen's test for a visit. Body: `visit_id`, `left_without_pinhole`, `right_without_pinhole`, `left_with_pinhole`, `right_with_pinhole`, `left_with_glasses`, `right_with_glasses` (with the patient's own glasses; optional), optional `notes`, and optional `refer_optician` (`true`/`false`, "Refer to optician"; left out, a saved record keeps its value; migration `032_refer_optician.sql`). Each acuity value is either blank (stored as `null`, reading not taken yet) or a Snellen fraction such as `"20/20"` or `"20/40"`; anything else is rejected with `400`. `POST visits/seva/{visit_id}` applies the same rule to its `*_new` acuity fields, including `left_with_glasses_new` and `right_with_glasses_new`.
+Save the Snellen's test for a visit. Body: `visit_id`, `left_without_pinhole`, `right_without_pinhole`, `left_with_pinhole`, `right_with_pinhole`, `left_with_glasses`, `right_with_glasses` (with the patient's own glasses; optional), optional `notes`, and optional `refer_optician` (`true`/`false`, "Suspected myopia" → "Send to optician"; left out, a saved record keeps its value; migration `032_refer_optician.sql`). Each acuity value is either blank (stored as `null`, reading not taken yet) or a Snellen fraction such as `"20/20"` or `"20/40"`; anything else is rejected with `400`. `POST visits/seva/{visit_id}` applies the same rule to its `*_new` acuity fields, including `left_with_glasses_new` and `right_with_glasses_new`.
 
 `POST visits/seva/{visit_id}` also takes `referral`: the id of a type on the `seva_referrals` form list (built in: `"cataract_surgery"`, `"seva_general"`), the type the visit was already saved with, or blank/`null` for no referral.
 

@@ -47,6 +47,7 @@ export function ExistingPatientDialog({
               age !== null ? `Age ${age}` : null,
               patient.sex || null,
               patient.phone_number || null,
+              patient.nid ? `NID ${patient.nid}` : null,
             ].filter(Boolean).join(" • ");
 
             return (
