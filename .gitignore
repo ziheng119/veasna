@@ -18,6 +18,9 @@ coverage/
 # database backups (npm run backup)
 backups/
 
+# Project-local PostgreSQL data, logs and credentials
+.local-postgres/
+
 # AI agent skills are shared; per-machine settings, hooks and tool output are not
 .claude/settings.local.json
 .cursor/hooks.json

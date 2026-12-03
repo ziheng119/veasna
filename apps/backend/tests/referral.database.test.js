@@ -28,6 +28,7 @@ const db = require('../config/db');
       INSERT INTO visits VALUES (1);
       CREATE TEMP TABLE visit_stations (visit_id INT, station TEXT, completed_at TIMESTAMP);
       CREATE TEMP TABLE consultation (id SERIAL, visit_id INT UNIQUE, notes TEXT, condition_categories TEXT[], prescription TEXT, require_referral BOOLEAN, last_updated_by INT, last_updated_at TIMESTAMP DEFAULT NOW(), created_at TIMESTAMP DEFAULT NOW());
+      CREATE TEMP TABLE hef (visit_id INT PRIMARY KEY, has_hef BOOLEAN, has_nssf BOOLEAN, last_updated_at TIMESTAMP DEFAULT NOW());
     `);
     const setup = fs.readFileSync(path.join(__dirname, '../db_setup.sql'), 'utf8');
     // Start with the old schema to exercise upgrading existing installations.

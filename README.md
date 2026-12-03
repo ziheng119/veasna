@@ -18,7 +18,12 @@ The project has three parts:
 
 ## First-time setup
 
-You need **Node.js 18 or newer** and **PostgreSQL 12 or newer** on the host laptop.
+Use a **supported Node.js LTS release** compatible with the frontend's engine
+requirement and a **supported PostgreSQL release** on the host. The prepared Mac
+uses PostgreSQL 18. For the project-local database and one-command `clinic` path
+on a fresh Mac or Windows host, follow the complete
+[new-host appendix](docs/developer-setup-guide.md#appendix-a-prepare-a-new-mac-or-windows-host).
+The steps below summarise the existing PostgreSQL service path.
 
 1. Install everything from the project folder:
 
@@ -54,14 +59,38 @@ You need **Node.js 18 or newer** and **PostgreSQL 12 or newer** on the host lapt
 
 ## Running a clinic day
 
+For the full six-step Mac/Windows host and Deco X20 walkthrough, see the
+[developer and clinic setup guide](docs/developer-setup-guide.md).
+
 Use the **built** version during clinics. It is much faster than development mode.
+Check the host's clinic date, time and time zone before starting; startup can
+automatically discharge visits from earlier host-calendar days.
 
 ```bash
 npm run build   # once, and again after changing settings or updating the code
 npm start       # starts the server and the web app together
 ```
 
-Then, on each staff device, open `http://<host-IP>:3001` in a browser.
+For a [project-local PostgreSQL database](apps/backend/README.md#optional-project-local-postgresql-on-mac-or-windows),
+run all three steps with one command from the project folder:
+
+```bash
+npm run clinic
+```
+
+This starts the database (or keeps it running), builds the production frontend, then
+starts the app. Each step runs only if the previous one succeeds.
+
+Then, on each staff device connected to the clinic Wi-Fi, open
+**<http://veasna.local:3001>**. The current setup uses **HTTP**; HTTPS is not
+configured. Keep the port `:3001` in the address.
+
+With local discovery working and the default production backend URL left unset,
+the name follows the host's current LAN IP. Staff can keep this link if the IP
+changes. `localhost` means the device running the browser and is a host-only
+shortcut, not a staff link. If a device cannot resolve the local name, use
+`http://<current-host-IP>:3001` as its fallback. See the
+[address explanation](docs/developer-setup-guide.md#http-the-local-name-and-localhost).
 
 Before the clinic opens:
 
@@ -191,13 +220,17 @@ npm run lint           # web app lint
 npm run check:lan -- http://<backend-IP>:3000 http://<frontend-IP>:3001 <username> <password>
 ```
 
-Tests use fake data or temporary tables only, so they never change the database in
-`apps/backend/.env`:
+Run the default frontend and backend suites with:
 
 ```bash
 npm test --workspace apps/frontend
 npm test --workspace apps/backend
 ```
+
+PostgreSQL integration tests are opt-in through `RUN_DB_TESTS=1`. Use a dedicated
+disposable test database and verify its connection settings before enabling them;
+they load credentials from the environment or `apps/backend/.env`. Keep the clinic
+database out of test runs.
 
 Database changes are applied automatically when the server starts. More detail:
 

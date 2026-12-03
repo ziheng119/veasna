@@ -7,6 +7,7 @@
   ],
   "scripts": {
     "build": "npm run build --workspace apps/frontend",
+    "clinic": "npm run db:start && npm run build && npm run start",
     "start": "concurrently --names server,web --restart-tries -1 --restart-after 3000 \"npm run start:backend\" \"npm run start:frontend\"",
     "dev": "concurrently \"npm run dev:backend\" \"npm run dev:frontend\"",
     "dev:backend": "npm run dev --workspace apps/backend",
@@ -18,6 +19,9 @@
     "test": "npm run test --workspace apps/backend",
     "setup:env": "node apps/backend/scripts/setupEnv.js",
     "setup:backend": "npm run setup --workspace apps/backend",
+    "db:start": "node apps/backend/scripts/localPostgres.js start",
+    "db:stop": "node apps/backend/scripts/localPostgres.js stop",
+    "db:status": "node apps/backend/scripts/localPostgres.js status",
     "seed:demo": "npm run seed:demo --workspace apps/backend",
     "check:lan": "npm run check:lan --workspace apps/backend --",
     "backup": "npm run backup --workspace apps/backend --",

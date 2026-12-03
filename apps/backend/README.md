@@ -16,13 +16,28 @@ no internet connection.
 
 ### 2. Create the database and its user
 
+#### Optional: project-local PostgreSQL on Mac or Windows
+
+For the `npm run clinic` workflow, follow the complete
+[new-host setup appendix](../../docs/developer-setup-guide.md#appendix-a-prepare-a-new-mac-or-windows-host).
+It initializes a separate cluster under your normal login, configures its local
+port and `PG_BIN`, and creates the application database and accounts. Follow that
+path once rather than repeating both setup paths.
+
+The `.local-postgres/` folder is ignored by Git and contains the database itself;
+keep it when updating the source. `npm run db:start`, `npm run db:status` and
+`npm run db:stop` manage only that folder's cluster. They do not manage an installed Windows or
+Homebrew PostgreSQL service. The steps below describe the existing-service path,
+using port `5432` as an example.
+
+#### Create the application role and database
+
 Open a PostgreSQL shell: on Windows, run **SQL Shell (psql)** from the Start menu.
 On macOS or Linux, run `psql postgres`. Then run:
 
 ```sql
-CREATE DATABASE veasna_screening;
 CREATE USER veasna_app WITH PASSWORD 'change_me' CREATEDB;
-GRANT ALL PRIVILEGES ON DATABASE veasna_screening TO veasna_app;
+CREATE DATABASE veasna_screening OWNER veasna_app;
 \q
 ```
 
@@ -55,7 +70,7 @@ The other settings are explained in [settings](#settings) below.
 From `apps/backend`:
 
 ```bash
-psql -U veasna_app -d veasna_screening -f db_setup.sql
+psql -h localhost -p 5432 -U veasna_app -d veasna_screening -v ON_ERROR_STOP=1 --single-transaction -f db_setup.sql
 ```
 
 Enter the password from step 2 if asked. In pgAdmin, open the Query Tool on
@@ -63,6 +78,7 @@ Enter the password from step 2 if asked. In pgAdmin, open the Query Tool on
 
 Run this **only on a new, empty database**. Never run it again on a database that
 already has patient data.
+If you selected a different PostgreSQL port, replace `5432` above with that port.
 
 ### 5. Check the connection and create the accounts
 
@@ -70,10 +86,12 @@ already has patient data.
 npm run setup:backend
 ```
 
-This checks that the server can reach the database, sets up the admin sign-in
-(`admin` / `admin12345`) and disables the old shared `user` sign-in. Everyone else
-signs in with a screening-day account made on the Accounts page. It is safe to run
-again.
+This checks database access, creates or resets the admin sign-in to
+`admin` / `admin12345`, and disables other fixed accounts with no screening date,
+including the old shared `user` login. Screening-day accounts remain. Run it
+deliberately during initial setup or account recovery; it changes account state
+and is not a routine connection-only check. Everyone else signs in with a
+screening-day account made on the Accounts page.
 
 ### 6. Load practice data (optional)
 
@@ -86,9 +104,12 @@ anything already added.
 
 ### Updating an existing database
 
-You do not need to run any update scripts by hand. When the server starts, it adds
-any new tables and columns automatically, without touching existing records. The SQL
-files in `migrations/` are kept as a record of each change.
+The server applies incremental migrations at startup; manual update scripts are
+normally unnecessary. Migrations can change the schema and transform existing
+records. Take a backup before updating the application. The automatic production
+startup backup is scheduled after migrations, so it is not a pre-update backup.
+The SQL files in `migrations/` record the changes. Inspect startup warnings and
+complete the app/login checks even when `/health` reports a working connection.
 
 **Locations were removed** (`migrations/027_remove_locations.sql`): there is one clinic,
 so the `locations` table and every `location_id` column go the first time an updated
@@ -116,13 +137,15 @@ npm run dev:backend    # server only, restarting when code changes
 
 When the server starts, it prints the addresses other devices should use, for
 example `LAN: http://192.168.68.50:3000/health`. If PostgreSQL is not ready yet, it
-waits up to 60 seconds. If PostgreSQL still isn't ready, the server starts anyway
-and `/health` reports the problem. Restart the server once PostgreSQL is running.
+tries 30 times with two-second pauses. Connection attempts can also take time, so
+this can exceed a minute. If the attempts fail, the server starts anyway and
+`/health` reports the problem. Restart the server once PostgreSQL is running.
 Press Ctrl+C to stop it cleanly.
 
 To check that it is working, open `/health` in a browser:
 
-- `"database": "ok"` means everything is connected.
+- `"database": "ok"` means a database query succeeded. It does not verify every
+  table, migration, login or staff-device connection.
 - `lastBackup` is the latest automatic backup: when (`at`) and where (`file`), plus
   `error` and `failed_at` when the latest attempt failed. `null` until the first.
 - `realtimeClients` is the number of devices currently receiving live updates. Every
@@ -191,16 +214,16 @@ comes from the command, so `NODE_ENV` lines in the files are ignored. See
 
 | Setting | What it does |
 | --- | --- |
-| `DB_USER`, `DB_PASSWORD`, `DB_NAME`, `DB_HOST`, `DB_PORT` | How to reach PostgreSQL. Keep `DB_HOST=localhost`, so the database is never exposed to the network. |
+| `DB_USER`, `DB_PASSWORD`, `DB_NAME`, `DB_HOST`, `DB_PORT` | How the backend reaches PostgreSQL. Use `DB_HOST=localhost` or `127.0.0.1` for a local connection; separately set PostgreSQL's `listen_addresses='localhost'` to keep its listener local. `DB_HOST` alone does not control network exposure. |
 | `PORT` | The server's port (default `3000`). |
 | `JWT_SECRET` | Any long random text. Changing it signs everyone out. |
 | `NEXT_PUBLIC_FRONTEND_URL` | The web app address(es) allowed to connect, separated by commas, e.g. `http://192.168.68.50:3001`. |
-| `ALLOW_LAN_ORIGINS` | Set to `true` to allow a web app on any local network address or `.local` name. Useful when device IPs change. |
+| `ALLOW_LAN_ORIGINS` | Allows browser origins using private IPs or `.local` names. Useful when IPs change; it is a CORS rule, not a firewall or network access restriction. |
 | `MDNS_NAME` | A name devices can use instead of the IP, e.g. `veasna` for `http://veasna.local:3001`. Works offline. Leave empty to turn off. See [using a name instead of the IP](../../docs/performance-and-lan.md#using-a-name-instead-of-the-ip). |
 | `BACKUP_DIR` | Where backups go (default: the project's `backups/` folder). Can be a USB stick, e.g. `E:\veasna-backups`. |
 | `BACKUP_INTERVAL_HOURS` | Hours between automatic backups under `npm start` (default `2`; `0` turns them off). |
 | `BACKUP_KEEP` | How many backups to keep (default `30`); older ones are deleted. |
-| `PG_BIN` | The PostgreSQL `bin` folder, if backups say `pg_dump was not found`. On Windows the newest installed version is found automatically. |
+| `PG_BIN` | PostgreSQL's `bin` folder. Set it explicitly for project-local database commands and backup/restore. Backup tools can discover a Windows installation when unset; the local-cluster helper instead needs `pg_ctl` on `PATH` if `PG_BIN` is absent. |
 | `API_RATE_LIMIT_MAX` | Requests allowed per device every 15 minutes (default `5000`). Raise it if devices see "too many requests" errors. |
 
 See [running on a local network](../../docs/performance-and-lan.md) for a full
@@ -306,7 +329,9 @@ npm test                                   # from apps/backend
 npm run format                             # Prettier
 ```
 
-Files named `*.database.test.js` use temporary tables only and are skipped unless you
-set `RUN_DB_TESTS=1` (PowerShell: `$env:RUN_DB_TESTS='1'`); they connect with
-`apps/backend/.env` but never change its data. Every other test mocks the database. See
-the [main README](../../README.md#for-developers).
+Database integration tests are skipped unless `RUN_DB_TESTS=1` is set (PowerShell:
+`$env:RUN_DB_TESTS='1'`). They are designed around temporary fixtures, but connect
+using database settings from the environment or `apps/backend/.env`. Point them
+at a dedicated disposable test database and verify the target before enabling
+them; keep the clinic database out of test runs. See the
+[main README](../../README.md#for-developers).

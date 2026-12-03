@@ -33,7 +33,17 @@ npm run build && npm start   # clinic use: fast, with the server too
 npm run dev:frontend         # development: reloads as you edit, slower page loads
 ```
 
-The app runs on port `3001`. Staff devices open `http://<host-IP>:3001`.
+The app runs on port `3001`. With the backend's production mDNS name enabled,
+staff on the clinic network open **<http://veasna.local:3001>**. Use **HTTP**;
+HTTPS is not configured. A device that cannot resolve the name can use
+`http://<current-host-IP>:3001` instead.
+
+With `NEXT_PUBLIC_BACKEND_URL` unset, the frontend uses the hostname in the browser
+address for backend requests on port `3000`. The named link can follow a changed
+host LAN IP while local discovery works. It does not depend on `localhost`:
+`localhost` always refers to the device running the browser, so it is only a
+shortcut for someone using the host itself. See the
+[address explanation](../../docs/developer-setup-guide.md#http-the-local-name-and-localhost).
 
 ## Pages
 
