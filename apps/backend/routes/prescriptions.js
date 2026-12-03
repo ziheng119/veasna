@@ -15,7 +15,7 @@ const { ensurePrescriptions } = require('../utils/ensureSchema');
 const { lockDrug } = require('../utils/pharmacyStock');
 const { textOrEmpty } = require('../utils/partialFields');
 const { setStationNeeded } = require('../utils/stationRoute');
-const { patientOnDaySql } = require('../utils/dayScope');
+const { visitOnDaySql } = require('../utils/dayScope');
 
 const STATUSES = ['pending', 'dispensed', 'cancelled'];
 const MAX_INSTRUCTIONS = 500;
@@ -92,9 +92,9 @@ router.get('/', authenticateToken, requireRole(['any']), async (req, res) => {
             `${SELECT_PRESCRIPTIONS}
              WHERE ($1::int IS NULL OR pr.visit_id = $1)
                AND ($2::text IS NULL OR pr.status = $2)
-               AND ${patientOnDaySql('v.patient_id', '$3')}
+               AND ${visitOnDaySql('v.visit_date', '$3')}
              ORDER BY pr.prescribed_at ASC, pr.id ASC`,
-            [visitId, status, req.user.scope_date ?? null]
+            [visitId, status, req.user.visit_scope_date ?? null]
         );
         res.status(200).json(rows);
     } catch (err) {
@@ -116,10 +116,10 @@ router.get('/patients', authenticateToken, requireRole(['any']), async (req, res
              FROM prescriptions pr
              JOIN visits v ON v.id = pr.visit_id
              JOIN patients pa ON pa.id = v.patient_id
-             WHERE ${patientOnDaySql('pa.id', '$1')}
+             WHERE ${visitOnDaySql('v.visit_date', '$1')}
              GROUP BY pa.id
              ORDER BY MAX(pr.prescribed_at) DESC`,
-            [req.user.scope_date ?? null]
+            [req.user.visit_scope_date ?? null]
         );
         res.status(200).json(rows);
     } catch (err) {
@@ -129,11 +129,13 @@ router.get('/patients', authenticateToken, requireRole(['any']), async (req, res
 });
 
 // GET /api/prescriptions/patient/:patientId - everything the patient was prescribed, newest first
+// (an account without view_past_visits: at its day's visit only)
 router.get('/patient/:patientId', authenticateToken, requireRole(['any']), async (req, res) => {
     try {
         const { rows } = await db.query(
-            `${SELECT_PRESCRIPTIONS} WHERE v.patient_id = $1 ORDER BY pr.prescribed_at DESC, pr.id DESC`,
-            [req.params.patientId]
+            `${SELECT_PRESCRIPTIONS} WHERE v.patient_id = $1 AND ${visitOnDaySql('v.visit_date', '$2')}
+             ORDER BY pr.prescribed_at DESC, pr.id DESC`,
+            [req.params.patientId, req.user.visit_scope_date ?? null]
         );
         res.status(200).json(rows);
     } catch (err) {

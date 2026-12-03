@@ -2,13 +2,13 @@
 // set, e.g. dec13village for 2026-12-13, shared by every volunteer that day) on that date, any other
 // non-admin account (e.g. the retired shared "user") on the host's clinic day. What it may do there
 // is set by its permissions (utils/permissions.js):
-//   Reading: the patients queued that day, and those patients' earlier visits (their history, opened
-//   from their queue card). With view_past, every patient and visit.
+//   Reading: the patients queued that day and that day's visits. With view_past, every patient (their
+//   details, e.g. to fill in a returning patient's registration); with view_past_visits, every visit.
 //   Saving: only while it is that day on the host. With edit_today, that day's visits; with
 //   edit_past, earlier visits too.
 //
-// Lists filter themselves with patientOnDaySql and req.user.scope_date (null: no filter); single
-// records are checked by checkDayScope, which authorizeApi runs before every request. A request it
+// Patient lists filter themselves with patientOnDaySql and req.user.scope_date, visit lists with
+// visitOnDaySql and req.user.visit_scope_date (null: no filter); single records are checked by checkDayScope, which authorizeApi runs before every request. A request it
 // does not know is refused (fail closed).
 const { toPositiveInt } = require('./validation');
 const { currentVisitDate } = require('./queueNumber');
@@ -18,6 +18,12 @@ const { hasPermission } = require('./permissions');
 // (an account without a screening date).
 function patientOnDaySql(patientExpr, param) {
   return `(${param}::date IS NULL OR EXISTS (SELECT 1 FROM visits dv WHERE dv.patient_id = ${patientExpr} AND dv.visit_date = ${param}::date))`;
+}
+
+// SQL condition: the visit's date (visitDateExpr) is the date in `param`, or `param` is NULL (an
+// account that sees every visit).
+function visitOnDaySql(visitDateExpr, param) {
+  return `(${param}::date IS NULL OR ${visitDateExpr} = ${param}::date)`;
 }
 
 // [path pattern, (match, req) => { patients, visits }] for the records a request reads or changes.
@@ -44,6 +50,8 @@ const WRITE_RULES = [
   [/^\/tb\/(\d+)\/flag$/, m => ({ visits: [m[1]] })],
   [/^\/(triage\/[a-z-]+|prescriptions)$/, (_m, req) => ({ visits: [req.body?.visit_id] })],
   [/^\/family(\/leave)?$/, (_m, req) => ({ patients: [req.body?.patient_id, req.body?.with_patient_id] })],
+  // Grouping patients into one family by dragging their cards together (Group families).
+  [/^\/family\/group$/, (_m, req) => ({ patients: Array.isArray(req.body?.patient_ids) ? req.body.patient_ids : [] })],
   // Creating a patient or a visit: the new visit gets today's date, which the date check below
   // has already confirmed is the screening day.
   [/^\/(registration|visits|patients)$/, () => ({})],
@@ -64,6 +72,13 @@ function workingDay(user) {
 // view_past permission). Lists filter with it (req.user.scope_date, set by middleware/authorizeApi.js).
 function scopeDate(user) {
   if (!user || user.role === 'admin' || hasPermission(user, 'view_past')) return null;
+  return workingDay(user);
+}
+
+// The day whose visits an account sees, or null for every visit (the admin, or the view_past_visits
+// permission). Visit lists filter with it (req.user.visit_scope_date).
+function visitScopeDate(user) {
+  if (!user || user.role === 'admin' || hasPermission(user, 'view_past_visits')) return null;
   return workingDay(user);
 }
 
@@ -103,24 +118,29 @@ async function checkDayScope(db, req, rawPath) {
   }
   const rule = (reading ? READ_RULES : WRITE_RULES).find(([pattern]) => pattern.test(path));
   if (!rule) return { status: 403, message: 'This screening-day account cannot do this.' };
-  // Every patient and visit: reading with view_past, saving with edit_past.
-  if (hasPermission(req.user, reading ? 'view_past' : 'edit_past')) return null;
+  // Saving to any patient and visit needs edit_past. Reading: any patient with view_past, any visit
+  // with view_past_visits.
+  if (!reading && hasPermission(req.user, 'edit_past')) return null;
   const targets = rule[1](path.match(rule[0]), req);
-  const patients = ids(targets.patients);
-  const visits = ids(targets.visits);
+  const anyPatient = reading && hasPermission(req.user, 'view_past');
+  const anyVisit = reading && hasPermission(req.user, 'view_past_visits');
+  const patients = anyPatient ? [] : ids(targets.patients);
+  const visits = anyVisit ? [] : ids(targets.visits);
   if (!patients.length && !visits.length) return null;
-  // Reading: any visit of a patient seen that day (their history). Saving: that day's visits only.
+  // Patients queued that day, and that day's visits.
   const { rows } = await db.query(
     `SELECT
        (SELECT COUNT(*) FROM patients p WHERE p.id = ANY($1::int[]) AND ${patientOnDaySql('p.id', '$3')})::int AS patients,
-       (SELECT COUNT(*) FROM visits v WHERE v.id = ANY($2::int[])
-          AND ${reading ? patientOnDaySql('v.patient_id', '$3') : 'v.visit_date = $3::date'})::int AS visits`,
+       (SELECT COUNT(*) FROM visits v WHERE v.id = ANY($2::int[]) AND v.visit_date = $3::date)::int AS visits`,
     [patients, visits, day]
   );
   if (rows[0].patients === patients.length && rows[0].visits === visits.length) return null;
-  return reading
+  if (!reading) {
+    return { status: 403, message: `This account can only change visits from ${day}; earlier visits need the "Edit past visits" permission.` };
+  }
+  return rows[0].patients < patients.length
     ? { status: 404, message: `Not found. This account only shows patients queued on ${day}; seeing earlier patients needs the "See past patients" permission.` }
-    : { status: 403, message: `This account can only change visits from ${day}; earlier visits need the "Edit past visits" permission.` };
+    : { status: 404, message: `Not found. This account only shows visits from ${day}; earlier visits need the "See past visits" permission.` };
 }
 
-module.exports = { patientOnDaySql, checkDayScope, workingDay, scopeDate, saveScope, screeningDayEnded, screeningDayEndedMessage };
+module.exports = { patientOnDaySql, visitOnDaySql, checkDayScope, workingDay, scopeDate, visitScopeDate, saveScope, screeningDayEnded, screeningDayEndedMessage };

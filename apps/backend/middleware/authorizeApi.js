@@ -1,7 +1,7 @@
 const db = require('../config/db');
 const { authenticateToken } = require('../routes/auth');
 const { missingPermission, permissionMessage, normalizeRole, permissionsFor } = require('../utils/permissions');
-const { checkDayScope, scopeDate, screeningDayEnded, screeningDayEndedMessage } = require('../utils/dayScope');
+const { checkDayScope, scopeDate, visitScopeDate, screeningDayEnded, screeningDayEndedMessage } = require('../utils/dayScope');
 
 // Mounted before every /api route. Never trust a role sent in the body or an old JWT.
 function authorizeApi(req, res, next) {
@@ -26,6 +26,8 @@ function authorizeApi(req, res, next) {
       // The day whose patients this account sees in lists: null for every patient (the admin, or the
       // view_past permission), otherwise the screening date, or the host's clinic day without one.
       req.user.scope_date = scopeDate(req.user);
+      // The day whose visits it sees: null for every visit (the admin, or view_past_visits).
+      req.user.visit_scope_date = visitScopeDate(req.user);
       req.databaseAuthenticated = true;
       const missing = missingPermission(account.role, account.permissions, req.method, req.path);
       if (missing) {

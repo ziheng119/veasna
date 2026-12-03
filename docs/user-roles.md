@@ -31,12 +31,15 @@ The account then:
 - **Works on its screening day.** Before its day it can sign in and look, but every save
   is refused with a message naming its date. The host laptop's clock decides what "today"
   is, so check it before the clinic opens.
-- **Sees that day's patients** (with **See today's patients**): the Patient List shows
-  everyone queued that day. Every queue shows that day's patients whatever is ticked. A
-  patient who came on an earlier trip shows **Past visits (n)** under their card in each
-  station queue; it opens their record with every earlier visit, and **Back to queue**
-  returns to them. With **See past patients** it sees every patient and visit, and the
-  Patient List gets its date filter back.
+- **Sees patients** (with **See today's patients**): the Patient List shows everyone
+  queued that day; with **See past patients** (ticked by default) every patient, with its
+  date filter, so a returning patient's details fill in at registration. Every queue shows
+  that day's patients whatever is ticked.
+- **Sees that day's visits.** Earlier visits need **See past visits** (off by default).
+  With it, a patient who came on an earlier trip shows **Past visits (n)** under their card
+  in each station queue; it opens their record with every earlier visit, and **Back to
+  queue** returns to them. In a patient's Visit History the visit on the host's clinic day
+  is marked **Current visit**, every other one **Past visit**.
 - **Can find returning patients to queue them.** On Registration, typing 3 or more
   letters of a name lists matching earlier patients (name, date of birth, sex, phone,
   address, ID only, no clinical records), so their new visit joins their existing record.
@@ -62,10 +65,11 @@ permission reaches devices signed in with the account on their next page change.
 | --- | --- | --- |
 | **See today's patients** (default) | The **Patient List** with everyone queued on the account's day, and opening their records from it | The Patient List tab is not shown; the account works from the station queues |
 | **Edit today's queue** (default) | Registering patients, filling in and correcting station forms, the referral and Patient Details for that day's visits, prescribing, grouping families, and **Next**, **Send to** and **Discharge** | Forms are read-only; registration and the queue buttons are not shown |
-| **See past patients** | Every patient and visit, on the Patient List (with its date filter) and Patient Details. Ticks **See today's patients** | Only that day's patients, and their earlier visits from **Past visits** |
-| **Edit past visits** | Correcting visits from earlier days. Ticks **Edit today's queue** and **See past patients** | Earlier visits are read-only |
+| **See past patients** (default) | Every patient on the Patient List (with its date filter) and Patient Details, and a returning patient's details at registration. Ticks **See today's patients** | Only that day's patients; returning patients are still found by name at registration |
+| **See past visits** | The records of earlier visits: **Past visits** on queue cards, every visit in Visit History, and earlier days in the queue, referral and prescription lists and the download. Ticks **See past patients** | Only that day's visits |
+| **Edit past visits** | Correcting visits from earlier days. Ticks **Edit today's queue** and **See past visits** | Earlier visits are read-only |
 | **Pharmacy stock** | Adding medicines, changing stock counts and names, dispensing, and cancelling prescriptions | The pharmacy is read-only; the dispense buttons are not shown |
-| **Print and download** | **Save & print referral**, **Print referrals** (Consult and Analytics) and **Download all patient data**. Without **See past patients**, only that day's patients are printed or downloaded | The print and download buttons are not shown |
+| **Print and download** | **Save & print referral**, **Print referrals** (Consult and Analytics) and **Download all patient data**. Without **See past visits**, only that day's visits are printed or downloaded | The print and download buttons are not shown |
 | **Analytics** | The **Analytics** page, including the referral lists | Analytics is not in the menu |
 
 Unticking a permission also unticks the ones that need it, and the pop-up says what else
@@ -84,7 +88,8 @@ a visit, a referral or a medicine.
 
 | Action | Screening day | Admin |
 | --- | --- | --- |
-| View the station queues and the records of the day's patients, with their earlier visits (**Past visits** on the queue card) | Yes | Yes |
+| View the station queues and the records of the day's visits | Yes | Yes |
+| Open earlier visits (**Past visits** on the queue card, Visit History) | **See past visits** | Yes |
 | Open the **Patient List** and the records of the patients on it (**View**) | **See today's patients** | Yes |
 | See patients from earlier days | **See past patients** | Yes |
 | Open **Analytics** | **Analytics** | Yes |
@@ -93,7 +98,7 @@ a visit, a referral or a medicine.
 | Change the choices in station forms (**Station data**) | No | Yes |
 | Create, change or remove screening-day accounts (**Accounts**) | No | Yes |
 | Register a patient or start a new visit | **Edit today's queue** | Yes |
-| Group patients into a family, or take one out (**Add to family** on Patient List) | **Edit today's queue** | Yes |
+| Group patients into a family, or take one out (**Group families** on any queue, **Add to family** on Patient List) | **Edit today's queue** | Yes |
 | Fill in a station form or triage section, create, change and sign a referral | **Edit today's queue** | Yes |
 | Change saved details of the day's visits (names, queue numbers, vitals, HEF, clinical notes, station forms) | **Edit today's queue** | Yes |
 | Change saved details of earlier visits | **Edit past visits** | Yes |
@@ -205,9 +210,11 @@ first-time setup. It never runs on its own when the server starts.
   sign-in return the account's `permissions`; the app hides what they don't allow
   (`src/lib/permissions.ts`), and AuthWrapper picks up changes on each page change.
 - `users.permissions` (migration `028_account_permissions.sql`) lists the permission keys:
-  `view_today`, `edit_today`, `view_past`, `edit_past`, `pharmacy`, `print`, `analytics`.
-  Existing accounts get the defaults (`view_today`, `edit_today`), which is what they could
-  do before. The admin has every permission whatever is saved. `POST /api/accounts` and
+  `view_today`, `edit_today`, `view_past`, `view_past_visits`, `edit_past`, `pharmacy`,
+  `print`, `analytics`. New accounts get the defaults (`view_today`, `edit_today`,
+  `view_past`; migration `035_view_past_visits.sql`). That migration also gave
+  `view_past_visits` to accounts that already had `view_past` (which used to include every
+  earlier visit); it runs once, so an admin's later untick is kept. The admin has every permission whatever is saved. `POST /api/accounts` and
   `PUT /api/accounts/:id` take `permissions` (a list); what a permission needs is added
   (`normalizePermissions` in `utils/permissions.js`).
 - Each request needs one permission (`requiredPermission` in `utils/permissions.js`):
@@ -219,9 +226,12 @@ first-time setup. It never runs on its own when the server starts.
   are admin only.
 - Every account except the admin works on one day: a screening-day account on its
   screening date, any other non-admin account on the host's clinic day (`workingDay` in
-  `utils/dayScope.js`). Lists filter by it (`req.user.scope_date`, null with `view_past`);
-  a request for one patient or visit is checked before it reaches its route. Reading needs
-  the patient to have a visit on that day (unless `view_past`); saving needs the host's
+  `utils/dayScope.js`). Patient lists filter by it (`req.user.scope_date`, null with
+  `view_past`), visit lists (queue by date, referrals, prescriptions, download, a patient's
+  visit list) by `req.user.visit_scope_date` (null with `view_past_visits`); a request for
+  one patient or visit is checked before it reaches its route. Reading needs the patient to
+  have a visit on that day (unless `view_past`) and the visit to be on that day (unless
+  `view_past_visits`); saving needs the host's
   date to be that day, and the visit itself to be on that day (unless `edit_past`).
   Requests it doesn't recognise are refused.
 - `GET /api/patients/lookup?q=..` (3+ letters, 10 results, identifying fields only) is

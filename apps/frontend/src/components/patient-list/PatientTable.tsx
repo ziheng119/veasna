@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowDown, ArrowUp } from 'lucide-react';
 import { PatientInfo } from '@/lib/types/patient';
 import { PatientTableRow } from './PatientTableRow';
@@ -34,6 +34,10 @@ const COLUMNS: { key: PatientSortKey; label: string; width?: string }[] = [
   { key: 'current_station', label: 'Current Station', width: 'w-[10%]' },
 ];
 
+// 30% less rounded than the usual card (rounded-xl) and header buttons (rounded-md).
+const TABLE_RADIUS = 'rounded-[calc((var(--radius)_+_4px)*0.7)]';
+const HEADER_RADIUS = 'rounded-[calc((var(--radius)_-_2px)*0.7)]';
+
 const HEADER_TEXT = 'uppercase text-left text-xs font-medium text-muted-foreground tracking-wider';
 
 export function PatientTable({ patients, allPatients = patients, onViewPatient, onDeletePatient, onFamilyChanged }: PatientTableProps) {
@@ -45,18 +49,32 @@ export function PatientTable({ patients, allPatients = patients, onViewPatient, 
       [patients, sort],
     );
 
+    // The scrollbar starts under the column headers (globals.css .scroll-below-head): their
+    // height, kept up to date, moves the top of the scrollbar's track down.
+    const scrollRef = useRef<HTMLDivElement>(null);
+    const headRef = useRef<HTMLTableSectionElement>(null);
+    useEffect(() => {
+      const scroller = scrollRef.current, head = headRef.current;
+      if (!scroller || !head || typeof ResizeObserver === 'undefined') return;
+      const update = () => scroller.style.setProperty('--table-head', `${head.offsetHeight}px`);
+      update();
+      const observer = new ResizeObserver(update);
+      observer.observe(head);
+      return () => observer.disconnect();
+    }, []);
+
     return (
       // Sized to its rows (no empty space under the last one), scrolling once it reaches the page bottom.
-      <div className="bg-card rounded-xl border border-border shadow-sm overflow-hidden xl:flex xl:min-h-0 xl:flex-col">
+      <div className={cn("bg-card border border-border shadow-sm overflow-hidden xl:flex xl:min-h-0 xl:flex-col", TABLE_RADIUS)}>
 
         {/* The scrollbar's room is always kept, so columns don't shift when it comes and goes (e.g.
             while the list loads). */}
-        <div className={cn("overflow-x-auto xl:min-h-0 xl:overflow-y-auto", STABLE_SCROLLBAR)}>
+        <div ref={scrollRef} className={cn("scroll-below-head overflow-x-auto xl:min-h-0 xl:overflow-y-auto", STABLE_SCROLLBAR)}>
           <table className="w-full min-w-[1300px] table-fixed">
             <caption className="sr-only">
               Patients sorted by {COLUMNS.find((column) => column.key === sort.key)?.label}, {describeSort(sort)}
             </caption>
-            <thead className="bg-muted sticky top-0 z-10">
+            <thead ref={headRef} className="bg-muted sticky top-0 z-10">
               <tr>
                 {COLUMNS.map(({ key, label, width }, index) => {
                   const active = sort.key === key;
@@ -74,7 +92,8 @@ export function PatientTable({ patients, allPatients = patients, onViewPatient, 
                         title={active ? "Reverse order" : `Sort by ${label}`}
                         className={cn(
                           HEADER_TEXT,
-                          'flex w-full cursor-pointer items-center gap-1 rounded-md px-2 py-1.5 transition-[color,background-color,box-shadow] duration-200',
+                          HEADER_RADIUS,
+                          'flex w-full cursor-pointer items-center gap-1 px-2 py-1.5 transition-[color,background-color,box-shadow] duration-200',
                           'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                           // The sorted column stands out: raised, darker and bolder, with a coloured arrow.
                           active

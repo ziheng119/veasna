@@ -27,7 +27,6 @@ export async function getPhysiotherapy(visitId: number): Promise<Physiotherapy |
     const res = await apiFetch(`${backend_url}/api/visits/physiotherapy/${visitId}`, { headers });
 
     if (res.status === 304) {
-      console.log(`✅ Physiotherapy for visit ${visitId} not modified, using cache`);
       return cachedPhysio[visitId] ?? null;
     }
 

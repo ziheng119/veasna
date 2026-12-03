@@ -24,5 +24,3 @@ export function periodRangeText(period: AnalyticsPeriod, startDate: string | nul
   return `${from} – ${readableDate(date)}`;
 }
 
-/** Days from one YYYY-MM-DD date to another, counting both (12 – 18 Nov is 7). */
-export const daysCovered = (startDate: string, date: string) => Math.round((at(date).getTime() - at(startDate).getTime()) / 86400000) + 1;

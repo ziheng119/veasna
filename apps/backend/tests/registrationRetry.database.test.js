@@ -33,7 +33,7 @@ const VITALS = { height: 160, weight: 50, bmi: 19.5, bp_systolic: 110, bp_diasto
       CREATE TEMP TABLE users (id INT PRIMARY KEY);
       INSERT INTO users VALUES (1);
       CREATE TEMP TABLE patients (id SERIAL PRIMARY KEY, english_name TEXT, khmer_name TEXT, date_of_birth DATE,
-        sex TEXT, address TEXT, phone_number TEXT, family TEXT, last_updated_by INT REFERENCES users(id),
+        sex TEXT, address TEXT, phone_number TEXT, nid TEXT, family TEXT, last_updated_by INT REFERENCES users(id),
         last_updated_at TIMESTAMP DEFAULT NOW());
       INSERT INTO patients (id, english_name, sex, last_updated_by) VALUES (500, 'Returning Rith', 'M', 1);
       CREATE TEMP TABLE visits (id SERIAL PRIMARY KEY, patient_id INT REFERENCES patients(id), queue_no TEXT,

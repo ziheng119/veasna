@@ -20,3 +20,12 @@ backups/
 
 # Project-local PostgreSQL data, logs and credentials
 .local-postgres/
+
+# AI agent skills are shared; per-machine settings, hooks and tool output are not
+.claude/settings.local.json
+.cursor/hooks.json
+.impeccable/config.local.json
+**/skills/impeccable/scripts/bin/
+__pycache__/
+*.py[cod]
+.pytest_cache/

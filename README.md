@@ -195,8 +195,10 @@ A few things worth knowing:
   someone saves. A patient sent on from another device closes on yours, with a note
   saying where they went.
 - The **account menu** (your username, top right) opens out of the button itself.
-  Point at an option to see what it does. It holds Analytics (when allowed), Station
-  data and Accounts (admin), and Logout.
+  It holds Analytics (when allowed), Station data and Accounts (admin), and Logout.
+  For a screening-day account it also shows what the account may do (green bubbles, left)
+  and may not do (red bubbles, right); its screening
+  day shows in a line under the top bar.
 - **Patient List** (the first tab) opens sorted by **Last Seen**, most recent first: today's patients
   on top, the most recently registered first. Click any column header to sort by it
   (the sorted header is raised and bold, with a coloured arrow); click again to
@@ -236,3 +238,14 @@ Database changes are applied automatically when the server starts. More detail:
 - [Frontend guide](apps/frontend/README.md): pages and project layout.
 - [Desktop guide](apps/desktop/README.md): the desktop window.
 - [API reference](apps/backend/API_DOCUMENTATION.md): server endpoints.
+
+### AI agent skills
+
+Optional design skills for AI coding tools live in `.claude/skills` (Claude Code),
+`.agents/skills` (Codex and others) and `.cursor/skills` (Cursor). The app does not use them
+and clinics do not need them.
+
+- Skills are shared through Git. Hooks and local settings are ignored, so each developer opts in.
+- The `impeccable` launcher downloads its engine from GitHub on first use. Do this while online.
+- Some skills suggest CDN scripts, Google Fonts or Gemini. Do not add these to the app: it must
+  work without internet.

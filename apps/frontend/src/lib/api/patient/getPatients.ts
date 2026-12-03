@@ -13,7 +13,6 @@ export async function getPatient(patientId: number, token: string) {
       'Authorization': `Bearer ${token}`,
     };
 
-    // Add If-None-Match header if we have an ETag for this patient
     if (cachedETags[cacheKey]) {
       headers['If-None-Match'] = cachedETags[cacheKey];
     }
@@ -24,8 +23,6 @@ export async function getPatient(patientId: number, token: string) {
     });
 
     if (res.status === 304 && cachedPatients[cacheKey]) {
-      // Data not modified, return cached
-      console.log(`Patient ${patientId} data not modified, using cache`);
       return cachedPatients[cacheKey];
     }
 
@@ -40,11 +37,9 @@ export async function getPatient(patientId: number, token: string) {
 
     const data = await res.json();
 
-    // Update cache and ETag
     cachedPatients[cacheKey] = data;
     cachedETags[cacheKey] = res.headers.get('ETag') || '';
 
-    console.log(`GET Patient ${patientId} (Success)`);
     return data;
   } catch (err: any) {
     console.error('GET Patient (Error):', err);
@@ -63,7 +58,6 @@ export async function getPatient(patientId: number, token: string) {
 export function clearPatientCache(patientId: number) {
   delete cachedPatients[patientId];
   delete cachedETags[patientId];
-  console.log(`Cleared cache for patient ${patientId}`);
 }
 
 // Clear all patient cache
@@ -74,5 +68,4 @@ export function clearAllPatientCache() {
   Object.keys(cachedETags).forEach(key => {
     delete cachedETags[Number(key)];
   });
-  console.log('Cleared all patient cache');
 }

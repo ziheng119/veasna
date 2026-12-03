@@ -13,6 +13,8 @@ import { DispenseForm } from "@/components/pharmacy/DispenseForm"
 import { retryableRequestId } from "@/lib/requestId"
 import { DrugIcon } from "@/assets/icons"
 import { PageCard } from "@/components/shared/PageCard"
+import PageHeader from "@/components/shared/PageHeader"
+import { Button } from "@/components/ui/button"
 import Link from "next/link"
 import { Settings } from "lucide-react"
 import toast from "react-hot-toast"
@@ -99,19 +101,11 @@ export default function Pharmacy() {
 
     return (
       <div className={PAGE_SHELL}>
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <DrugIcon className="h-8 w-8 text-primary" />
-            <h1 className="text-3xl font-bold text-foreground">Pharmacy</h1>
-          </div>
-          <Link
-            href="/pharmacy/dashboard"
-            className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-primary border border-primary/20 bg-primary/5 hover:bg-primary/10 rounded-md transition-colors"
-          >
-            <Settings className="h-4 w-4" />
-            Manage Inventory
-          </Link>
-        </div>
+        <PageHeader title="Pharmacy" actions={
+          <Button asChild variant="outline">
+            <Link href="/pharmacy/dashboard"><Settings aria-hidden="true" />Manage inventory</Link>
+          </Button>
+        } />
 
         {stats && <DashboardStats stats={stats} />}
 

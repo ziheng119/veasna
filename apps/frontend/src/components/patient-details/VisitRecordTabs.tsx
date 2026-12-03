@@ -95,7 +95,7 @@ const ACUITY_FIELDS: FieldSpec<AcuityDraft>[] = [
   { key: "right_with_pinhole", label: "Right (with pinhole)", kind: "snellen" },
   { key: "left_with_glasses", label: "Left (with glasses)", kind: "snellen" },
   { key: "right_with_glasses", label: "Right (with glasses)", kind: "snellen" },
-  { key: "refer_optician", label: "Refer to optician", kind: "boolean" },
+  { key: "refer_optician", label: "Send to optician", kind: "boolean" },
   { key: "notes", label: "Notes", kind: "textarea", wide: true },
 ];
 const COMPLAINT_FIELDS: FieldSpec<ComplaintDraft>[] = [

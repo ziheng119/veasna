@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Glasses } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { AnalyticsOptician, AnalyticsPeriod, getAnalyticsOptician, OpticianReferral } from "@/lib/api/analytics";
 import { cn } from "@/lib/utils";
 import FamilyBadge from "@/components/shared/FamilyBadge";
@@ -18,7 +18,6 @@ interface Props {
   token: string;
   // Bumped by the page's Refresh button.
   refresh: number;
-  delay?: number;
 }
 
 const HEAD = "px-3 py-2 font-medium";
@@ -32,10 +31,10 @@ const READINGS: [string, (row: OpticianReferral) => string | null][] = [
 ];
 
 /**
- * Analytics: patients Triage ticked "Refer to optician" for in the period, newest visit first, with
+ * Analytics: patients Triage ticked "Suspected myopia" → "Send to optician" for in the period, newest visit first, with
  * their details and visual acuity readings to take to the optician.
  */
-export default function OpticianSection({ id, date, period, token, refresh, delay }: Props) {
+export default function OpticianSection({ id, date, period, token, refresh }: Props) {
   const [data, setData] = useState<AnalyticsOptician | null>(null);
   const [error, setError] = useState("");
   const [retry, setRetry] = useState(0);
@@ -54,13 +53,13 @@ export default function OpticianSection({ id, date, period, token, refresh, dela
   const current = data?.date === date && data.period === period;
   const count = data?.patients.length ?? 0;
 
-  return <SectionCard id={id} icon={Glasses} title="Optician referrals" delay={delay}
-    description={count > 0 ? `${count} ${count === 1 ? "patient" : "patients"}${data?.more ? " or more" : ""} to refer to an optician in this period.` : "Patients ticked “Refer to optician” at Triage."}
-    info="From “Refer to optician” under the visual acuity at Triage, by visit date. The readings are the Snellen test taken at Triage (L left eye, R right eye).">
+  return <SectionCard id={id} title="Optician referrals"
+    description={count > 0 ? `${count}${data?.more ? "+" : ""} ${count === 1 ? "patient" : "patients"}` : undefined}
+    info="From “Suspected myopia” → “Send to optician” under the visual acuity at Triage, by visit date. The readings are the Snellen test taken at Triage (L left eye, R right eye).">
     <div aria-live="polite">
       {error && <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-destructive/10 p-4 text-sm text-destructive">
         <span>{error}</span>
-        <button type="button" onClick={() => setRetry(value => value + 1)} className="rounded-full border border-destructive/30 px-3 py-1 font-medium transition hover:bg-destructive/10 active:scale-95">Try again</button>
+        <Button type="button" variant="outline" size="sm" onClick={() => setRetry(value => value + 1)}>Try again</Button>
       </div>}
       {!data && !error && <div role="status" aria-label="Loading optician referrals" className="h-32 animate-pulse rounded-lg bg-muted motion-reduce:animate-none" />}
     </div>

@@ -23,7 +23,7 @@ import { TB_ROUTE_LOCKED_HINT } from "@/constants/tb";
 import EditStationsDialog from "./EditStationsDialog";
 import { STATION_ICONS, STATION_INK, StationTitle } from "./StationBadge";
 import { useUserStore } from "@/stores/useUserStore";
-import { canEditSavedData } from "@/lib/permissions";
+import { can, canEditSavedData } from "@/lib/permissions";
 import { Check, ChevronRight, ChevronsLeft, ChevronsRight, CircleCheck, History, Hourglass, ListChecks, X } from "lucide-react";
 import { useStationFlow } from "./StationFlow";
 import toast from "react-hot-toast";
@@ -70,6 +70,8 @@ export default function QueuePatientPicker({
   const token = useUserStore((state) => state.user?.token);
   // Next, Send to and Discharge move patients: "Edit today's queue". Without it they are not shown.
   const canMove = useUserStore((state) => canEditSavedData(state.user));
+  // "Past visits" on a returning patient's card opens their earlier visits: "See past visits".
+  const seesPastVisits = useUserStore((state) => can(state.user, "view_past_visits"));
   // Present on station pages (not Registration): Next saves the open form first, and the order is shared.
   const flow = useStationFlow();
 
@@ -260,12 +262,12 @@ export default function QueuePatientPicker({
         : "xl:col-span-4 border-2 border-primary/25 shadow-md"}
       data={{ "data-queue-compact": compact ? "" : undefined }}
       footer={footer && (
-        <div className={cn("-mb-5 mt-auto flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-border py-3", compact ? "px-4" : "px-5")}>
+        <div className={cn("-mb-5 mt-auto flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-border py-3", compact ? "px-4" : "px-6")}>
           {footer}
         </div>
       )}
       headerClassName={cn("transition-[padding] duration-250 ease-out motion-reduce:transition-none", compact && "px-4")}
-      contentClassName={cn("px-7 pt-3 pb-4 transition-[padding] duration-250 ease-out motion-reduce:transition-none", compact && "px-4 pt-4", embedded && "lg:min-h-0 lg:flex-1 lg:overflow-y-auto")}
+      contentClassName={cn("px-6 pt-3 pb-4 transition-[padding] duration-250 ease-out motion-reduce:transition-none", compact && "px-4 pt-4", embedded && "lg:min-h-0 lg:flex-1 lg:overflow-y-auto")}
       action={
         <span className="flex shrink-0 items-center gap-1.5">
           {/* Slides away when folded, leaving the name and >>. */}
@@ -470,7 +472,7 @@ export default function QueuePatientPicker({
               </div>
               </div>
               {/* Only for a patient who has been before: their earlier trips and days. */}
-              {!!patient.previous_visits && (
+              {seesPastVisits && !!patient.previous_visits && (
                 <Collapse open={!bare}>
                 <span className="mt-2 block border-t border-border/70 pt-1.5">
                   <Button

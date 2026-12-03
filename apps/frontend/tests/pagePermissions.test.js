@@ -39,10 +39,13 @@ test('the admin has every permission; a sign-in saved before permissions existed
 });
 
 test('ticking a permission ticks what it needs; unticking one unticks what needs it', () => {
-  expect(togglePermission([], 'edit_past', true)).toEqual(['view_today', 'edit_today', 'view_past', 'edit_past']);
-  expect(togglePermission(['view_today', 'edit_today', 'view_past', 'edit_past', 'analytics'], 'view_today', false))
+  expect(togglePermission([], 'edit_past', true)).toEqual(['view_today', 'edit_today', 'view_past', 'view_past_visits', 'edit_past']);
+  expect(togglePermission(['view_today', 'edit_today', 'view_past', 'view_past_visits', 'edit_past', 'analytics'], 'view_today', false))
     .toEqual(['edit_today', 'analytics']);
-  expect(togglePermission(DEFAULT_PERMISSIONS, 'analytics', true)).toEqual(['view_today', 'edit_today', 'analytics']);
+  // Unticking See past visits also unticks Edit past visits, but keeps See past patients.
+  expect(togglePermission(['view_today', 'edit_today', 'view_past', 'view_past_visits', 'edit_past'], 'view_past_visits', false))
+    .toEqual(['view_today', 'edit_today', 'view_past']);
+  expect(togglePermission(DEFAULT_PERMISSIONS, 'analytics', true)).toEqual(['view_today', 'edit_today', 'view_past', 'analytics']);
 });
 
 test('only two roles can be assigned', () => {

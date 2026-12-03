@@ -1,20 +1,20 @@
 // routes/export.js
 // GET /api/export/patients - the print permission (utils/permissions.js). Every patient with every
-// visit (an account without view_past: the patients queued on its day), one
+// visit (an account without view_past_visits: the visits on its day), one
 // row per visit (a patient with no visits gets one row with blank visit columns), for the "Download
 // all patient data" spreadsheet on Patient List. Columns are flat text/number values in a fixed order.
 const express = require('express');
 const router = express.Router();
 const db = require('../config/db');
 const { authenticateToken } = require('./auth');
-const { patientOnDaySql } = require('../utils/dayScope');
+const { visitOnDaySql } = require('../utils/dayScope');
 
 router.get('/patients', authenticateToken, async (req, res) => {
   const { rows } = await db.query(`
     SELECT
       p.id AS patient_id, p.face_id, p.family,
       p.english_name, p.khmer_name, TO_CHAR(p.date_of_birth, 'YYYY-MM-DD') AS date_of_birth, p.sex,
-      p.address, p.phone_number,
+      p.address, p.phone_number, p.nid,
       v.id AS visit_id, TO_CHAR(v.visit_date, 'YYYY-MM-DD') AS visit_date, v.queue_no,
       v.sticker_colour,
       TO_CHAR(v.completed_at, 'YYYY-MM-DD HH24:MI') AS discharged_at, v.auto_discharged,
@@ -57,9 +57,9 @@ router.get('/patients', authenticateToken, async (req, res) => {
     LEFT JOIN physiotherapy pt ON pt.visit_id = v.id
     LEFT JOIN dental d ON d.visit_id = v.id
     LEFT JOIN seva s ON s.visit_id = v.id
-    WHERE ${patientOnDaySql('p.id', '$1')}
+    WHERE ${visitOnDaySql('v.visit_date', '$1')}
     ORDER BY p.english_name, p.id, v.visit_date, v.id
-  `, [req.user.scope_date ?? null]);
+  `, [req.user.visit_scope_date ?? null]);
   res.setHeader('Cache-Control', 'no-store');
   res.json(rows);
 });

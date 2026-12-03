@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { ReactNode, useEffect, useState } from "react";
-import { CheckCircle2, ClipboardList, PenLine } from "lucide-react";
+import { CheckCircle2, PenLine } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import FamilyBadge from "@/components/shared/FamilyBadge";
 import StationBadge from "@/components/shared/StationBadge";
@@ -22,7 +22,6 @@ interface Props {
   live: boolean;
   token: string;
   refresh: number;
-  delay?: number;
 }
 
 const isStation = (station: string | null): station is StationId => STATIONS.some(item => item.id === station);
@@ -32,10 +31,9 @@ const isStation = (station: string | null): station is StationId => STATIONS.som
  * station they are at, and referrals saved without a signature. Names link to the patient's record;
  * an unsigned referral links to where it can be signed: Consult with the referral open while the
  * patient is waiting there today, otherwise that visit's Consultation tab in the patient's record
- * with the referral form open. The card's border
- * pulses red while either list has anyone on it.
+ * with the referral form open.
  */
-export default function FollowUpSection({ id, date, period, live, token, refresh, delay }: Props) {
+export default function FollowUpSection({ id, date, period, live, token, refresh }: Props) {
   const [data, setData] = useState<AnalyticsFollowUp | null>(null);
   const [error, setError] = useState("");
   const [retry, setRetry] = useState(0);
@@ -79,11 +77,10 @@ export default function FollowUpSection({ id, date, period, live, token, refresh
     {rows.length === 0
       ? <p className="flex items-center justify-center gap-2 rounded-lg border border-success-line bg-success-soft px-3 py-4 text-center text-sm text-success-ink">
           <CheckCircle2 className="size-4 shrink-0 text-success" aria-hidden="true" />{empty}</p>
-      : <ul className="max-h-80 divide-y divide-border overflow-y-auto rounded-lg border border-border">{rows}</ul>}
+      : <ul className="max-h-80 divide-y divide-border overflow-y-auto [scrollbar-gutter:stable] rounded-lg border border-border">{rows}</ul>}
     {more && <p className="mt-2 text-xs text-muted-foreground">Showing the first 200. Pick a shorter period to see the rest.</p>}
   </div>;
 
-  const outstanding = !!data && current && (data.notDischarged.length > 0 || data.unsignedReferrals.length > 0);
   // Where an unsigned referral is signed: Consult while the patient is waiting there today.
   const signAt = (visitId: number, patientId: number) => {
     const atConsult = live && data?.notDischarged.some(item => item.visitId === visitId && item.station === "consultation");
@@ -92,9 +89,7 @@ export default function FollowUpSection({ id, date, period, live, token, refresh
       : { href: `/patient-details?id=${patientId}&visit=${visitId}&signReferral=1`, label: "Sign in record" };
   };
 
-  return <SectionCard id={id} icon={ClipboardList} title="Needs follow-up" label="Needs follow-up" delay={delay}
-    className={cn(outstanding && "attention-glow")}
-    description={live ? "Before closing the day: who is still in the clinic, and referrals that still need a signature." : "Visits in this period still open (only today's can be: each day's queue is discharged when the day ends), and referrals saved without a signature."}
+  return <SectionCard id={id} title="Needs follow-up"
     info={<>{openTitle} lists visits not marked discharged, with the station they are at. Visits still open when their day ends are discharged automatically, so earlier days never appear here. Unsigned referrals are saved referral forms with no signature yet.</>}>
     {error && <div role="alert" className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-destructive/10 p-4 text-sm text-destructive">
       <span>{error}</span>

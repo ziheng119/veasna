@@ -52,7 +52,7 @@ export default function PatientPrescriptionHistory() {
             {patients.length === 0 ? "No prescriptions yet." : "No patient matches this search."}
           </p>
         ) : (
-          <ul className="max-h-[32rem] overflow-y-auto px-2 pb-2" aria-label="Patients with prescriptions">
+          <ul className="max-h-[32rem] overflow-y-auto [scrollbar-gutter:stable] px-2 pb-2" aria-label="Patients with prescriptions">
             {shown.map((p) => (
               <li key={p.patient_id}>
                 <button

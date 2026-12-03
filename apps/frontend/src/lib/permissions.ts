@@ -13,15 +13,16 @@ export const ROLE_OPTIONS = [
 export const PERMISSIONS = [
   { key: "view_today", label: "See today's patients", description: "The Patient List with everyone queued today. Without it, the account works from the station queues only.", group: "Patients" },
   { key: "edit_today", label: "Edit today's queue", description: "Register patients, fill in station forms and move patients through the queue.", group: "Patients" },
-  { key: "view_past", label: "See past patients", description: "Patients from earlier screening days, and every earlier visit.", group: "Patients", requires: ["view_today"] },
-  { key: "edit_past", label: "Edit past visits", description: "Correct the records of visits from earlier days.", group: "Patients", requires: ["edit_today", "view_past"] },
+  { key: "view_past", label: "See past patients", description: "Patients from earlier screening days on the Patient List, so a returning patient's details fill in at registration.", group: "Patients", requires: ["view_today"] },
+  { key: "view_past_visits", label: "See past visits", description: "Open the records of visits from earlier days: a patient's visit history.", group: "Patients", requires: ["view_past"] },
+  { key: "edit_past", label: "Edit past visits", description: "Correct the records of visits from earlier days.", group: "Patients", requires: ["edit_today", "view_past_visits"] },
   { key: "pharmacy", label: "Pharmacy stock", description: "Add drugs, change stock counts, dispense and cancel prescriptions.", group: "Extras" },
   { key: "print", label: "Print and download", description: "Print referrals and download the patient data spreadsheet.", group: "Extras" },
   { key: "analytics", label: "Analytics", description: "Open the Analytics page: totals, trends and referral lists.", group: "Extras" },
 ] as const satisfies readonly { key: string; label: string; description: string; group: string; requires?: readonly string[] }[];
 
 export type Permission = (typeof PERMISSIONS)[number]["key"];
-export const DEFAULT_PERMISSIONS: Permission[] = ["view_today", "edit_today"];
+export const DEFAULT_PERMISSIONS: Permission[] = ["view_today", "edit_today", "view_past"];
 const ALL_PERMISSIONS = PERMISSIONS.map(permission => permission.key) as Permission[];
 
 export function permissionLabel(key: Permission): string {
