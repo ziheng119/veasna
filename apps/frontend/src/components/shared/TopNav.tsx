@@ -6,13 +6,14 @@ import { Button } from "../ui/button";
 import { BarChart3, LogOut, RefreshCw, SlidersHorizontal, UserCog } from "lucide-react";
 import { useUserStore } from "@/stores/useUserStore";
 import { useRealtimeStore } from "@/stores/useRealtimeStore";
-import { NAVIGATION, can, canAccessPage, isAdmin, permissionLabel, permissionsOf } from "@/lib/permissions";
+import { NAVIGATION, can, canAccessPage, isAdmin, permissionsOf } from "@/lib/permissions";
 import { useFormOptionsStore } from "@/stores/useFormOptionsStore";
 import { formatDayLabel } from "@/helper/format_date";
 import { MENU_TRIGGER } from "@/lib/motion";
 import GuideButton from "@/components/guide/GuideButton";
 import AccountMenu, { AccountMenuItem } from "./AccountMenu";
 import SearchBar from "./SearchBar";
+import PermissionSummary from "./PermissionSummary";
 
 const MIN_SPIN_MS = 600;
 
@@ -78,9 +79,8 @@ export default function TopNav() {
   ];
 
   // What a non-admin account may do, so staff know why something isn't there (in the account menu).
-  const allowed = permissionsOf(user).map(permissionLabel);
   const accountNote = user?.role === "user"
-    ? `${allowed.length ? `Can: ${allowed.join(" · ")}.` : "Can view the station queues only."} The admin can change this in Accounts.`
+    ? <PermissionSummary allowed={permissionsOf(user)} />
     : undefined;
 
   return (

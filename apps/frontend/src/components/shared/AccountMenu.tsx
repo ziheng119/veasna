@@ -1,6 +1,6 @@
 "use client";
 
-import { ComponentType, PointerEvent, useState } from "react";
+import { ComponentType, PointerEvent, ReactNode, useState } from "react";
 import { createPortal } from "react-dom";
 import * as Menu from "@radix-ui/react-dropdown-menu";
 import { ChevronDown } from "lucide-react";
@@ -28,7 +28,7 @@ const TIP_WIDTH = 240;
  * from there, with the username staying where it was. Hovering an option shows what it does next
  * to the pointer, following it.
  */
-export default function AccountMenu({ username, items, note }: { username: string; items: AccountMenuItem[]; note?: string }) {
+export default function AccountMenu({ username, items, note }: { username: string; items: AccountMenuItem[]; note?: ReactNode }) {
   const [open, setOpen] = useState(false);
   const [tip, setTip] = useState<{ text: string; x: number; y: number } | null>(null);
 
@@ -71,7 +71,7 @@ export default function AccountMenu({ username, items, note }: { username: strin
             </button>
             <div className="account-menu-body px-1.5 pb-1.5">
               {/* About this account (e.g. what it may do), under the username. */}
-              {note && <p className="max-w-64 px-2.5 pb-2 pt-1 text-xs leading-snug text-muted-foreground">{note}</p>}
+              {note && <div className="px-2.5 pb-2 pt-1">{note}</div>}
               {items.map(item => (
                 <div key={item.label}>
                   {item.separated && <div className="mx-2 my-1 h-px bg-border" aria-hidden="true" />}

@@ -167,7 +167,8 @@ A few things worth knowing:
   saying where they went.
 - The **account menu** (your username, top right) opens out of the button itself.
   It holds Analytics (when allowed), Station data and Accounts (admin), and Logout.
-  For a screening-day account it also lists what the account may do; its screening
+  For a screening-day account it also shows what the account may do (green bubbles, left)
+  and may not do (red bubbles, right); its screening
   day shows in a line under the top bar.
 - **Patient List** (the first tab) opens sorted by **Last Seen**, most recent first: today's patients
   on top, the most recently registered first. Click any column header to sort by it
