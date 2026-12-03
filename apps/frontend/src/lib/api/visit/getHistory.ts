@@ -19,7 +19,6 @@ export async function getHistory(patientId: number, visitId: number): Promise<Me
       headers['Authorization'] = `Bearer ${token}`;
     }
 
-    // Add If-None-Match header if we have an ETag for this history
     if (cachedETags[cacheKey]) {
       headers['If-None-Match'] = cachedETags[cacheKey];
     }
@@ -27,8 +26,6 @@ export async function getHistory(patientId: number, visitId: number): Promise<Me
     const res = await apiFetch(`${backend_url}/api/visits/history/${patientId}/${visitId}`, { headers });
 
     if (res.status === 304 && cachedHistories[cacheKey]) {
-      // Data not modified, return cached
-      console.log(`✅ History for patient ${patientId} visit ${visitId} not modified, using cache`);
       return cachedHistories[cacheKey];
     }
 
@@ -45,7 +42,6 @@ export async function getHistory(patientId: number, visitId: number): Promise<Me
       created_at: formatDate(json.created_at),
     };
 
-    // Update cache and ETag
     cachedHistories[cacheKey] = data;
     cachedETags[cacheKey] = res.headers.get('ETag') || '';
 

@@ -25,7 +25,6 @@ export async function getQueue(date: string | typeof CLINIC_TODAY, token: string
       'Authorization': `Bearer ${token}`,
     };
 
-    // Add If-None-Match header if we have an ETag for this queue
     if (!signal && cachedETags[cacheKey]) {
       headers['If-None-Match'] = cachedETags[cacheKey];
     }
@@ -41,7 +40,6 @@ export async function getQueue(date: string | typeof CLINIC_TODAY, token: string
     });
 
     if (res.status === 304 && cachedQueues[cacheKey]) {
-      // Data not modified, return cached
       return cachedQueues[cacheKey];
     }
 
@@ -51,7 +49,6 @@ export async function getQueue(date: string | typeof CLINIC_TODAY, token: string
 
     const data = await res.json();
 
-    // Update cache and ETag
     if (!signal) {
       cachedQueues[cacheKey] = data;
       cachedETags[cacheKey] = res.headers.get('ETag') || '';

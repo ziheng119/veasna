@@ -17,7 +17,6 @@ export async function getPatient(id: number): Promise<PatientInfo | null> {
       headers['Authorization'] = `Bearer ${token}`;
     }
 
-    // Add If-None-Match header if we have an ETag for this patient
     if (cachedETags[id]) {
       headers['If-None-Match'] = cachedETags[id];
     }
@@ -28,8 +27,6 @@ export async function getPatient(id: number): Promise<PatientInfo | null> {
     });
 
     if (res.status === 304 && cachedPatients[id]) {
-      // Data not modified, return cached
-      console.log(`✅ Patient ${id} not modified, using cache`);
       return cachedPatients[id];
     }
 
@@ -46,7 +43,6 @@ export async function getPatient(id: number): Promise<PatientInfo | null> {
       lastUpdated: json.lastUpdated ? new Date(json.lastUpdated).toISOString() : "",
     };
 
-    // Update cache and ETag
     cachedPatients[id] = data;
     cachedETags[id] = res.headers.get('ETag') || '';
 

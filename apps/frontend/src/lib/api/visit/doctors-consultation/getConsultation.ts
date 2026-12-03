@@ -28,7 +28,6 @@ export async function getConsultation(visitId: number): Promise<Consultation | n
       headers["Authorization"] = `Bearer ${token}`;
     }
 
-    // Add If-None-Match header if we have an ETag for this visit
     if (cachedETags[visitId]) {
       headers["If-None-Match"] = cachedETags[visitId];
     }
@@ -38,9 +37,7 @@ export async function getConsultation(visitId: number): Promise<Consultation | n
       credentials: "include", // if you're using cookies / JWT
     });
 
-    // Handle 304 Not Modified (use cached data)
     if (res.status === 304) {
-      console.log(`✅ Consultation for visit ${visitId} not modified, using cache`);
       return cachedConsultation[visitId] ?? null;
     }
 
@@ -99,7 +96,6 @@ export async function getConsultation(visitId: number): Promise<Consultation | n
       hef: { hasHef: json.has_hef ?? null, hasNssf: json.has_nssf ?? null },
     };
 
-    // Update cache + ETag
     cachedConsultation[visitId] = data;
     cachedETags[visitId] = res.headers.get("ETag") || "";
 
