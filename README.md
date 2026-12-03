@@ -236,3 +236,18 @@ Database changes are applied automatically when the server starts. More detail:
 - [Frontend guide](apps/frontend/README.md): pages and project layout.
 - [Desktop guide](apps/desktop/README.md): the desktop window.
 - [API reference](apps/backend/API_DOCUMENTATION.md): server endpoints.
+
+## Encrypted backup and spare recovery
+
+On a paired backup laptop, run `npm run clinic-backup`. For the first run, add
+`-- --file "/path/to/clinic.veasna-pair.json"` using the private bundle from the
+active host. The command saves the standby configuration and starts the worker.
+
+If the main laptop goes down, run `npm run clinic-takeover` on the paired spare.
+It shows the chosen backup time and asks you to confirm the old host is isolated.
+
+The optional five-minute encrypted pipeline, backup-only spare, Google Cloud Storage
+uploader, admin **Backups** status page and manual takeover commands are documented
+in the [backup and recovery operator guide](docs/backup-recovery.md). With
+`RECOVERY_ENABLED` unset/false, legacy local backup scheduling/retention stays in use.
+Do not run clinic services or account setup on a paired spare.

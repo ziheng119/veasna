@@ -1067,3 +1067,11 @@ Fallback link, if needed:
 Backup file and off-host location:
 Remaining issues:
 ```
+
+## Encrypted backup and spare recovery
+
+The optional five-minute encrypted pipeline, backup-only spare, Google Cloud Storage
+uploader, admin **Backups** status page and manual takeover commands are documented
+in the [backup and recovery operator guide](backup-recovery.md). With
+`RECOVERY_ENABLED` unset/false, legacy local backup scheduling/retention stays in use.
+Do not run clinic services or account setup on a paired spare.

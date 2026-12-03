@@ -3,7 +3,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Button } from "../ui/button";
-import { BarChart3, LogOut, RefreshCw, SlidersHorizontal, UserCog } from "lucide-react";
+import { BarChart3, DatabaseBackup, LogOut, RefreshCw, SlidersHorizontal, UserCog } from "lucide-react";
 import { useUserStore } from "@/stores/useUserStore";
 import { useRealtimeStore } from "@/stores/useRealtimeStore";
 import { NAVIGATION, can, canAccessPage, isAdmin, permissionLabel, permissionsOf } from "@/lib/permissions";
@@ -61,6 +61,8 @@ export default function TopNav() {
     ...(isAdmin(user?.role) ? [
       { label: "Station data", icon: SlidersHorizontal, onSelect: () => router.push("/station-data"),
         description: "Change the choices offered in each station's forms, such as conditions and referral destinations." },
+      { label: "Backups", icon: DatabaseBackup, onSelect: () => router.push("/backups"),
+        description: "Check local, spare and cloud recovery points and restore tests." },
       { label: "Accounts", icon: UserCog, onSelect: () => router.push("/accounts"),
         description: "Make an account for each screening day and choose what it may do." },
     ] : []),

@@ -35,6 +35,11 @@ router.use('/tb', tbRoutes);
 router.use('/family', familyRoutes);
 router.use('/analytics', analyticsRoutes);
 router.use('/accounts', accountRoutes);
+router.get('/recovery/status', require('./auth').requireRole(['admin']), async (_req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  try { res.json(await require('../recovery/status').view()); }
+  catch { res.status(503).json({ message: 'Recovery state unreadable. Check host storage and permissions.' }); }
+});
 router.use('/form-options', formOptionRoutes);
 router.use('/export', exportRoutes);
 router.use('/patient', patientRoutes);

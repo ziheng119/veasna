@@ -148,3 +148,11 @@ Clinic builds go to `.next-production` and development builds to `.next`, so run
 development mode never overwrites the clinic build.
 
 For the desktop window, see [the desktop guide](../desktop/README.md).
+
+## Encrypted backup and spare recovery
+
+The optional five-minute encrypted pipeline, backup-only spare, Google Cloud Storage
+uploader, admin **Backups** status page and manual takeover commands are documented
+in the [backup and recovery operator guide](../../docs/backup-recovery.md). With
+`RECOVERY_ENABLED` unset/false, legacy local backup scheduling/retention stays in use.
+Do not run clinic services or account setup on a paired spare.
