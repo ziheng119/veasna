@@ -205,3 +205,14 @@ Database changes are applied automatically when the server starts. More detail:
 - [Frontend guide](apps/frontend/README.md): pages and project layout.
 - [Desktop guide](apps/desktop/README.md): the desktop window.
 - [API reference](apps/backend/API_DOCUMENTATION.md): server endpoints.
+
+### AI agent skills
+
+Optional design skills for AI coding tools live in `.claude/skills` (Claude Code),
+`.agents/skills` (Codex and others) and `.cursor/skills` (Cursor). The app does not use them
+and clinics do not need them.
+
+- Skills are shared through Git. Hooks and local settings are ignored, so each developer opts in.
+- The `impeccable` launcher downloads its engine from GitHub on first use. Do this while online.
+- Some skills suggest CDN scripts, Google Fonts or Gemini. Do not add these to the app: it must
+  work without internet.

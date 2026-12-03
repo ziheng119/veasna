@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "border-accent-on-rounded",
+        "value": "*",
+        "files": [
+          "apps/frontend/src/components/shared/SearchBar.tsx"
+        ],
+        "createdAt": "2026-12-03T05:20:48.826Z",
+        "reason": "Claude triage: dashed 2px family-group outline spanning joined rows (rounded only at group start/end), intentional FamilyGrouping design that predates this session; not an accent stripe"
+      }
+    ]
+  }
+}
