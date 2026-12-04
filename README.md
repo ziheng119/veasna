@@ -188,7 +188,9 @@ A few things worth knowing:
 - **Prescriptions:** doctors prescribe from the pharmacy's stock on the Consult page.
   The stock is reserved at once. The pharmacy hands it over from **Pharmacy →
   Prescriptions to dispense**, or cancels it to release the stock. Dispensing needs
-  the admin account or the **Pharmacy stock** permission.
+  the admin account or the **Pharmacy stock** permission. On **Pharmacy → Inventory**, the
+  medication table sorts by any column, like Patient List (A to Z by drug name at first),
+  and its headers stay in place while the list scrolls.
 - **Referral letters** print with the logo saved at
   `apps/frontend/public/btb-logo.png`, if there is one.
 - Queues, patient lists and open forms update automatically on every device when

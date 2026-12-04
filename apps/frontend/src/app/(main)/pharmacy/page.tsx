@@ -8,10 +8,9 @@ import { useUserStore } from "@/stores/useUserStore"
 import { can } from "@/lib/permissions"
 import { useRealtimeStore } from "@/stores/useRealtimeStore"
 import { DashboardStats } from "@/components/pharmacy/DashboardStats"
-import { StockStatusBadge } from "@/components/pharmacy/StockStatusBadge"
+import { MedicationTable } from "@/components/pharmacy/MedicationTable"
 import { DispenseForm } from "@/components/pharmacy/DispenseForm"
 import { retryableRequestId } from "@/lib/requestId"
-import { DrugIcon } from "@/assets/icons"
 import { PageCard } from "@/components/shared/PageCard"
 import PageHeader from "@/components/shared/PageHeader"
 import { Button } from "@/components/ui/button"
@@ -19,8 +18,7 @@ import Link from "next/link"
 import { Settings } from "lucide-react"
 import toast from "react-hot-toast"
 import { PAGE_SHELL, PANEL_GRID, PANEL_WRAPPER } from "@/lib/pageLayout";
-import { Tabs, TabsContent } from "@/components/ui/tabs"
-import SegmentedTabs from "@/components/shared/SegmentedTabs"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import PendingPrescriptions from "@/components/pharmacy/PendingPrescriptions"
 import PatientPrescriptionHistory from "@/components/pharmacy/PatientPrescriptionHistory"
 import { Boxes, ClipboardList, Users } from "lucide-react"
@@ -90,15 +88,6 @@ export default function Pharmacy() {
       }
     };
 
-    const formatDate = (dateStr: string) => {
-      return new Date(dateStr).toLocaleDateString("en-US", {
-        month: "short",
-        day: "numeric",
-        hour: "2-digit",
-        minute: "2-digit",
-      });
-    };
-
     return (
       <div className={PAGE_SHELL}>
         <PageHeader title="Pharmacy" actions={
@@ -110,7 +99,16 @@ export default function Pharmacy() {
         {stats && <DashboardStats stats={stats} />}
 
         <Tabs value={tab} onValueChange={setTab} className="gap-4 xl:min-h-0 xl:flex-1">
-          <SegmentedTabs tabs={PHARMACY_TABS} value={tab} label="Pharmacy sections" />
+          {/* Same section tabs as the registration form: a muted track, the open section in brand blue. */}
+          <TabsList aria-label="Pharmacy sections" className="grid w-full grid-cols-3 bg-muted/80">
+            {PHARMACY_TABS.map(({ value, label, icon: Icon }) => (
+              <TabsTrigger key={value} value={value} title={label}
+                className="min-w-0 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+                <Icon aria-hidden="true" />
+                <span className="truncate">{label}</span>
+              </TabsTrigger>
+            ))}
+          </TabsList>
 
           <TabsContent value="prescriptions" className="mt-0">
             {/* Pharmacy is the last station for prescribed patients: Finish completes their visit. */}
@@ -142,76 +140,7 @@ export default function Pharmacy() {
             <div className={PANEL_GRID}>
               {/* Medication Table */}
               <div className={`${PANEL_WRAPPER} xl:col-span-8`}>
-                <PageCard
-                  title="All Medications"
-                  className="overflow-hidden"
-                  contentClassName="px-0"
-                >
-                  <div className="overflow-x-auto">
-                    <table className="w-full">
-                      <thead className="bg-muted sticky top-0 z-10">
-                        <tr>
-                          <th className="px-6 py-4 text-left text-xs font-bold text-muted-foreground uppercase tracking-wider">
-                            Drug Name
-                          </th>
-                          <th className="px-6 py-4 text-left text-xs font-bold text-muted-foreground uppercase tracking-wider">
-                            In Stock
-                          </th>
-                          <th className="px-6 py-4 text-left text-xs font-bold text-muted-foreground uppercase tracking-wider" title="Held for waiting prescriptions">
-                            Reserved
-                          </th>
-                          <th className="px-6 py-4 text-left text-xs font-bold text-muted-foreground uppercase tracking-wider" title="Left to prescribe">
-                            Available
-                          </th>
-                          <th className="px-6 py-4 text-left text-xs font-bold text-muted-foreground uppercase tracking-wider">
-                            Status
-                          </th>
-                          <th className="px-6 py-4 text-left text-xs font-bold text-muted-foreground uppercase tracking-wider">
-                            Last Updated
-                          </th>
-                        </tr>
-                      </thead>
-                      <tbody className="bg-card divide-y divide-border">
-                        {drugs.map((drug) => (
-                          <tr key={drug.id} className="hover:bg-accent/50 transition-colors">
-                            <td className="px-6 py-4 text-sm font-medium text-foreground">
-                              {drug.drug_name}
-                            </td>
-                            <td className="px-6 py-4 text-sm text-foreground tabular-nums">
-                              {drug.stock_count}
-                            </td>
-                            <td className="px-6 py-4 text-sm text-muted-foreground tabular-nums">
-                              {drug.reserved_count ?? 0}
-                            </td>
-                            <td className="px-6 py-4 text-sm font-semibold text-foreground tabular-nums">
-                              {drug.available_count ?? drug.stock_count}
-                            </td>
-                            <td className="px-6 py-4">
-                              <StockStatusBadge count={drug.available_count ?? drug.stock_count} />
-                            </td>
-                            <td className="px-6 py-4 text-sm text-muted-foreground">
-                              {formatDate(drug.last_updated_at)}
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-
-                    {drugs.length === 0 && !isLoading && (
-                      <div className="text-center py-12">
-                        <DrugIcon className="mx-auto h-16 w-16 text-muted-foreground/50" />
-                        <h3 className="mt-4 text-lg font-medium text-foreground">No medications</h3>
-                        <p className="mt-2 text-muted-foreground">
-                          Add medications from the{" "}
-                          <Link href="/pharmacy/dashboard" className="text-primary underline">
-                            inventory management
-                          </Link>{" "}
-                          page.
-                        </p>
-                      </div>
-                    )}
-                  </div>
-                </PageCard>
+                <MedicationTable drugs={drugs} isLoading={isLoading} />
               </div>
 
               {/* Dispense Sidebar */}

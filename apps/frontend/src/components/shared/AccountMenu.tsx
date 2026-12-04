@@ -67,7 +67,7 @@ export default function AccountMenu({ username, items, note }: { username: strin
             <button type="button" onClick={() => changeOpen(false)} aria-label="Close menu"
               className="flex h-9 w-full items-center justify-end gap-2 px-3 text-sm font-semibold outline-none">
               {username}
-              <ChevronDown className="size-4 rotate-180 transition-transform duration-300 motion-reduce:transition-none" aria-hidden="true" />
+              <ChevronDown className="account-menu-chevron size-4" aria-hidden="true" />
             </button>
             <div className="account-menu-body px-1.5 pb-1.5">
               {/* About this account (e.g. what it may do), under the username. */}
