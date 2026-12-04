@@ -19,8 +19,7 @@ import Link from "next/link"
 import { Settings } from "lucide-react"
 import toast from "react-hot-toast"
 import { PAGE_SHELL, PANEL_GRID, PANEL_WRAPPER } from "@/lib/pageLayout";
-import { Tabs, TabsContent } from "@/components/ui/tabs"
-import SegmentedTabs from "@/components/shared/SegmentedTabs"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import PendingPrescriptions from "@/components/pharmacy/PendingPrescriptions"
 import PatientPrescriptionHistory from "@/components/pharmacy/PatientPrescriptionHistory"
 import { Boxes, ClipboardList, Users } from "lucide-react"
@@ -110,7 +109,16 @@ export default function Pharmacy() {
         {stats && <DashboardStats stats={stats} />}
 
         <Tabs value={tab} onValueChange={setTab} className="gap-4 xl:min-h-0 xl:flex-1">
-          <SegmentedTabs tabs={PHARMACY_TABS} value={tab} label="Pharmacy sections" />
+          {/* Same section tabs as the registration form: a muted track, the open section in brand blue. */}
+          <TabsList aria-label="Pharmacy sections" className="grid w-full grid-cols-3 bg-muted/80">
+            {PHARMACY_TABS.map(({ value, label, icon: Icon }) => (
+              <TabsTrigger key={value} value={value} title={label}
+                className="min-w-0 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+                <Icon aria-hidden="true" />
+                <span className="truncate">{label}</span>
+              </TabsTrigger>
+            ))}
+          </TabsList>
 
           <TabsContent value="prescriptions" className="mt-0">
             {/* Pharmacy is the last station for prescribed patients: Finish completes their visit. */}
