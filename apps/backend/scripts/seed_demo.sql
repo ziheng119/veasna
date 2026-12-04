@@ -230,4 +230,98 @@ BEGIN
     ON CONFLICT (drug_name) DO NOTHING;
 END $$;
 
+-- Consult for the patient now waiting at Pharmacy
+INSERT INTO consultation (visit_id, notes, prescription, condition_categories, last_updated_by)
+SELECT v.id,
+       'Productive cough and sore throat for 5 days, low-grade fever. Chest clear.',
+       'Amoxicillin 250mg, Paracetamol 500mg',
+       ARRAY[]::text[],
+       (SELECT id FROM users WHERE is_active IS TRUE ORDER BY id LIMIT 1)
+FROM patients p
+JOIN visits v ON v.patient_id = p.id AND v.visit_date = CURRENT_DATE
+WHERE p.phone_number = '+85510100007'
+  AND NOT EXISTS (SELECT 1 FROM consultation c WHERE c.visit_id = v.id);
+
+-- Station routes for today's visits, so the queues look like a clinic in progress: patients
+-- spread across Triage, Dental, Consult, Physiotherapy, the partner NGO and Pharmacy, and one
+-- visit already discharged. A visit with no stations would show as "All done" without having
+-- been anywhere. Only seeded visits with no stations yet are routed, so re-running also routes
+-- visits seeded by an older version of this file. Times are minutes before now.
+CREATE TEMP TABLE demo_routes (
+    phone_number text, station text, position int, entered_ago int, completed_ago int
+) ON COMMIT DROP;
+INSERT INTO demo_routes VALUES
+    -- Sophea: triage done, at the partner NGO (its form is filled in)
+    ('+85510100001', 'triage',        1, 95,  75),
+    ('+85510100001', 'seva',          2, 75,  NULL),
+    -- Vuthy: triage and consult done, at Physiotherapy
+    ('+85510100002', 'triage',        1, 105, 90),
+    ('+85510100002', 'consultation',  2, 90,  60),
+    ('+85510100002', 'physiotherapy', 3, 60,  NULL),
+    -- Sareth: triage and dental done, at Consult (notes saved)
+    ('+85510100003', 'triage',        1, 85,  70),
+    ('+85510100003', 'dental',        2, 70,  45),
+    ('+85510100003', 'consultation',  3, 45,  NULL),
+    -- Chenda (child): waiting at Triage, then Dental and Consult
+    ('+85510100004', 'triage',        1, 30,  NULL),
+    ('+85510100004', 'dental',        2, NULL, NULL),
+    ('+85510100004', 'consultation',  3, NULL, NULL),
+    -- Dara: triage done, at Dental, then Consult
+    ('+85510100006', 'triage',        1, 55,  40),
+    ('+85510100006', 'dental',        2, 40,  NULL),
+    ('+85510100006', 'consultation',  3, NULL, NULL),
+    -- Sreyneang: triage and consult done, at Pharmacy with prescriptions to dispense
+    ('+85510100007', 'triage',        1, 115, 100),
+    ('+85510100007', 'consultation',  2, 100, 75),
+    ('+85510100007', 'pharmacy',      3, 75,  NULL),
+    -- Piseth: triage and consult done, then discharged
+    ('+85510100008', 'triage',        1, 125, 110),
+    ('+85510100008', 'consultation',  2, 110, 95);
+
+CREATE TEMP TABLE demo_unrouted ON COMMIT DROP AS
+SELECT v.id AS visit_id, p.phone_number
+FROM patients p
+JOIN visits v ON v.patient_id = p.id AND v.visit_date = CURRENT_DATE
+WHERE p.phone_number IN (SELECT phone_number FROM demo_routes)
+  AND NOT EXISTS (SELECT 1 FROM visit_stations s WHERE s.visit_id = v.id);
+
+-- Registered before they reached their first station.
+UPDATE visits v
+SET created_at = LEAST(v.created_at, NOW() - make_interval(mins => r.first_entered + 5))
+FROM (
+    SELECT u.visit_id, MAX(d.entered_ago) AS first_entered
+    FROM demo_unrouted u JOIN demo_routes d ON d.phone_number = u.phone_number
+    GROUP BY u.visit_id
+) r
+WHERE v.id = r.visit_id;
+
+INSERT INTO visit_stations (visit_id, station, position, entered_at, completed_at, last_updated_by)
+SELECT u.visit_id, d.station, d.position,
+       NOW() - make_interval(mins => d.entered_ago),
+       NOW() - make_interval(mins => d.completed_ago),
+       (SELECT id FROM users WHERE is_active IS TRUE ORDER BY id LIMIT 1)
+FROM demo_unrouted u
+JOIN demo_routes d ON d.phone_number = u.phone_number;
+
+UPDATE visits v
+SET completed_at = NOW() - make_interval(mins => 90), last_updated_at = NOW()
+FROM demo_unrouted u
+WHERE v.id = u.visit_id AND u.phone_number = '+85510100008' AND v.completed_at IS NULL;
+
+-- Sreyneang's prescriptions, waiting at Pharmacy (their stock shows as reserved)
+INSERT INTO prescriptions (visit_id, drug_id, drug_name, quantity, instructions, prescribed_by, prescribed_at, last_updated_by)
+SELECT v.id, ph.id, ph.drug_name, seed.quantity, seed.instructions,
+       (SELECT id FROM users WHERE is_active IS TRUE ORDER BY id LIMIT 1),
+       NOW() - make_interval(mins => 76),
+       (SELECT id FROM users WHERE is_active IS TRUE ORDER BY id LIMIT 1)
+FROM (
+    VALUES
+        ('Amoxicillin 250mg', 21, '1 capsule 3 times a day for 7 days'),
+        ('Paracetamol 500mg', 12, '1-2 tablets up to 4 times a day for fever or pain')
+) AS seed(drug_name, quantity, instructions)
+JOIN pharmacy ph ON ph.drug_name = seed.drug_name
+JOIN patients p ON p.phone_number = '+85510100007'
+JOIN visits v ON v.patient_id = p.id AND v.visit_date = CURRENT_DATE
+WHERE NOT EXISTS (SELECT 1 FROM prescriptions x WHERE x.visit_id = v.id);
+
 COMMIT;
