@@ -123,7 +123,7 @@ function requiredPermission(method, rawPath) {
     if (/^\/analytics(\/|$)/.test(path)) return "analytics";
     // Every saved referral at once (bulk printing) and the download of all patient data.
     if (/^\/export(\/|$)/.test(path) || path === "/visits/referrals") return "print";
-    if (/^\/accounts(\/|$)/.test(path)) return "admin";
+    if (/^\/(accounts|recovery)(\/|$)/.test(path)) return "admin";
     // The Patient List (and its name search), as opposed to the station queues.
     if (path === "/patients" || path === "/patients/search") return "view_today";
     return null;

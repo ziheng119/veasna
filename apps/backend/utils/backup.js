@@ -127,7 +127,10 @@ function useDatabase(name, envFile) {
   const text = fs.existsSync(envFile) ? fs.readFileSync(envFile, 'utf8') : '';
   const previous = (text.match(/^DB_NAME=(.*)$/m) || [])[1]?.trim() ?? null;
   const updated = previous === null ? `${text.replace(/\n?$/, '\n')}DB_NAME=${name}\n` : text.replace(/^DB_NAME=.*$/m, `DB_NAME=${name}`);
-  fs.writeFileSync(envFile, updated);
+  const mode = fs.existsSync(envFile) ? fs.statSync(envFile).mode & 0o777 : 0o600;
+  const temp = `${envFile}.${require('crypto').randomUUID()}.tmp`;
+  try { fs.writeFileSync(temp, updated, { mode, flag: 'wx' }); fs.renameSync(temp, envFile); }
+  finally { fs.rmSync(temp, { force: true }); }
   return previous;
 }
 

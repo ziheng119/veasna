@@ -81,7 +81,7 @@ export const NAVIGATION = [
 
 // Pages only an admin may open, and pages that need a permission. Every other page is open to
 // every account; the API separately limits what each account sees and saves.
-export const ADMIN_PAGES = ["/station-data", "/accounts"] as const;
+export const ADMIN_PAGES = ["/station-data", "/accounts", "/backups"] as const;
 const PAGE_PERMISSIONS: { path: string; permission: Permission }[] = [
   { path: "/analytics", permission: "analytics" },
   { path: "/patient-list", permission: "view_today" },

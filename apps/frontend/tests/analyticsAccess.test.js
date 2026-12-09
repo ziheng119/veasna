@@ -20,7 +20,7 @@ global.IS_REACT_ACT_ENVIRONMENT = true;
 // Which menu entries each account sees: Analytics with its permission, Station data and Accounts
 // for the admin only. The pages themselves are guarded by AuthWrapper (pageAccess.test.js) and the API.
 test.each([
-  ['admin', { role: 'admin' }, ['Analytics', 'Station data', 'Accounts', 'Logout']],
+  ['admin', { role: 'admin' }, ['Analytics', 'Station data', 'Backups', 'Accounts', 'Logout']],
   ['a user with the defaults', { role: 'user', permissions: ['view_today', 'edit_today'] }, ['Logout']],
   ['a user with analytics', { role: 'user', permissions: ['analytics'] }, ['Analytics', 'Logout']],
 ])('menu for %s', async (_name, account, entries) => {

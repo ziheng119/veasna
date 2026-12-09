@@ -3,7 +3,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Button } from "../ui/button";
-import { BarChart3, LogOut, RefreshCw, SlidersHorizontal, UserCog } from "lucide-react";
+import { BarChart3, DatabaseBackup, LogOut, RefreshCw, SlidersHorizontal, UserCog } from "lucide-react";
 import { useUserStore } from "@/stores/useUserStore";
 import { useRealtimeStore } from "@/stores/useRealtimeStore";
 import { NAVIGATION, can, canAccessPage, isAdmin, permissionsOf } from "@/lib/permissions";
@@ -72,6 +72,7 @@ export default function TopNav() {
     ...(can(user, "analytics") ? [{ label: "Analytics", icon: BarChart3, onSelect: () => router.push("/analytics") }] : []),
     ...(isAdmin(user?.role) ? [
       { label: "Station data", icon: SlidersHorizontal, onSelect: () => router.push("/station-data") },
+      { label: "Backups", icon: DatabaseBackup, onSelect: () => router.push("/backups") },
       { label: "Accounts", icon: UserCog, onSelect: () => router.push("/accounts") },
     ] : []),
     { label: "Logout", icon: LogOut, onSelect: handleLogout, separated: true,

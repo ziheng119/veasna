@@ -1,5 +1,7 @@
 // .env.development or .env.production (by mode), then the shared .env. See config/env.js.
 const loadedEnv = require('./config/env').loadEnv();
+// Refuse before importing DB, migrations, auto-discharge or mDNS on a paired spare.
+require('./recovery/store').assertCanServe();
 require('./middleware/asyncErrors');
 
 const express = require('express');
@@ -175,7 +177,14 @@ async function start() {
       await step().catch(err => console.error(`Migration warning (${step.name}):`, err.message));
     }
     // The clinic host (npm start) keeps regular copies of the database; development doesn't.
-    if (loadedEnv.mode === 'production') scheduleBackups();
+    if (loadedEnv.mode === 'production') {
+      if (require('./recovery/store').enabled()) {
+        require('./recovery/runtime').start().catch(async () => {
+          await require('./recovery/store').updateStatus({ snapshotError: { at: new Date().toISOString(), message: 'Recovery startup failed; check configuration.' } }).catch(() => {});
+          console.error('Recovery startup failed. Check admin Backups / recovery status; clinical saves remain available.');
+        });
+      } else scheduleBackups();
+    }
     scheduleAutoDischarge();
   } else {
     // Still listen, so clients get a clear 503 from /health instead of connection refused.
@@ -209,6 +218,7 @@ function shutdown(signal) {
   console.log(`${signal} received, shutting down`);
   setTimeout(() => process.exit(1), 5000).unref();
   if (mdns) mdns.close();
+  require('./recovery/runtime').stop();
   io.close(() => db.pool.end().finally(() => process.exit(0)));
 }
 
