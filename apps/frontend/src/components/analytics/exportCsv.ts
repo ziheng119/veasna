@@ -63,8 +63,9 @@ export function toCsv(rows: Cell[][]): string {
   return "﻿" + rows.map(row => row.map(escape).join(",")).join("\r\n");
 }
 
-export function downloadFile(contents: string, filename: string, type = "text/csv;charset=utf-8") {
-  const url = URL.createObjectURL(new Blob([contents], { type }));
+export function downloadFile(contents: string | Blob, filename: string, type = "text/csv;charset=utf-8") {
+  const file = typeof contents === "string" ? new Blob([contents], { type }) : contents;
+  const url = URL.createObjectURL(file);
   const link = document.createElement("a");
   link.href = url;
   link.download = filename;

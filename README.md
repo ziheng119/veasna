@@ -205,6 +205,9 @@ A few things worth knowing:
   on top, the most recently registered first. Click any column header to sort by it
   (the sorted header is raised and bold, with a coloured arrow); click again to
   reverse.
+- On **Patient List → Download patient data**, choose **Excel (.xlsx)** or **CSV (.csv)**.
+  Both formats include the visits your account can download, one row per visit, and work over
+  the clinic network without internet. Excel keeps phone numbers and IDs as text.
 - Deleting, removing or discharging anything asks first in a pop-up that says what will
   happen.
 - Always check that a save succeeded before leaving a page. Unsaved work is not

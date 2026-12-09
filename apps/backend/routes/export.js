@@ -1,13 +1,13 @@
 // routes/export.js
-// GET /api/export/patients - the print permission (utils/permissions.js). Every patient with every
-// visit (an account without view_past_visits: the visits on its day), one
-// row per visit (a patient with no visits gets one row with blank visit columns), for the "Download
-// all patient data" spreadsheet on Patient List. Columns are flat text/number values in a fixed order.
+// GET /api/export/patients - patient reporting rows for CSV, or a workbook with ?format=xlsx.
+// The print permission and visit date scope are enforced by authorizeApi.
 const express = require('express');
 const router = express.Router();
 const db = require('../config/db');
 const { authenticateToken } = require('./auth');
 const { visitOnDaySql } = require('../utils/dayScope');
+const { currentVisitDate } = require('../utils/queueNumber');
+const { createPatientWorkbook, WorkbookLimitError } = require('../utils/patientWorkbook');
 
 router.get('/patients', authenticateToken, async (req, res) => {
   const { rows } = await db.query(`
@@ -61,7 +61,17 @@ router.get('/patients', authenticateToken, async (req, res) => {
     ORDER BY p.english_name, p.id, v.visit_date, v.id
   `, [req.user.visit_scope_date ?? null]);
   res.setHeader('Cache-Control', 'no-store');
-  res.json(rows);
+  if (req.query.format !== 'xlsx') return res.json(rows);
+  if (!rows.length) return res.status(204).end();
+
+  let workbook;
+  try {
+    workbook = await createPatientWorkbook(rows);
+  } catch (error) {
+    if (!(error instanceof WorkbookLimitError)) throw error;
+    return res.status(422).json({ error: error.message });
+  }
+  return res.attachment(`veasna-all-patients-${currentVisitDate()}.xlsx`).send(workbook);
 });
 
 module.exports = router;
