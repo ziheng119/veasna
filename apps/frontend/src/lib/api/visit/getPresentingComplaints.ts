@@ -18,7 +18,6 @@ export async function getPresentingComplaint(patientId: number, visitId: number)
       headers['Authorization'] = `Bearer ${token}`;
     }
 
-    // Add If-None-Match header if we have an ETag for this complaint
     if (cachedETags[cacheKey]) {
       headers['If-None-Match'] = cachedETags[cacheKey];
     }
@@ -26,7 +25,6 @@ export async function getPresentingComplaint(patientId: number, visitId: number)
     const res = await apiFetch(`${backend_url}/api/visits/presenting-complaint/${patientId}/${visitId}`, { headers });
 
     if (res.status === 304 && cachedComplaints[cacheKey]) {
-      console.log(`✅ Presenting Complaint for patient ${patientId} visit ${visitId} not modified, using cache`);
       return cachedComplaints[cacheKey];
     }
 
@@ -44,7 +42,6 @@ export async function getPresentingComplaint(patientId: number, visitId: number)
       drug_allergies: json.drug_allergies || "N/A",
     };
 
-    // Update cache and ETag
     cachedComplaints[cacheKey] = data;
     cachedETags[cacheKey] = res.headers.get('ETag') || '';
 

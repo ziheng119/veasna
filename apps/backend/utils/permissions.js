@@ -19,22 +19,25 @@ function normalizeRole(role) {
 //               from the station queues only.
 //   edit_today  Register patients, fill in station forms and move patients through the queue, on
 //               the account's day.
-//   view_past   Patients from earlier days: the whole Patient List and every earlier visit. Without
-//               it an account sees its day's patients (and their earlier visits, for history).
+//   view_past   Patients from earlier days: the whole Patient List, so a returning patient's details
+//               fill in at registration. Without it an account sees its day's patients only.
+//   view_past_visits  The records of visits from earlier days (a patient's visit history, and lists
+//               and downloads of earlier days' visits). Without it an account sees its day's visits only.
 //   edit_past   Correct visits from earlier days.
 //   pharmacy    Add drugs, change stock counts, dispense and cancel prescriptions.
 //   print       Print referrals and download all patient data.
 //   analytics   The Analytics page.
 // Deleting records, Station data and Accounts stay admin-only.
-const PERMISSIONS = ["view_today", "edit_today", "view_past", "edit_past", "pharmacy", "print", "analytics"];
-const DEFAULT_PERMISSIONS = ["view_today", "edit_today"];
+const PERMISSIONS = ["view_today", "edit_today", "view_past", "view_past_visits", "edit_past", "pharmacy", "print", "analytics"];
+const DEFAULT_PERMISSIONS = ["view_today", "edit_today", "view_past"];
 // Ticking one also ticks these, so an account never has an option it can't use.
-const REQUIRES = { view_past: ["view_today"], edit_past: ["edit_today", "view_past"] };
+const REQUIRES = { view_past: ["view_today"], view_past_visits: ["view_past"], edit_past: ["edit_today", "view_past_visits"] };
 // Short names for error messages, matching the Accounts page.
 const PERMISSION_LABELS = {
   view_today: "See today's patients",
   edit_today: "Edit today's queue",
   view_past: "See past patients",
+  view_past_visits: "See past visits",
   edit_past: "Edit past visits",
   pharmacy: "Pharmacy stock",
   print: "Print and download",
@@ -46,8 +49,10 @@ const PERMISSION_LABELS = {
 function normalizePermissions(value) {
   if (!Array.isArray(value)) return null;
   const chosen = new Set(value.filter(key => PERMISSIONS.includes(key)));
-  for (const key of [...chosen]) for (const needed of REQUIRES[key] ?? []) chosen.add(needed);
-  for (const key of [...chosen]) for (const needed of REQUIRES[key] ?? []) chosen.add(needed);
+  const pending = [...chosen];
+  while (pending.length) {
+    for (const needed of REQUIRES[pending.pop()] ?? []) if (!chosen.has(needed)) { chosen.add(needed); pending.push(needed); }
+  }
   return PERMISSIONS.filter(key => chosen.has(key));
 }
 

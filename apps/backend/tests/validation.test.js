@@ -1,4 +1,4 @@
-const { toPositiveInt, toCount, isIsoDate, localDate } = require('../utils/validation');
+const { toPositiveInt, toCount, isIsoDate, localDate, optionalNid } = require('../utils/validation');
 
 describe('Shared input validation', () => {
   test.each([
@@ -18,6 +18,11 @@ describe('Shared input validation', () => {
     ['2026-10-30', true], ['2024-02-29', true],
     ['2026-02-30', false], ['2025-02-29', false], ['2026-13-01', false], ['30-10-2026', false], ['', false], [20261030, false],
   ])('isIsoDate(%p) -> %p', (input, expected) => expect(isIsoDate(input)).toBe(expected));
+
+  test.each([
+    [' 010203040 ', '010203040'], [123456789, '123456789'], ['', null], ['   ', null], [null, null], [undefined, null],
+    ['x'.repeat(51), undefined], [{}, undefined], [true, undefined],
+  ])('optionalNid(%p) -> %p', (input, expected) => expect(optionalNid(input)).toBe(expected));
 });
 
 describe('Clinic day uses the host time zone, not UTC', () => {

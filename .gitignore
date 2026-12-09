@@ -24,3 +24,12 @@ coverage/
 # Private recovery keys, encrypted artifacts, machine state and upload capabilities
 .recovery/
 *.veasna-pair.json
+
+# AI agent skills are shared; per-machine settings, hooks and tool output are not
+.claude/settings.local.json
+.cursor/hooks.json
+.impeccable/config.local.json
+**/skills/impeccable/scripts/bin/
+__pycache__/
+*.py[cod]
+.pytest_cache/

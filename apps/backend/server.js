@@ -8,7 +8,6 @@ const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
 const rateLimit = require('express-rate-limit');
-const bodyParser = require('body-parser');
 const { createServer } = require('http');
 const db = require('./config/db');
 const { parseOrigins, createOriginCheck, lanAddresses } = require('./config/network');
@@ -49,9 +48,8 @@ app.use('/api/', limiter);
 const createAuthRateLimit = require('./middleware/authRateLimit');
 app.use('/api/auth/', createAuthRateLimit());
 
-// Body parsing middleware
-app.use(bodyParser.json());
-app.use(bodyParser.urlencoded({ extended: true }));
+app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
 
 // API routes
 const apiRoutes = require('./routes/api');
@@ -151,6 +149,7 @@ const SCHEMA_STEPS = [
   schema.ensureEditableSevaReferrals,
   schema.ensureReferOptician,
   schema.ensureAutoDischarge,
+  schema.ensurePatientNid,
 ];
 
 // A standalone host may start this service before PostgreSQL is accepting connections.

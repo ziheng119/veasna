@@ -282,12 +282,14 @@ function ensureLocationsRemoved() {
   return removeLocationsPromise;
 }
 
-// users.permissions: what each non-admin account may do (utils/permissions.js).
+// users.permissions: what each non-admin account may do (utils/permissions.js), with "See past
+// patients" on by default and "See past visits" apart from it (035).
 let accountPermissionsPromise;
 function ensureAccountPermissions() {
   if (!accountPermissionsPromise) {
     accountPermissionsPromise = ensureDayAccountsAndFormOptions()
       .then(() => runMigration('028_account_permissions.sql'))
+      .then(() => runMigration('035_view_past_visits.sql'))
       .catch(err => { accountPermissionsPromise = null; throw err; });
   }
   return accountPermissionsPromise;
@@ -347,7 +349,18 @@ function ensureAutoDischarge() {
   return autoDischargePromise;
 }
 
+// patients.nid: the optional Cambodian National Identity Card number.
+let patientNidPromise;
+function ensurePatientNid() {
+  if (!patientNidPromise) {
+    patientNidPromise = runMigration('034_patient_nid.sql')
+      .catch(err => { patientNidPromise = null; throw err; });
+  }
+  return patientNidPromise;
+}
+
 module.exports = {
+  ensurePatientNid,
   ensureAutoDischarge,
   ensureReferOptician,
   ensureEditableSevaReferrals,

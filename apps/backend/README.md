@@ -99,8 +99,11 @@ screening-day account made on the Accounts page.
 npm run seed:demo
 ```
 
-This adds sample patients, a queue for today and pharmacy stock. Running it again skips
-anything already added.
+This adds sample patients, a queue for today and pharmacy stock. Today's patients are
+spread across the stations (Triage, Dental, Consult, Physiotherapy, the partner NGO and
+Pharmacy, with two prescriptions waiting to be dispensed), and one visit is already
+discharged. Running it again skips anything already added, and gives stations to demo
+visits added by an older version that had none.
 
 ### Updating an existing database
 

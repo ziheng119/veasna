@@ -19,7 +19,6 @@ export async function getVisualAcuity(patientId: number, visitId: number): Promi
       headers['Authorization'] = `Bearer ${token}`;
     }
 
-    // Add If-None-Match header if we have an ETag for this record
     if (cachedETags[cacheKey]) {
       headers['If-None-Match'] = cachedETags[cacheKey];
     }
@@ -27,7 +26,6 @@ export async function getVisualAcuity(patientId: number, visitId: number): Promi
     const res = await apiFetch(`${backend_url}/api/visits/visual-acuity/${patientId}/${visitId}`, { headers });
 
     if (res.status === 304 && cachedVisualAcuity[cacheKey]) {
-      console.log(`✅ Visual Acuity for patient ${patientId} visit ${visitId} not modified, using cache`);
       return cachedVisualAcuity[cacheKey];
     }
 
@@ -44,7 +42,6 @@ export async function getVisualAcuity(patientId: number, visitId: number): Promi
       created_at: formatDate(json.created_at),
     };
 
-    // Update cache and ETag
     cachedVisualAcuity[cacheKey] = data;
     cachedETags[cacheKey] = res.headers.get('ETag') || '';
 

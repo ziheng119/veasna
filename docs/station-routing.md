@@ -10,7 +10,7 @@ Patients go through the stations they need in this order:
 | Dental | Ticked under **Next stations** at the end of Triage |
 | Consult | Ticked under **Next stations** at the end of Triage |
 | Physiotherapy | Only the doctor, with **Refer to physiotherapy station** on the Consult page |
-| Partner NGO | Ticked under **Next stations** at the end of Triage, or by **Suspected cataract** → **Send to Partner NGO** on Visual Acuity (its other option, **Refer to optician**, which can be ticked as well, only records the referral for Analytics and adds no station) |
+| Partner NGO | Ticked under **Next stations** at the end of Triage, or by **Suspected cataract / other eye problems** → **Send to Partner NGO** on Visual Acuity (the separate **Suspected myopia** → **Send to optician** box only records the referral for Analytics and adds no station) |
 | Pharmacy | Only when the doctor prescribes something at Consult |
 
 - **Registration doesn't choose stations.** Every patient is queued at Triage only. Under the

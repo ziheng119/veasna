@@ -120,7 +120,6 @@ export default function DoctorsNotesContainer({ patient }: Props) {
   useEffect(() => {
     if (!patient?.patient_id) {
       toast.error("This queue entry has no patient record. Open the patient again from the queue.");
-      console.log("Invalid patient/patient id");
       setPatientInfo(null);
       return;
     }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { STATION_ICONS } from "@/components/shared/StationBadge";
+import { Button } from "@/components/ui/button";
 import { PARTNER_NGO_NAME } from "@/constants/partnerNgo";
 import { AnalyticsPartnerNgo, AnalyticsPeriod, getAnalyticsPartnerNgo } from "@/lib/api/analytics";
 import { cn } from "@/lib/utils";
@@ -23,14 +23,13 @@ interface Props {
   token: string;
   // Bumped by the page's Refresh button.
   refresh: number;
-  delay?: number;
 }
 
 /**
  * Analytics: patients the Partner NGO station marked for referral in the period, by referral type,
  * with the referral date. The same tables as the station's Referral list pop-up, for the filters here.
  */
-export default function PartnerNgoSection({ id, token, refresh, delay }: Props) {
+export default function PartnerNgoSection({ id, token, refresh }: Props) {
   const today = hostToday();
   const [range, setRange] = useState<Range>("week");
   const [from, setFrom] = useState(today);
@@ -66,11 +65,14 @@ export default function PartnerNgoSection({ id, token, refresh, delay }: Props) 
   const total = data?.types.reduce((sum, type) => sum + type.patients.length, 0) ?? 0;
   const counts = data?.types.filter(type => type.patients.length > 0).map(type => `${type.label} ${type.patients.length}`).join(" · ");
 
-  return <SectionCard id={id} icon={STATION_ICONS.seva} title={`${PARTNER_NGO_NAME} referrals`} label={`${PARTNER_NGO_NAME} referrals`} delay={delay}
-    description={total > 0 ? `${total} ${total === 1 ? "patient" : "patients"} marked for referral in this period: ${counts}.` : `Patients marked for referral on the ${PARTNER_NGO_NAME} form, by referral type.`}
+  return <SectionCard id={id} title={`${PARTNER_NGO_NAME} referrals`}
+    description={total > 0 ? `${total} ${total === 1 ? "patient" : "patients"}: ${counts}` : undefined}
     info={`From "Referral needed" on the ${PARTNER_NGO_NAME} form, by visit date. The referral date is the one set on the form. Referral types are edited on the Station data page. This section has its own dates, separate from the page's time period.`}>
     <div className="mb-4 flex flex-wrap items-end gap-3">
-      <Segmented label={`${PARTNER_NGO_NAME} referral dates`} value={range} onChange={setRange} options={RANGES} />
+      {/* Labelled, because these dates are this section's own, not the page's time period. */}
+      <div className="flex flex-col gap-1.5 text-xs font-medium text-muted-foreground">Dates for this section
+        <Segmented label={`${PARTNER_NGO_NAME} referral dates`} value={range} onChange={setRange} options={RANGES} />
+      </div>
       {range === "dates" && <>
         <label className="flex flex-col gap-1.5 text-xs font-medium text-muted-foreground">From
           <input type="date" value={from} max={today} onChange={event => setFrom(event.target.value)} className={fieldClass} />
@@ -84,7 +86,7 @@ export default function PartnerNgoSection({ id, token, refresh, delay }: Props) 
     <div aria-live="polite">
       {error && <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-destructive/10 p-4 text-sm text-destructive">
         <span>{error}</span>
-        <button type="button" onClick={() => setRetry(value => value + 1)} className="rounded-full border border-destructive/30 px-3 py-1 font-medium transition hover:bg-destructive/10 active:scale-95">Try again</button>
+        <Button type="button" variant="outline" size="sm" onClick={() => setRetry(value => value + 1)}>Try again</Button>
       </div>}
       {!data && !error && <div role="status" aria-label={`Loading ${PARTNER_NGO_NAME} referrals`} className="h-32 animate-pulse rounded-lg bg-muted motion-reduce:animate-none" />}
     </div>

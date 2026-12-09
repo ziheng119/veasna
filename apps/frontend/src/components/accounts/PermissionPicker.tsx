@@ -18,7 +18,7 @@ interface Props {
 /**
  * What a non-admin account may do, as a row of toggles: compact enough to sit under the username
  * and password. Pointing at or focusing a toggle says what it allows. Ticking one that needs
- * another ticks that too (e.g. "Edit past visits" needs "See past patients"), and says so.
+ * another ticks that too (e.g. "Edit past visits" needs "See past visits"), and says so.
  */
 export default function PermissionPicker({ value, onChange, disabled = false, id }: Props) {
   // The toggle pointed at or focused, whose description shows below; null shows a hint.

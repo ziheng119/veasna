@@ -1,6 +1,6 @@
 "use client";
 
-import { ComponentType, PointerEvent, useState } from "react";
+import { ComponentType, PointerEvent, ReactNode, useState } from "react";
 import { createPortal } from "react-dom";
 import * as Menu from "@radix-ui/react-dropdown-menu";
 import { ChevronDown } from "lucide-react";
@@ -8,8 +8,8 @@ import { cn } from "@/lib/utils";
 
 export interface AccountMenuItem {
   label: string;
-  // Shown beside the pointer while it is over the item (and read out by screen readers).
-  description: string;
+  // Optional: shown beside the pointer while it is over the item (and read out by screen readers).
+  description?: string;
   icon: ComponentType<{ className?: string }>;
   onSelect: () => void;
   // Starts a group of its own, below a thin line (e.g. Log out).
@@ -28,7 +28,7 @@ const TIP_WIDTH = 240;
  * from there, with the username staying where it was. Hovering an option shows what it does next
  * to the pointer, following it.
  */
-export default function AccountMenu({ username, items }: { username: string; items: AccountMenuItem[] }) {
+export default function AccountMenu({ username, items, note }: { username: string; items: AccountMenuItem[]; note?: ReactNode }) {
   const [open, setOpen] = useState(false);
   const [tip, setTip] = useState<{ text: string; x: number; y: number } | null>(null);
 
@@ -67,21 +67,23 @@ export default function AccountMenu({ username, items }: { username: string; ite
             <button type="button" onClick={() => changeOpen(false)} aria-label="Close menu"
               className="flex h-9 w-full items-center justify-end gap-2 px-3 text-sm font-semibold outline-none">
               {username}
-              <ChevronDown className="size-4 rotate-180 transition-transform duration-300 motion-reduce:transition-none" aria-hidden="true" />
+              <ChevronDown className="account-menu-chevron size-4" aria-hidden="true" />
             </button>
             <div className="account-menu-body px-1.5 pb-1.5">
+              {/* About this account (e.g. what it may do), under the username. */}
+              {note && <div className="px-2.5 pb-2 pt-1">{note}</div>}
               {items.map(item => (
                 <div key={item.label}>
                   {item.separated && <div className="mx-2 my-1 h-px bg-border" aria-hidden="true" />}
                   <Menu.Item onSelect={item.onSelect}
-                    onPointerMove={follow(item.description)} onPointerLeave={() => setTip(null)}
+                    onPointerMove={item.description ? follow(item.description) : undefined} onPointerLeave={() => setTip(null)}
                     className={cn(
                       "flex cursor-pointer select-none items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm outline-none",
                       "transition-[background-color,padding] duration-150 data-[highlighted]:bg-accent data-[highlighted]:pl-3.5 motion-reduce:transition-none",
                     )}>
                     <item.icon className="size-4 shrink-0 text-muted-foreground" />
                     {item.label}
-                    <span className="sr-only">: {item.description}</span>
+                    {item.description && <span className="sr-only">: {item.description}</span>}
                   </Menu.Item>
                 </div>
               ))}

@@ -13,7 +13,10 @@ export const useRealtimeStore = create<{
   // When live updates were lost (host clock, ms), while they stay lost; null when live or never lost.
   offlineSince: number | null;
   visitChanges: VisitChanges;
+  // Bumped only by the top bar's Refresh button, for pages that reload on request, not on every save.
+  refreshRequests: number;
   invalidate: () => void;
+  requestRefresh: () => void;
   noteVisitChanges: (visitIds: number[] | null) => void;
   setStatus: (status: ConnectionStatus) => void;
 }>((set) => ({
@@ -21,7 +24,9 @@ export const useRealtimeStore = create<{
   status: "connecting",
   offlineSince: null,
   visitChanges: { seq: 0, visitIds: [] },
+  refreshRequests: 0,
   invalidate: () => set(state => ({ revision: state.revision + 1 })),
+  requestRefresh: () => set(state => ({ revision: state.revision + 1, refreshRequests: state.refreshRequests + 1 })),
   noteVisitChanges: (visitIds) => set(state => ({ visitChanges: { seq: state.visitChanges.seq + 1, visitIds } })),
   setStatus: (status) => set(state => ({
     status,

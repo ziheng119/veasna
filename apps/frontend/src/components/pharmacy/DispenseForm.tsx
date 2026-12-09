@@ -3,6 +3,7 @@
 import { useState } from "react"
 import { Drug } from "@/lib/types/drug"
 import { StockStatusBadge } from "./StockStatusBadge"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 
 interface DispenseFormProps {
     drugs: Drug[]
@@ -34,22 +35,26 @@ export function DispenseForm({ drugs, onDispense }: DispenseFormProps) {
                 <label htmlFor="dispense-drug" className="block text-sm font-medium text-foreground mb-1">
                     Medication
                 </label>
-                <select
-                    id="dispense-drug"
-                    value={selectedDrugId ?? ""}
-                    onChange={(e) => {
-                        setSelectedDrugId(e.target.value ? parseInt(e.target.value, 10) : null)
+                <Select
+                    value={selectedDrugId === null ? "" : String(selectedDrugId)}
+                    onValueChange={(value) => {
+                        setSelectedDrugId(value ? parseInt(value, 10) : null)
                         setQuantity(1)
                     }}
-                    className="w-full px-3 py-2 border border-border rounded-md bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
                 >
-                    <option value="">Select a medication...</option>
-                    {drugs.map(drug => (
-                        <option key={drug.id} value={drug.id} disabled={available(drug) <= 0}>
-                            {drug.drug_name} ({available(drug)} available)
-                        </option>
-                    ))}
-                </select>
+                    <SelectTrigger id="dispense-drug" className="w-full">
+                        <SelectValue placeholder="Select a medication" />
+                    </SelectTrigger>
+                    {/* Always open downwards; a long list scrolls instead of flipping up. */}
+                    <SelectContent side="bottom" avoidCollisions={false} className="max-h-72 bg-popover border-border">
+                        {drugs.map(drug => (
+                            <SelectItem key={drug.id} value={String(drug.id)} disabled={available(drug) <= 0}>
+                                {drug.drug_name}
+                                <span className="text-muted-foreground tabular-nums">{available(drug)} available</span>
+                            </SelectItem>
+                        ))}
+                    </SelectContent>
+                </Select>
             </div>
 
             {selectedDrug && (

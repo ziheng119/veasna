@@ -398,7 +398,7 @@ router.get('/partner-ngo', authenticateToken, async (req, res) => {
 });
 
 // GET /api/analytics/optician?date=YYYY-MM-DD&period=...
-// Patients Triage ticked "Refer to optician" for in the period, newest visit first, with their
+// Patients Triage ticked "Send to optician" for in the period, newest visit first, with their
 // details and visual acuity readings, to take to the optician. Needs the analytics permission.
 const OPTICIAN_LIMIT = 500;
 router.get('/optician', authenticateToken, async (req, res) => {

@@ -6,19 +6,25 @@ import { Button } from "../ui/button";
 import { BarChart3, DatabaseBackup, LogOut, RefreshCw, SlidersHorizontal, UserCog } from "lucide-react";
 import { useUserStore } from "@/stores/useUserStore";
 import { useRealtimeStore } from "@/stores/useRealtimeStore";
-import { NAVIGATION, can, canAccessPage, isAdmin, permissionLabel, permissionsOf } from "@/lib/permissions";
+import { NAVIGATION, can, canAccessPage, isAdmin, permissionsOf } from "@/lib/permissions";
 import { useFormOptionsStore } from "@/stores/useFormOptionsStore";
 import { formatDayLabel } from "@/helper/format_date";
 import { MENU_TRIGGER } from "@/lib/motion";
 import GuideButton from "@/components/guide/GuideButton";
 import AccountMenu, { AccountMenuItem } from "./AccountMenu";
 import SearchBar from "./SearchBar";
+import PermissionSummary from "./PermissionSummary";
+
+const MIN_SPIN_MS = 600;
 
 export default function TopNav() {
   const user = useUserStore((state) => state.user);
   const removeUser = useUserStore((state) => state.removeUser);
   const router = useRouter();
   const [isRefreshing, setIsRefreshing] = useState(false);
+  // The icon keeps turning until it finishes a full turn after the refresh ends, so it never
+  // stops (or starts) mid-turn with a jump.
+  const [spinning, setSpinning] = useState(false);
 
   const pathname = usePathname();
   // Form choices change rarely (Station data page), so reload them on each page change.
@@ -26,14 +32,21 @@ export default function TopNav() {
     void useFormOptionsStore.getState().load();
   }, [pathname]);
 
-  // Every open list reloads (live updates), along with the form choices.
+  // Every open list (and Analytics) reloads, along with the form choices. The icon spins for at
+  // least MIN_SPIN_MS so the click visibly registered even when the host answers at once.
   const handleRefresh = async () => {
     setIsRefreshing(true);
-    useRealtimeStore.getState().invalidate();
+    setSpinning(true);
+    useRealtimeStore.getState().requestRefresh();
     try {
-      await useFormOptionsStore.getState().load();
+      await Promise.all([
+        useFormOptionsStore.getState().load(),
+        new Promise(resolve => setTimeout(resolve, MIN_SPIN_MS)),
+      ]);
     } finally {
       setIsRefreshing(false);
+      // Reduced motion: no animation runs, so there is no turn to wait for.
+      if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) setSpinning(false);
     }
   }
 
@@ -56,22 +69,20 @@ export default function TopNav() {
 
   // Only what this account can open; the rest is not shown at all.
   const menuItems: AccountMenuItem[] = [
-    ...(can(user, "analytics") ? [{ label: "Analytics", icon: BarChart3, onSelect: () => router.push("/analytics"),
-      description: "Totals, trends and referral lists for a day or a period." }] : []),
+    ...(can(user, "analytics") ? [{ label: "Analytics", icon: BarChart3, onSelect: () => router.push("/analytics") }] : []),
     ...(isAdmin(user?.role) ? [
-      { label: "Station data", icon: SlidersHorizontal, onSelect: () => router.push("/station-data"),
-        description: "Change the choices offered in each station's forms, such as conditions and referral destinations." },
-      { label: "Backups", icon: DatabaseBackup, onSelect: () => router.push("/backups"),
-        description: "Check local, spare and cloud recovery points and restore tests." },
-      { label: "Accounts", icon: UserCog, onSelect: () => router.push("/accounts"),
-        description: "Make an account for each screening day and choose what it may do." },
+      { label: "Station data", icon: SlidersHorizontal, onSelect: () => router.push("/station-data") },
+      { label: "Backups", icon: DatabaseBackup, onSelect: () => router.push("/backups") },
+      { label: "Accounts", icon: UserCog, onSelect: () => router.push("/accounts") },
     ] : []),
     { label: "Logout", icon: LogOut, onSelect: handleLogout, separated: true,
-      description: "Sign out on this device. Anything typed but not saved stays here as a draft for a day." },
+      description: "Anything typed but not saved stays on this device as a draft for a day." },
   ];
 
-  // What a non-admin account may do, so staff know why something isn't there.
-  const allowed = permissionsOf(user).map(permissionLabel);
+  // What a non-admin account may do, so staff know why something isn't there (in the account menu).
+  const accountNote = user?.role === "user"
+    ? <PermissionSummary allowed={permissionsOf(user)} />
+    : undefined;
 
   return (
     <nav className="sticky top-0 z-40 border-b border-border bg-card/95 backdrop-blur">
@@ -98,13 +109,16 @@ export default function TopNav() {
             size="icon"
             className="group text-foreground hover:bg-accent"
             title="Refresh data"
+            aria-label="Refresh data"
           >
             <RefreshCw
-            className={`size-4 transition-transform duration-500 group-hover:rotate-90 motion-reduce:transition-none ${isRefreshing ? 'animate-spin' : ''}`}
+            aria-hidden="true"
+            onAnimationIteration={() => { if (!isRefreshing) setSpinning(false); }}
+            className={`size-4 ${spinning ? 'animate-spin motion-reduce:animate-none' : ''}`}
             />
           </Button>
           {user?.token ? (
-            <AccountMenu username={user.username} items={menuItems} />
+            <AccountMenu username={user.username} items={menuItems} note={accountNote} />
           ) : (
             <Button onClick={handleLoginClick} variant="outline" className={MENU_TRIGGER}>
               Login
@@ -114,13 +128,9 @@ export default function TopNav() {
           {user?.token && <GuideButton />}
         </div>
       </div>
-      {user?.role === "user" && (
-        <p className="px-6 pb-2 text-xs text-muted-foreground">
-          {user.screening_date ? `Screening day ${formatDayLabel(user.screening_date)}. ` : ""}
-          {allowed.length
-            ? <>This account can: {allowed.join(" · ")}.</>
-            : <>This account can view the station queues only.</>}
-          {" "}Anything else needs the admin to change this account in Accounts.
+      {user?.role === "user" && user.screening_date && (
+        <p className="mx-auto w-full max-w-[1600px] px-4 pb-2 text-xs text-muted-foreground xl:px-6">
+          Screening day {formatDayLabel(user.screening_date)}
         </p>
       )}
     </nav>

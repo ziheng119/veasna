@@ -19,6 +19,7 @@ export async function updatePatient(
       sex: patientData.sex ?? '',
       phone_number: patientData.phone_number ?? null,
       address: patientData.address ?? null,
+      nid: patientData.nid ?? null,
       expected_updated_at: expectedUpdatedAt,
     };
 
@@ -49,7 +50,6 @@ export async function updatePatient(
     // Clear cache for this patient to force fresh data on next fetch
     clearPatientCache(patientId);
 
-    console.log(`UPDATE Patient ${patientId} (Success)`);
     return { success: true, data };
   } catch (err: any) {
     console.error('UPDATE Patient (Error):', err);

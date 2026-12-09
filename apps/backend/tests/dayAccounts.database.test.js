@@ -31,7 +31,7 @@ const { localDate } = require('../utils/validation');
         is_active BOOLEAN DEFAULT TRUE, created_at TIMESTAMP DEFAULT NOW());
       CREATE UNIQUE INDEX test_username ON users (LOWER(username));
       CREATE TEMP TABLE patients (id INT PRIMARY KEY, english_name TEXT, khmer_name TEXT, face_id TEXT,
-        date_of_birth DATE, sex TEXT, address TEXT, phone_number TEXT, family TEXT);
+        date_of_birth DATE, sex TEXT, address TEXT, phone_number TEXT, nid TEXT, family TEXT);
       INSERT INTO patients (id, english_name) VALUES (1, 'Alice Returning'), (2, 'Bob Earlier');
       CREATE TEMP TABLE visits (id INT PRIMARY KEY, patient_id INT, visit_date DATE, completed_at TIMESTAMP, created_at TIMESTAMP DEFAULT NOW());
       INSERT INTO visits VALUES (10, 1, '2025-01-01', NOW()), (11, 1, '${today}', NULL), (20, 2, '2025-01-01', NOW());
@@ -42,9 +42,11 @@ const { localDate } = require('../utils/validation');
     await client.query(`INSERT INTO users (username, password_hash, role, screening_date) VALUES
       ('admin', $1, 'admin', NULL), ('user', $1, 'user', NULL), ('today_village', $1, 'user', $2), ('jan_village', $1, 'user', '2025-01-01')`,
       [hash, today]);
-    // Same day, other permissions: everything about past patients; nothing ticked; pharmacy and printing.
+    // Same day, other permissions: everything about past patients; past patients but not their earlier
+    // visits; nothing ticked; pharmacy and printing.
     await client.query(`INSERT INTO users (username, password_hash, role, screening_date, permissions) VALUES
       ('past_village', $1, 'user', $2, '{view_today,edit_today,view_past,edit_past}'),
+      ('patients_village', $1, 'user', $2, '{view_today,edit_today,view_past}'),
       ('readonly_village', $1, 'user', $2, '{}'),
       ('stock_village', $1, 'user', $2, '{view_today,edit_today,pharmacy,print}')`, [hash, today]);
     db.query.mockImplementation((...args) => client.query(...args));
@@ -57,7 +59,7 @@ const { localDate } = require('../utils/validation');
     app.use('/form-options', require('../routes/formOptions'));
     // Everything else only checks the gate in front of it.
     app.all('*', (_req, res) => res.sendStatus(200));
-    for (const name of ['admin', 'user', 'today_village', 'past_village', 'readonly_village', 'stock_village']) {
+    for (const name of ['admin', 'user', 'today_village', 'past_village', 'patients_village', 'readonly_village', 'stock_village']) {
       const login = await request(app).post('/auth/login').send({ username: name, password: 'pw-1234' });
       expect(login.status).toBe(200);
       tokens[name] = login.body.token;
@@ -107,22 +109,32 @@ const { localDate } = require('../utils/validation');
     expect((await as('today_village', 'get', '/patients/search?q=e')).body.map(p => p.id)).toEqual([1]);
   });
 
-  test("a day account opens that day's patients and their earlier visits, nobody else's", async () => {
+  test("a day account opens that day's patients and visits; earlier ones need See past patients / visits", async () => {
     expect((await as('today_village', 'get', '/patient/1')).status).toBe(200);
-    expect((await as('today_village', 'get', '/patient/visit/10')).status).toBe(200); // Alice's history
+    expect((await as('today_village', 'get', '/patient/visit/11')).status).toBe(200);
+    const history = await as('today_village', 'get', '/patient/visit/10'); // Alice's earlier visit
+    expect(history.status).toBe(404);
+    expect(history.body.message).toMatch(/See past visits/);
     expect((await as('today_village', 'get', '/patient/2')).status).toBe(404);
     expect((await as('today_village', 'get', '/patient/visit/20')).status).toBe(404);
     expect((await as('today_village', 'get', '/visits/vitals/2/20')).status).toBe(404);
     expect((await as('today_village', 'get', '/patients/2/history')).status).toBe(403); // unknown to the scope: refused
     expect((await as('user', 'get', '/patient/2')).status).toBe(404);
-    expect((await as('user', 'get', '/patient/visit/10')).status).toBe(200);
+    expect((await as('user', 'get', '/patient/visit/10')).status).toBe(404);
+    // See past patients: every patient, but only that day's visits.
+    expect((await as('patients_village', 'get', '/patient/2')).status).toBe(200);
+    expect((await as('patients_village', 'get', '/patient/visit/20')).status).toBe(404);
+    expect((await as('patients_village', 'get', '/visits/vitals/2/20')).status).toBe(404);
+    expect((await as('patients_village', 'get', '/patients')).body.map(p => p.id).sort()).toEqual([1, 2]);
+    // Edit past visits brings See past visits with it.
+    expect((await as('past_village', 'get', '/patient/visit/20')).status).toBe(200);
     expect((await as('admin', 'get', '/patient/2')).status).toBe(200);
   });
 
   test('a returning patient can be found by name to be queued, with identifying details only', async () => {
     const found = (await as('today_village', 'get', '/patients/lookup?q=Bob')).body;
     expect(found.map(p => p.id)).toEqual([2]);
-    expect(Object.keys(found[0]).sort()).toEqual(['address', 'date_of_birth', 'english_name', 'face_id', 'family', 'id', 'khmer_name', 'phone_number', 'sex']);
+    expect(Object.keys(found[0]).sort()).toEqual(['address', 'date_of_birth', 'english_name', 'face_id', 'family', 'id', 'khmer_name', 'nid', 'phone_number', 'sex']);
     expect((await as('today_village', 'get', '/patients/lookup?q=Bo')).body).toEqual([]);
   });
 
@@ -130,6 +142,9 @@ const { localDate } = require('../utils/validation');
     expect((await as('today_village', 'post', '/visits/dental/11')).status).toBe(200);
     expect((await as('today_village', 'post', '/visits/dental/10')).status).toBe(403); // Alice's earlier visit
     expect((await as('today_village', 'post', '/family').send({ patient_id: 1, with_patient_id: 2 })).status).toBe(403);
+    // Group families: that day's patients only.
+    expect((await as('today_village', 'post', '/family/group').send({ patient_ids: [1] })).status).toBe(200);
+    expect((await as('today_village', 'post', '/family/group').send({ patient_ids: [1, 2] })).status).toBe(403);
     expect((await as('today_village', 'post', '/registration')).status).toBe(200);
   });
 
@@ -213,15 +228,35 @@ const { localDate } = require('../utils/validation');
     expect((await as('stock_village', 'delete', '/pharmacy/1')).status).toBe(403); // deleting stays admin-only
   });
 
+  test('migration 035 gives See past visits to accounts that saw past patients, once, and makes See past patients a default', async () => {
+    const perms = async name => (await client.query('SELECT permissions FROM users WHERE username = $1', [name])).rows[0].permissions;
+    const migration = fs.readFileSync(path.join(__dirname, '../migrations/035_view_past_visits.sql'), 'utf8');
+    await client.query('BEGIN');
+    try {
+      await client.query(migration);
+      expect(await perms('past_village')).toEqual(['view_today', 'edit_today', 'view_past', 'edit_past', 'view_past_visits']);
+      expect(await perms('patients_village')).toEqual(['view_today', 'edit_today', 'view_past', 'view_past_visits']);
+      expect(await perms('today_village')).toEqual(['view_today', 'edit_today']);
+      // Unticked later by the admin: running it again on the next start leaves that alone.
+      await client.query("UPDATE users SET permissions = '{view_today,edit_today,view_past}' WHERE username = 'patients_village'");
+      await client.query(migration);
+      expect(await perms('patients_village')).toEqual(['view_today', 'edit_today', 'view_past']);
+      await client.query("INSERT INTO users (username) VALUES ('fresh_village')");
+      expect(await perms('fresh_village')).toEqual(['view_today', 'edit_today', 'view_past']);
+    } finally {
+      await client.query('ROLLBACK');
+    }
+  });
+
   test('an admin creates, changes and removes screening-day accounts', async () => {
     const created = await as('admin', 'post', '/accounts').send({ username: 'dec13village', password: 'ilovebtb', screening_date: '2026-12-13' });
     expect(created.status).toBe(201);
     expect(created.body).toMatchObject({ username: 'dec13village', role: 'user', screening_date: '2026-12-13', is_active: true,
-      permissions: ['view_today', 'edit_today'] });
+      permissions: ['view_today', 'edit_today', 'view_past'] });
     // Permissions chosen when making it; what a permission needs is ticked too.
     const chosen = await as('admin', 'post', '/accounts').send({ username: 'dec14village', password: 'ilovebtb', screening_date: '2026-12-14',
       permissions: ['edit_past', 'analytics'] });
-    expect(chosen.body.permissions).toEqual(['view_today', 'edit_today', 'view_past', 'edit_past', 'analytics']);
+    expect(chosen.body.permissions).toEqual(['view_today', 'edit_today', 'view_past', 'view_past_visits', 'edit_past', 'analytics']);
     expect((await as('admin', 'post', '/accounts').send({ username: 'dec15village', password: 'ilovebtb', screening_date: '2026-12-15',
       permissions: 'analytics' })).status).toBe(400);
     expect((await as('admin', 'put', `/accounts/${chosen.body.id}`).send({ permissions: [] })).body.permissions).toEqual([]);
@@ -233,7 +268,7 @@ const { localDate } = require('../utils/validation');
 
     const login = await request(app).post('/auth/login').send({ username: 'dec13village', password: 'ilovebtb' });
     expect(login.body.user.screening_date).toBe('2026-12-13');
-    expect(login.body.user.permissions).toEqual(['view_today', 'edit_today']);
+    expect(login.body.user.permissions).toEqual(['view_today', 'edit_today', 'view_past']);
 
     const id = created.body.id;
     expect((await as('admin', 'put', `/accounts/${id}`).send({ screening_date: '2026-12-14' })).body.screening_date).toBe('2026-12-14');

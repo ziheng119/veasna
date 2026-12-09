@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import { CalendarDays, KeyRound, ShieldCheck, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import PageHeader from "@/components/shared/PageHeader";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -108,18 +109,12 @@ export default function AccountsPage() {
 
   return (
     <div className="mx-auto flex max-w-4xl flex-col gap-6 pb-8">
-      <header>
-        <h1 className="text-3xl font-bold text-foreground">Accounts</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Make one account for each screening day and give it to everyone working that day. Choose what it may do;
-          it can save only on its day. Once the day is over it signs out and can no longer sign in; what it saved stays in the records.
-        </p>
-      </header>
+      <PageHeader title="Accounts" description="One account per screening day, shared by everyone working that day." />
 
       <Card className="border-border">
         <CardHeader>
           <CardTitle>New screening-day account</CardTitle>
-          <CardDescription>For example dec13village with the password ilovebtb, for 13 December.</CardDescription>
+          <CardDescription>It can save only on its date and signs out when the day ends; what it saved stays. For example dec13village for 13 December.</CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={create} className="space-y-4">

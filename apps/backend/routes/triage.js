@@ -22,7 +22,7 @@ router.post('/visual-acuity', authenticateToken, async (req, res) => {
         return res.status(400).json({ error: acuity.error });
     }
     const { left_with_pinhole, left_without_pinhole, right_with_pinhole, right_without_pinhole, left_with_glasses, right_with_glasses } = acuity.values;
-    // "Refer to optician": true or false; left out (an older client), a saved record keeps its value.
+    // "Send to optician" (under "Suspected myopia"): true or false; left out (an older client), a saved record keeps its value.
     const referOptician = req.body.refer_optician ?? null;
     if (referOptician !== null && typeof referOptician !== 'boolean') {
         return res.status(400).json({ error: 'refer_optician must be true or false' });

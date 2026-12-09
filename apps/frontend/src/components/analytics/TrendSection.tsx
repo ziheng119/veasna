@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { TrendingUp } from "lucide-react";
 import { AnalyticsPeriod, AnalyticsTrend, getAnalyticsTrend, TrendBucket } from "@/lib/api/analytics";
 import { PRIMARY_SERIES_COLOR, SECONDARY_SERIES_COLOR, conditionColor, conditionDash } from "@/constants/consultationConditions";
 import { useFormOptions } from "@/stores/useFormOptionsStore";
@@ -39,8 +38,8 @@ function seriesFor(metric: string, buckets: TrendBucket[], listed: FormOption[])
 }
 
 /** Trends over time for the page's period and date (the chart's window follows them; see WINDOW). */
-export default function TrendSection({ id, date, period, token, refresh, onLoaded, delay }: {
-  id?: string; date: string; period: AnalyticsPeriod; token: string; refresh: number; onLoaded?: (trend: AnalyticsTrend | null) => void; delay?: number;
+export default function TrendSection({ id, date, period, token, refresh, onLoaded }: {
+  id?: string; date: string; period: AnalyticsPeriod; token: string; refresh: number; onLoaded?: (trend: AnalyticsTrend | null) => void;
 }) {
   const conditions = useFormOptions("consultation_conditions");
   const [metric, setMetric] = useState("patients");
@@ -66,9 +65,9 @@ export default function TrendSection({ id, date, period, token, refresh, onLoade
     : `Patients consulted with ${conditions.find(c => c.id === metric)?.label.toLowerCase()} per ${unit}`;
   const labels = data?.buckets.map(b => bucketLabels(b, unit)) ?? [];
 
-  return <SectionCard id={id} icon={TrendingUp} title="Trends over time" label="Trends over time" delay={delay}
-    description={`${caption}, over ${WINDOW[period]}.`}
-    info={<>Each point counts unique patients in that {unit}. Someone who visits twice in the same {unit} counts once, so points should not be added together. Hover, tap or use the arrow keys on the chart to read exact values.</>}
+  return <SectionCard id={id} title="Trends over time"
+    description={caption}
+    info={<>Covers {WINDOW[period]}. Each point counts unique patients in that {unit}. Someone who visits twice in the same {unit} counts once, so points should not be added together. Hover, tap or use the arrow keys on the chart to read exact values.</>}
     actions={<>
       <label className="flex flex-col gap-1.5 text-xs font-medium text-muted-foreground">Show
         <select aria-label="Trend metric" value={metric} onChange={event => setMetric(event.target.value)} className={`${fieldClass} text-foreground`}>

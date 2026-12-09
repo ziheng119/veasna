@@ -17,8 +17,8 @@ const { lockFamilies, visitExists, advanceVisit, releaseFamily, moveFamilyAlong,
 // waiting at that station, in the order they arrived there.
 router.get('/', authenticateToken, requireRole(['any']), async (req, res) => {
     // Defaults to the host's clinic day, the same date registration assigns to new visits. A
-    // an account without view_past always sees its own day's queue (utils/dayScope.js).
-    const date = req.user.scope_date || req.query.date || currentVisitDate();
+    // an account without view_past_visits always sees its own day's queue (utils/dayScope.js).
+    const date = req.user.visit_scope_date || req.query.date || currentVisitDate();
     const station = req.query.station || null;
 
     if (!isIsoDate(date)) {

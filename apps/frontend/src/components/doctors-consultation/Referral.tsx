@@ -248,10 +248,9 @@ export default function ReferralForm({ patient, patientInfo, retrievedReferral, 
               onSave={value => {
                 if (!user) return;
                 saveSignature(user.id, value);
-                toast.success("Signature saved. It fills in on your next referrals until you sign out.");
+                toast.success("Signature saved for your next referrals.");
               }}
               onForget={forgetSignature} />
-            <p className="text-xs text-muted-foreground">The signature stays in this box. Draw to add strokes, or clear it to start again. Save referral to keep your changes.</p>
             {retrievedReferral?.signerName && <p className="text-xs text-muted-foreground">Saved signature by {retrievedReferral.signerName}. An unchanged signature keeps its original signer.</p>}
           </section>
           <div className="flex flex-wrap justify-end gap-3 border-t border-border pt-5">
