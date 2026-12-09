@@ -21,6 +21,10 @@ const sample = {
   date_of_birth: '2000-02-29', visit_date: '2025-10-09', referral_date: null,
   discharged_at: '2025-10-09 08:15', height: '154.25', bmi: '20.1234567890123456789',
   temperature: '0.000', auto_discharged: false, vitals_notes: '  =1+1\r\nNote <&> "ខ្មែរ" _x0041_\u000b  ',
+  left_with_glasses: '20/20', drug_allergies: 'None recorded', tb_notes: 'Reviewed',
+  dental_notes: 'Exam', dental_referral_needed: false, conditions: 'General',
+  physiotherapy_notes: 'Assessment', partner_ngo_diagnosis: 'Eye exam',
+  prescriptions: 'Example x 1 (dispensed)', future_field: 'New reporting value',
 };
 const accounts = {
   1: { id: 1, role: 'admin', is_active: true },
@@ -64,9 +68,10 @@ beforeEach(() => {
   });
 });
 
-test('Excel and JSON use the same reporting query and keep exact values and cell types', async () => {
+test('Excel groups the reporting columns and preserves their values and cell types', async () => {
   const json = await download(1, path).expect(200);
   expect(json.body[0]).toEqual(sample);
+  expect(Object.keys(json.body[0])).toEqual(Object.keys(sample));
   const response = await download(1, excelPath).buffer(true).parse(binary)
     .expect(200)
     .expect('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
@@ -75,15 +80,27 @@ test('Excel and JSON use the same reporting query and keep exact values and cell
   expect(db.query.mock.calls[3]).toEqual(db.query.mock.calls[1]);
 
   const sheet = await readSheet(response);
-  const columns = Object.keys(sample);
-  const cell = (key, row = 2) => sheet.getCell(row, columns.indexOf(key) + 1);
+  const columns = sheet.getRow(2).values.slice(1);
+  const cell = (key, row = 3) => sheet.getCell(row, columns.indexOf(key) + 1);
   const value = (key, row) => cell(key, row).value;
-  expect(sheet.getRow(1).values.slice(1)).toEqual(columns);
-  expect(sheet.rowCount).toBe(3);
-  expect(sheet.views[0]).toMatchObject({ state: 'frozen', ySplit: 1 });
-  expect(sheet.autoFilter).toBe('A1:Q3');
+  expect([...columns].sort()).toEqual(Object.keys(sample).sort());
+  expect(sheet.rowCount).toBe(4);
+  expect(sheet.views[0]).toMatchObject({ state: 'frozen', ySplit: 2 });
+  expect(sheet.autoFilter).toBe(`A2:${sheet.getCell(4, columns.length).address}`);
+  expect(cell('vitals_notes', 1).master.address).toBe('A1');
+  expect(cell('drug_allergies', 1).master.address).toBe(cell('left_with_glasses', 1).address);
+  expect(cell('dental_referral_needed', 1).master.address).toBe(cell('dental_notes', 1).address);
+  expect(cell('referral_date', 1).master.address).toBe(cell('conditions', 1).address);
+  for (const [key, heading] of Object.entries({
+    patient_id: 'Registration', left_with_glasses: 'Triage', tb_notes: 'TB screening', dental_notes: 'Dental',
+    conditions: 'Consultation', physiotherapy_notes: 'Physiotherapy', partner_ngo_diagnosis: 'Partner NGO',
+    prescriptions: 'Pharmacy', discharged_at: 'Visit tracking', future_field: 'Other visit data',
+  })) {
+    expect(cell(key, 1).value).toBe(heading);
+  }
+  expect(value('future_field')).toBe(sample.future_field);
   expect(value('patient_id')).toBe('42');
-  expect([value('visit_id'), value('visit_id', 3)]).toEqual(['10', '11']);
+  expect([value('visit_id'), value('visit_id', 4)]).toEqual(['10', '11']);
   for (const key of ['phone_number', 'nid', 'face_id', 'queue_no', 'khmer_name', 'vitals_notes', 'discharged_at', 'bmi']) {
     expect(value(key)).toBe(sample[key]);
     expect(cell(key).numFmt).toBe('@');
@@ -102,8 +119,8 @@ test('download permission and visit scope apply to the Excel route', async () =>
   const response = await download(2, `${excelPath}&visit_date=2025-10-09`).buffer(true).parse(binary).expect(200);
   expect(db.query.mock.calls.at(-1)[1]).toEqual([currentVisitDate()]);
   const sheet = await readSheet(response);
-  expect(sheet.rowCount).toBe(2);
-  expect(sheet.getCell('B2').value).toBe('11');
+  expect(sheet.rowCount).toBe(3);
+  expect(sheet.getCell(3, sheet.getRow(2).values.indexOf('visit_id')).value).toBe('11');
 });
 
 test('empty exports have a clear response and Excel limits do not silently truncate text', async () => {

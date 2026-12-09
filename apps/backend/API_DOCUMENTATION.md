@@ -241,8 +241,9 @@ with a message that the screening has ended. See [accounts](../../docs/user-role
 - **GET** `form-options`; **PUT** / **DELETE** `form-options/{snellen|tb_red_flags|referral_destinations|consultation_conditions|sticker_colours}`
   (admin). See [station data](../../docs/station-data.md).
 - **GET** `export/patients` returns JSON reporting rows for the CSV download, one row per visit.
-  Add `?format=xlsx` to download an Excel workbook of the same rows. An empty Excel export returns
-  `204`. Both formats require `print`. Without `view_past_visits`, they include only visits on the account's day.
+  Add `?format=xlsx` to download an Excel workbook of the same rows, with station headings on the
+  first row and field names on the second. An empty Excel export returns `204`. Both formats require
+  `print`. Without `view_past_visits`, they include only visits on the account's day.
 - **DELETE** `visits/{id}`: removes a visit and all its records. Admin only.
 
 ---
