@@ -7,14 +7,21 @@ const bcrypt = require('bcrypt');
 // local midnight, which shifts the day when serialized to UTC (e.g. dates of birth one day early).
 types.setTypeParser(types.builtins.DATE, (value) => value);
 
-// The pool will use the environment variables (PGUSER, PGHOST, PGDATABASE, PGPASSWORD, PGPORT)
-// if they are set, or the connection object otherwise.
+// A hosted database (the online demo, docs/cloud-demo.md) is given as one DATABASE_URL, which
+// carries its own SSL settings. The clinic host leaves it unset and uses the DB_* settings.
+// Unset DB_* fields fall back to the PG* environment variables, then to pg's defaults.
+const connection = process.env.DATABASE_URL
+  ? { connectionString: process.env.DATABASE_URL }
+  : {
+    user: process.env.DB_USER,
+    host: process.env.DB_HOST,
+    database: process.env.DB_NAME,
+    password: process.env.DB_PASSWORD,
+    port: process.env.DB_PORT,
+  };
+
 const pool = new Pool({
-  user: process.env.DB_USER,
-  host: process.env.DB_HOST,
-  database: process.env.DB_NAME,
-  password: process.env.DB_PASSWORD,
-  port: process.env.DB_PORT,
+  ...connection,
   // --- Connection Pool Settings ---
   // Set the maximum number of clients in the pool.
   // This is important for handling concurrent connections.

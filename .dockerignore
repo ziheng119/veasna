@@ -1,0 +1,17 @@
+# Build context for deploy/cloud-run/*.Dockerfile (the online demo, docs/cloud-demo.md).
+# Images install their own dependencies and must never contain settings or clinic data.
+**/node_modules
+**/.next
+**/.next-production
+**/.env
+**/.env.*
+.git
+.local-postgres
+.recovery
+backups
+coverage
+docs
+apps/desktop/*
+!apps/desktop/package.json
+**/tests
+**/*.veasna-pair.json

@@ -18,6 +18,11 @@ const { attachRealtime, notifyListChanges } = require('./realtime');
 
 const app = express();
 app.set("etag", "strong");
+// Behind a hosting proxy (the online demo), every request arrives from the proxy's address, so
+// all devices would share one rate-limit budget. TRUST_PROXY is the number of proxies in front
+// of the server (1 on Cloud Run); the clinic host is reached directly and leaves it unset.
+const trustedProxies = Number(process.env.TRUST_PROXY);
+if (Number.isInteger(trustedProxies) && trustedProxies > 0) app.set('trust proxy', trustedProxies);
 const PORT = process.env.PORT || 3000;
 const origins = parseOrigins(process.env.NEXT_PUBLIC_FRONTEND_URL);
 const allowLanOrigins = process.env.ALLOW_LAN_ORIGINS === 'true';
