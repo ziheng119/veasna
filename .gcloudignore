@@ -1,0 +1,6 @@
+# Files gcloud leaves out when it uploads the source for the online demo build
+# (deploy/cloud-run/deploy-demo.sh). Everything Git ignores, plus history and docs.
+#!include:.gitignore
+.git
+.gitignore
+docs

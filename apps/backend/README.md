@@ -228,6 +228,8 @@ comes from the command, so `NODE_ENV` lines in the files are ignored. See
 | `BACKUP_KEEP` | How many backups to keep (default `30`); older ones are deleted. |
 | `PG_BIN` | PostgreSQL's `bin` folder. Set it explicitly for project-local database commands and backup/restore. Backup tools can discover a Windows installation when unset; the local-cluster helper instead needs `pg_ctl` on `PATH` if `PG_BIN` is absent. |
 | `API_RATE_LIMIT_MAX` | Requests allowed per device every 15 minutes (default `5000`). Raise it if devices see "too many requests" errors. |
+| `DATABASE_URL` | Online demo only. One connection address for a hosted database, used instead of the `DB_*` settings. Leave unset on a clinic host. See [online demo](../../docs/cloud-demo.md). |
+| `TRUST_PROXY` | Online demo only. How many proxies sit in front of the server (`1` on Cloud Run), so rate limits count each device separately. Leave unset on a clinic host. |
 
 See [running on a local network](../../docs/performance-and-lan.md) for a full
 router setup with several devices.

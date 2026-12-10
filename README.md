@@ -244,6 +244,8 @@ Database changes are applied automatically when the server starts. More detail:
 - [Frontend guide](apps/frontend/README.md): pages and project layout.
 - [Desktop guide](apps/desktop/README.md): the desktop window.
 - [API reference](apps/backend/API_DOCUMENTATION.md): server endpoints.
+- [Online demo](docs/cloud-demo.md): the hosted test site on Google Cloud. Demo data only; it
+  changes nothing about clinic setup.
 
 ### AI agent skills
 
