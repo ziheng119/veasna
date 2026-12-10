@@ -383,4 +383,88 @@ router.post('/:visitId/complete', authenticateToken, requireRole(['any']), async
     }
 });
 
+// POST /api/queue/:visitId/reopen - Body: { station }
+// Brings a finished or discharged visit back into today's screening, waiting at `station`, one of
+// the stations on its route (e.g. a patient discharged by mistake). Stations it had finished stay
+// finished except `station`, which starts afresh; stations it never reached stay after it. Saved
+// forms are kept. Only a visit of the host's clinic day can come back (an earlier day's visit would
+// be discharged again by utils/autoDischarge.js), and not while the patient has another open visit
+// that day. The old route goes to visit_station_route_history; visits.reopened_at/by record it.
+// Family members are not moved. Returns { visit_id, current_station, stations }.
+router.post('/:visitId/reopen', authenticateToken, requireRole(['any']), async (req, res) => {
+    const visitId = toPositiveInt(req.params.visitId);
+    const station = req.body?.station;
+    const userId = req.user.id;
+    if (!visitId) return res.status(400).json({ error: 'Visit ID must be a positive integer' });
+    if (!STATIONS.includes(station)) {
+        return res.status(400).json({ error: `station must be one of: ${STATIONS.join(', ')}` });
+    }
+
+    let client;
+    try {
+        client = await db.pool.connect();
+    } catch (err) {
+        console.error('Failed to acquire database connection:', err);
+        return res.status(500).json({ error: 'Database connection unavailable' });
+    }
+    try {
+        await client.query('BEGIN');
+        await lockFamilies(client);
+        const visit = await client.query(
+            `SELECT v.id, v.patient_id, v.completed_at, TO_CHAR(v.visit_date, 'YYYY-MM-DD') AS visit_date
+             FROM visits v WHERE v.id = $1 FOR UPDATE`,
+            [visitId]
+        );
+        const refuse = async (status, error) => {
+            await client.query('ROLLBACK');
+            return res.status(status).json({ error });
+        };
+        if (!visit.rows.length) return await refuse(404, 'Visit not found');
+        const { patient_id: patientId, completed_at: completedAt, visit_date: visitDate } = visit.rows[0];
+        if (!completedAt) return await refuse(409, 'This patient is still in screening. Refresh the list.');
+        if (visitDate !== currentVisitDate()) {
+            return await refuse(409, "Only today's visits can be brought back into screening. Register a new visit instead.");
+        }
+        const open = await client.query(
+            'SELECT 1 FROM visits WHERE patient_id = $1 AND visit_date = $2::date AND completed_at IS NULL AND id <> $3',
+            [patientId, visitDate, visitId]
+        );
+        if (open.rows.length) return await refuse(409, 'This patient already has another visit in screening today.');
+
+        const route = await client.query('SELECT * FROM visit_stations WHERE visit_id = $1 ORDER BY position, id', [visitId]);
+        if (!route.rows.some(row => row.station === station)) {
+            return await refuse(400, 'Bring the patient back to a station on their route, then use Send to for any other.');
+        }
+        const wanted = [station, ...route.rows.filter(row => !row.completed_at && row.station !== station).map(row => row.station)];
+        await client.query(
+            'INSERT INTO visit_station_route_history (visit_id, previous_stations, requested_stations, last_updated_by) VALUES ($1, $2::jsonb, $3::jsonb, $4)',
+            [visitId, JSON.stringify(route.rows), JSON.stringify(wanted), userId]
+        );
+        // The chosen station starts now; stations never reached wait after it, in their order.
+        for (const [index, name] of wanted.entries()) {
+            await client.query(
+                `UPDATE visit_stations SET position = $3, completed_at = NULL, family_ready_at = NULL,
+                    entered_at = CASE WHEN $4 THEN NOW() ELSE NULL END, last_updated_by = $5, last_updated_at = NOW()
+                 WHERE visit_id = $1 AND station = $2`,
+                [visitId, name, index + 1, index === 0, userId]
+            );
+        }
+        await client.query(
+            `UPDATE visits SET completed_at = NULL, auto_discharged = FALSE, reopened_at = NOW(), reopened_by = $2,
+                last_updated_by = $2, last_updated_at = NOW()
+             WHERE id = $1`,
+            [visitId, userId]
+        );
+        await client.query('COMMIT');
+        const finished = route.rows.filter(row => row.completed_at && row.station !== station).map(row => row.station);
+        res.status(200).json({ visit_id: visitId, current_station: station, stations: [...finished, ...wanted] });
+    } catch (err) {
+        try { await client.query('ROLLBACK'); } catch (_) {}
+        console.error('Error reopening visit:', err);
+        res.status(500).json({ error: 'Unable to bring the patient back into screening' });
+    } finally {
+        client.release();
+    }
+});
+
 module.exports = router;

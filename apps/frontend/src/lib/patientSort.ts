@@ -51,8 +51,10 @@ function sortValue(patient: PatientInfo, key: PatientSortKey): string | number[]
       const registered = time(patient.last_visit_at);
       return [day, Number.isNaN(registered) ? 0 : registered];
     }
-    // Clinic order: Triage first. Patients not in the queue have none.
-    case "current_station": return patient.current_station ? [ALL_STATION_IDS.indexOf(patient.current_station)] : null;
+    // Clinic order: Triage first, then patients finished today. Patients not seen today have none.
+    case "current_station":
+      if (patient.current_station) return [ALL_STATION_IDS.indexOf(patient.current_station)];
+      return patient.finished_visit_id ? [ALL_STATION_IDS.length] : null;
     default: {
       const value = patient[key];
       return typeof value === "string" && value.trim() ? value.trim() : null;

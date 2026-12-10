@@ -38,6 +38,31 @@ const { currentVisitDate } = require('../utils/queueNumber');
     else process.env.JWT_SECRET = previousSecret;
   });
 
+  test('a patient discharged today shows the station they were waiting at, and their route in order', async () => {
+    const today = currentVisitDate();
+    await client.query(`
+      INSERT INTO patients VALUES (5, 'Eng', NULL);
+      INSERT INTO visits VALUES (20, 5, '${today}', NOW());
+      INSERT INTO visit_stations (visit_id, station, position, completed_at) VALUES
+        (20, 'triage', 1, NOW() - INTERVAL '2 hours'), (20, 'consultation', 1, NOW() - INTERVAL '1 hour'),
+        (20, 'seva', 2, NULL);`);
+    const res = await request(app).get('/api/patients')
+      .set('Authorization', `Bearer ${jwt.sign({ id: 1, role: 'user' }, secret)}`);
+    const eng = res.body.find(p => p.english_name === 'Eng');
+    expect([eng.queue_visit_id, eng.finished_visit_id, eng.finished_station, eng.finished_stations])
+      .toEqual([null, 20, 'seva', ['triage', 'consultation', 'seva']]);
+    // Once every station is finished, it is the last one they finished.
+    await client.query("UPDATE visit_stations SET completed_at = NOW() WHERE visit_id = 20 AND station = 'seva'");
+    const after = (await request(app).get('/api/patients')
+      .set('Authorization', `Bearer ${jwt.sign({ id: 1, role: 'user' }, secret)}`)).body.find(p => p.english_name === 'Eng');
+    expect(after.finished_station).toBe('seva');
+    await client.query("UPDATE visit_stations SET completed_at = NOW() - INTERVAL '3 hours' WHERE visit_id = 20 AND station = 'seva'");
+    const reordered = (await request(app).get('/api/patients')
+      .set('Authorization', `Bearer ${jwt.sign({ id: 1, role: 'user' }, secret)}`)).body.find(p => p.english_name === 'Eng');
+    expect(reordered.finished_station).toBe('consultation');
+    await client.query('DELETE FROM visit_stations; DELETE FROM visits; DELETE FROM patients;');
+  });
+
   test('a patient waiting today shows their visit and station; finished, other-day and unqueued patients show none', async () => {
     const today = currentVisitDate();
     await client.query(`
@@ -56,6 +81,11 @@ const { currentVisitDate } = require('../utils/queueNumber');
     expect(ann.last_visit_date).toBe(today);
     expect(Number.isNaN(Date.parse(ann.last_visit_at))).toBe(false);
     expect(res.body.find(p => p.english_name === 'Dara').last_visit_at).toBeNull();
+    // Bo was discharged today at Triage: the visit, where they left and the route, to bring them back.
+    // A patient waiting or not seen today has none.
+    const bo = res.body.find(p => p.english_name === 'Bo');
+    expect([bo.finished_visit_id, bo.finished_station, bo.finished_stations]).toEqual([11, 'triage', ['triage']]);
+    expect([ann.finished_visit_id, res.body.find(p => p.english_name === 'Chan').finished_visit_id]).toEqual([null, null]);
     // The date filter still works alongside it.
     const filtered = await request(app).get('/api/patients').query({ visit_date: '2026-01-01' })
       .set('Authorization', `Bearer ${jwt.sign({ id: 1, role: 'user' }, secret)}`);

@@ -372,7 +372,19 @@ function ensureEyeCheckAtPartnerNgo() {
   return eyeCheckAtPartnerNgoPromise;
 }
 
+// visits.reopened_at / reopened_by: a finished visit brought back into today's screening.
+let reopenedVisitsPromise;
+function ensureReopenedVisits() {
+  if (!reopenedVisitsPromise) {
+    reopenedVisitsPromise = ensureVisitsCompleted()
+      .then(() => runMigration('037_reopened_visits.sql'))
+      .catch(err => { reopenedVisitsPromise = null; throw err; });
+  }
+  return reopenedVisitsPromise;
+}
+
 module.exports = {
+  ensureReopenedVisits,
   ensureEyeCheckAtPartnerNgo,
   ensurePatientNid,
   ensureAutoDischarge,

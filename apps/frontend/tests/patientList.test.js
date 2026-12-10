@@ -62,6 +62,11 @@ describe('sorting', () => {
     expect(ids(sortPatients(list, { key: 'current_station', direction: 'desc' }))).toEqual([1, 3, 2, 4]);
     expect(ids(sortPatients(list, { key: 'phone_number', direction: 'asc' }))).toEqual([1, 3, 2, 4]);
   });
+  test('patients finished today sort after every station, before patients not seen today', () => {
+    const withFinished = [...list, person(5, 'Dara', { finished_visit_id: 15, finished_station: 'consultation' })];
+    expect(ids(sortPatients(withFinished, { key: 'current_station', direction: 'asc' }))).toEqual([3, 1, 5, 2, 4]);
+    expect(ids(sortPatients(withFinished, { key: 'current_station', direction: 'desc' }))).toEqual([5, 1, 3, 2, 4]);
+  });
 
   test('sorting does not change the list it was given', () => {
     const frozen = Object.freeze([...list]);

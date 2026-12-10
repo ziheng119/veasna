@@ -16,7 +16,7 @@ interface PatientTableProps {
     allPatients?: PatientInfo[];
     onViewPatient?: (patientId: number) => void
     onDeletePatient?: (patientId: number) => void;
-    // Called after a family changed, to reload the list.
+    // Called after a family changed or a patient was brought back into screening, to reload the list.
     onFamilyChanged?: () => void | Promise<unknown>;
 }
 
