@@ -51,6 +51,17 @@ The project is billed to the Google Cloud Free Trial account. Anything above the
 allowances is taken from the trial credit. Google does not charge a card unless the account
 is upgraded to a paid account.
 
+- **The trial ends on 23 January 2027.** Google then stops the demo's services. The Neon
+  database keeps its data. To keep the demo running after that date, upgrade the billing
+  account, or move the two services to another host. Decide before the trial ends.
+- **Two monthly budget alerts** email the billing account's admins:
+  - *VEASNA demo credit burn*: cost before credits, at S$1, S$2.50 and S$5, and when the
+    month is forecast to reach S$5.
+  - *VEASNA demo real charges*: cost after credits, at S$0.01 and S$1. This stays at zero on
+    a Free Trial account.
+- The trial credit is shared with the other projects on the same billing account. Check the
+  remaining credit on the console's Billing overview.
+
 ## Deploy an update
 
 From the `screening-application-cloud` worktree, with the change committed:
@@ -130,7 +141,21 @@ gcloud config set run/region asia-southeast1
    This sets the database time zone, loads `db_setup.sql`, creates `admin` / `admin12345` and
    loads the demo patients. If the tables already exist it loads nothing and changes no data.
    Running it again is safe.
-8. **Deploy** with `deploy/cloud-run/deploy-demo.sh`.
+8. **Budget alerts**, in the billing account's currency (SGD here):
+
+   ```bash
+   B=<billing account id>; P=projects/veasna-cloud-pilot-261210
+   gcloud services enable billingbudgets.googleapis.com
+   gcloud billing budgets create --billing-account=$B --display-name="VEASNA demo credit burn" \
+     --budget-amount=5SGD --calendar-period=month --filter-projects=$P --credit-types-treatment=exclude-all-credits \
+     --threshold-rule=percent=0.2 --threshold-rule=percent=0.5 --threshold-rule=percent=1.0 \
+     --threshold-rule=percent=1.0,basis=forecasted-spend
+   gcloud billing budgets create --billing-account=$B --display-name="VEASNA demo real charges" \
+     --budget-amount=1SGD --calendar-period=month --filter-projects=$P --credit-types-treatment=include-all-credits \
+     --threshold-rule=percent=0.01 --threshold-rule=percent=1.0
+   ```
+
+9. **Deploy** with `deploy/cloud-run/deploy-demo.sh`.
 
 ## Check it works
 
