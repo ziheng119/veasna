@@ -11,5 +11,7 @@ export interface Seva {
     diagnosis: string;
     dateOfReferral: string; // "YYYY-MM-DD" format
     referral: SevaReferral;  // an id on the seva_referrals list; "" = no referral
+    // "Suspected myopia" -> "Send to optician" (listed on Analytics).
+    referOptician: boolean;
     notes?: string;
 }

@@ -104,12 +104,11 @@ JOIN patients p ON p.phone_number = seed.phone_number
 JOIN visits v ON v.patient_id = p.id AND v.visit_date = CURRENT_DATE
 WHERE NOT EXISTS (SELECT 1 FROM hef h WHERE h.visit_id = v.id);
 
--- Triage: visual acuity + presenting complaint + history
+-- Triage: visual acuity notes (no readings: Partner NGO takes them) + presenting complaint + history
 INSERT INTO visual_acuity (
-    visit_id, left_with_pinhole, left_without_pinhole,
-    right_with_pinhole, right_without_pinhole, notes, last_updated_by
+    visit_id, notes, last_updated_by
 )
-SELECT v.id, '6/6', '6/12', '6/6', '6/9', 'Reduced acuity left eye without pinhole',
+SELECT v.id, 'Says the left eye has been blurry for 2 weeks',
        (SELECT id FROM users WHERE is_active IS TRUE ORDER BY id LIMIT 1)
 FROM patients p
 JOIN visits v ON v.patient_id = p.id AND v.visit_date = CURRENT_DATE

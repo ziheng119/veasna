@@ -27,6 +27,7 @@ export async function postSeva(data: Seva, visitId: number) {
       diagnosis: data.diagnosis,
       date_of_referral: data.dateOfReferral,
       referral: data.referral || null,
+      refer_optician: data.referOptician,
       notes: data.notes ?? "",
       ...expectedVersion("seva", visitId),
     }),

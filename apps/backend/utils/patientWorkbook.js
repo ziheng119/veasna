@@ -16,7 +16,8 @@ const columnGroups = [
     'know_of_hef', 'has_hef', 'has_nssf', 'uses_hef_nssf', 'hef_notes',
   ]],
   ['Triage', [
-    'left_without_pinhole', 'left_with_pinhole', 'left_with_glasses',
+    // The readings and refer_optician are from visits before the eye check moved to Partner NGO.
+    'suspected_eye_problems', 'left_without_pinhole', 'left_with_pinhole', 'left_with_glasses',
     'right_without_pinhole', 'right_with_pinhole', 'right_with_glasses', 'refer_optician', 'visual_acuity_notes',
     'complaint_history', 'complaint_red_flags', 'complaint_systems_review', 'drug_allergies',
     'past_history', 'drug_and_treatment', 'family_history', 'social_history', 'history_systems_review',
@@ -29,7 +30,7 @@ const columnGroups = [
   ]],
   ['Physiotherapy', ['physiotherapy_notes']],
   ['Partner NGO', [
-    'partner_ngo_diagnosis', 'partner_ngo_referral', 'partner_ngo_notes',
+    'partner_ngo_diagnosis', 'partner_ngo_referral', 'partner_ngo_refer_optician', 'partner_ngo_notes',
     'partner_ngo_left_without_pinhole', 'partner_ngo_left_with_pinhole', 'partner_ngo_left_with_glasses',
     'partner_ngo_right_without_pinhole', 'partner_ngo_right_with_pinhole', 'partner_ngo_right_with_glasses',
   ]],

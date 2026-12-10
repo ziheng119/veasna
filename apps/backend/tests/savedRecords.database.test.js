@@ -208,5 +208,40 @@ const db = require("../config/db");
       const seva = (await request(app).get("/visits/seva/1").set("Authorization", "Bearer " + token("admin"))).body;
       expect(seva).toMatchObject({ right_with_glasses_new: "20/30", left_with_glasses_new: null });
     });
+    test("Triage saves Suspected eye problems and notes without touching readings an earlier visit took", async () => {
+      await client.query("TRUNCATE visual_acuity");
+      const save = (body) =>
+        request(app).post("/triage/visual-acuity").set("Authorization", "Bearer " + token("user")).send({ visit_id: 1, ...body });
+      const row = async () => (await client.query("SELECT * FROM visual_acuity")).rows[0];
+      // A new record from Triage: the tick and notes, no readings.
+      expect((await save({ suspected_eye_problems: "yes" })).status).toBe(400);
+      expect((await save({ suspected_eye_problems: true, notes: "Blurry left eye" })).status).toBe(200);
+      expect(await row()).toMatchObject({ suspected_eye_problems: true, notes: "Blurry left eye", left_without_pinhole: null, refer_optician: false });
+      // Saved empty: allowed, the tick goes back off.
+      expect((await save({ suspected_eye_problems: false, notes: "" })).status).toBe(200);
+      expect(await row()).toMatchObject({ suspected_eye_problems: false, notes: "" });
+      // Readings saved before the eye check moved (or corrected on the patient record) stay when Triage
+      // saves without them; the tick stays when a save leaves it out.
+      expect((await save({ left_without_pinhole: "20/40", right_without_pinhole: "20/30", refer_optician: true })).status).toBe(200);
+      expect((await save({ suspected_eye_problems: true, notes: "Asked again" })).status).toBe(200);
+      expect(await row()).toMatchObject({
+        left_without_pinhole: "20/40", right_without_pinhole: "20/30", refer_optician: true, suspected_eye_problems: true, notes: "Asked again",
+      });
+      expect((await save({ left_without_pinhole: "", notes: "Asked again" })).status).toBe(200);
+      expect(await row()).toMatchObject({ left_without_pinhole: null, right_without_pinhole: "20/30", suspected_eye_problems: true });
+    });
+    test("Partner NGO saves Send to optician with its readings, and keeps it when a save leaves it out", async () => {
+      await client.query("TRUNCATE seva");
+      const save = (body) => request(app).post("/visits/seva/1").set("Authorization", "Bearer " + token("user")).send(body);
+      const get = async () => (await request(app).get("/visits/seva/1").set("Authorization", "Bearer " + token("user"))).body;
+      expect((await save({ diagnosis: "Myopia", refer_optician: "yes" })).status).toBe(400);
+      expect((await save({ diagnosis: "Myopia", left_without_pinhole_new: "20/200" })).status).toBe(200);
+      expect(await get()).toMatchObject({ refer_optician: false, left_without_pinhole_new: "20/200" });
+      expect((await save({ diagnosis: "Myopia", left_without_pinhole_new: "20/200", refer_optician: true })).status).toBe(200);
+      expect((await save({ diagnosis: "Myopia, both eyes" })).status).toBe(200);
+      expect(await get()).toMatchObject({ refer_optician: true, diagnosis: "Myopia, both eyes" });
+      expect((await save({ diagnosis: "Myopia", refer_optician: false })).status).toBe(200);
+      expect((await get()).refer_optician).toBe(false);
+    });
   },
 );

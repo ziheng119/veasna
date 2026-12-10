@@ -565,6 +565,7 @@ router.get("/seva/:visit_id", authenticateToken, async (req, res) => {
       diagnosis,
       date_of_referral,
       referral,
+      refer_optician,
       notes,
       last_updated_by,
       last_updated_at,
@@ -677,6 +678,12 @@ router.post('/seva/:visit_id', authenticateToken, async (req, res) => {
     left_with_glasses_new,
     right_with_glasses_new,
   } = acuity.values;
+  // "Send to optician" (under "Suspected myopia"): true or false; left out (an older client), a
+  // saved record keeps its value.
+  const referOptician = req.body.refer_optician ?? null;
+  if (referOptician !== null && typeof referOptician !== 'boolean') {
+    return res.status(400).json({ error: 'refer_optician must be true or false' });
+  }
 
   const last_updated_by = req.user.id;
 
@@ -693,9 +700,10 @@ router.post('/seva/:visit_id', authenticateToken, async (req, res) => {
       last_updated_by,
       referral,
       left_with_glasses_new,
-      right_with_glasses_new
+      right_with_glasses_new,
+      refer_optician
     )
-    VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+    VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, COALESCE($13::boolean, FALSE))
     ON CONFLICT (visit_id) DO UPDATE SET
       left_with_pinhole_new = EXCLUDED.left_with_pinhole_new,
       right_with_pinhole_new = EXCLUDED.right_with_pinhole_new,
@@ -706,6 +714,7 @@ router.post('/seva/:visit_id', authenticateToken, async (req, res) => {
       diagnosis = EXCLUDED.diagnosis,
       date_of_referral = EXCLUDED.date_of_referral,
       referral = EXCLUDED.referral,
+      refer_optician = COALESCE($13::boolean, seva.refer_optician),
       notes = EXCLUDED.notes,
       last_updated_by = EXCLUDED.last_updated_by,
       last_updated_at = NOW()
@@ -728,6 +737,7 @@ router.post('/seva/:visit_id', authenticateToken, async (req, res) => {
       referral,
       left_with_glasses_new,
       right_with_glasses_new,
+      referOptician,
     ]);
 
     if (rows.length === 0) {

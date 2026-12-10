@@ -114,7 +114,10 @@ export interface VisitVisualAcuity {
     right_without_pinhole: string | null;
     left_with_glasses?: string | null;
     right_with_glasses?: string | null;
+    // Ticked at Triage before the eye check moved to Partner NGO.
     refer_optician?: boolean;
+    // Ticked at Triage: sent to Partner NGO for an eye check.
+    suspected_eye_problems?: boolean;
     notes: string | null;
 }
 
@@ -143,6 +146,8 @@ export interface VisitSeva {
     diagnosis: string;
     date_of_referral: string | null;
     referral: string | null;
+    // "Suspected myopia" -> "Send to optician".
+    refer_optician?: boolean;
     notes: string | null;
 }
 

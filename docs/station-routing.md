@@ -10,7 +10,7 @@ Patients go through the stations they need in this order:
 | Dental | Ticked under **Next stations** at the end of Triage |
 | Consult | Ticked under **Next stations** at the end of Triage |
 | Physiotherapy | Only the doctor, with **Refer to physiotherapy station** on the Consult page |
-| Partner NGO | Ticked under **Next stations** at the end of Triage, or by **Suspected cataract / other eye problems** → **Send to Partner NGO** on Visual Acuity (the separate **Suspected myopia** → **Send to optician** box only records the referral for Analytics and adds no station) |
+| Partner NGO | Ticked under **Next stations** at the end of Triage, or by ticking **Suspected eye problems** on Visual Acuity (Triage asks about the eyes; Partner NGO takes the readings). Unticking it takes Partner NGO off again, unless it was already on the route |
 | Pharmacy | Only when the doctor prescribes something at Consult |
 
 - **Registration doesn't choose stations.** Every patient is queued at Triage only. Under the
@@ -49,7 +49,7 @@ A patient is **done** at a station once everything needed there is saved:
 
 | Station | Done when |
 | --- | --- |
-| Triage | All three sections are saved: Visual Acuity, Presenting Complaints and Medical History |
+| Triage | Presenting Complaints and Medical History are saved (Visual Acuity is optional) |
 | Dental, Physiotherapy, Partner NGO | The station's notes are saved |
 | Consult | Notes are saved with the conditions addressed ticked (or None). The notes autosave as the doctor types, so a saved record alone isn't done |
 | Pharmacy | Nothing is left to dispense (every prescription dispensed or cancelled) |
@@ -65,7 +65,7 @@ A patient is **done** at a station once everything needed there is saved:
 
   | Station | Green when |
   | --- | --- |
-  | Triage | All four eye readings (without and with pinhole; **with glasses** is optional), and every field of Presenting Complaints and Medical History, are filled in or saved |
+  | Triage | The fields marked * on Presenting Complaints and Medical History are filled in or saved (Visual Acuity is optional) |
   | Dental | What was done is written |
   | Consult | Notes are written and the conditions addressed are ticked (or **None of the listed conditions**) |
   | Physiotherapy | Notes are written or the body chart is marked |

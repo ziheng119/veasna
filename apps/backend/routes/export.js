@@ -22,6 +22,8 @@ router.get('/patients', authenticateToken, async (req, res) => {
       vt.height, vt.weight, vt.bmi, vt.below_3rd_percentile, vt.bp_systolic, vt.bp_diastolic, vt.temperature,
       vt.notes AS vitals_notes,
       h.know_of_hef, h.has_hef, h.has_nssf, h.uses_hef_nssf, h.notes AS hef_notes,
+      va.suspected_eye_problems,
+      -- Readings taken at Triage before the eye check moved to Partner NGO (migration 036).
       va.left_without_pinhole, va.left_with_pinhole, va.left_with_glasses,
       va.right_without_pinhole, va.right_with_pinhole, va.right_with_glasses,
       va.refer_optician, va.notes AS visual_acuity_notes,
@@ -36,7 +38,8 @@ router.get('/patients', authenticateToken, async (req, res) => {
       r.duration AS referral_duration, r.reason AS referral_reason, r.signer_name AS referral_signed_by,
       pt.notes AS physiotherapy_notes,
       d.notes AS dental_notes, d.referral_needed AS dental_referral_needed,
-      s.diagnosis AS partner_ngo_diagnosis, s.referral AS partner_ngo_referral, s.notes AS partner_ngo_notes,
+      s.diagnosis AS partner_ngo_diagnosis, s.referral AS partner_ngo_referral,
+      s.refer_optician AS partner_ngo_refer_optician, s.notes AS partner_ngo_notes,
       s.left_without_pinhole_new AS partner_ngo_left_without_pinhole, s.left_with_pinhole_new AS partner_ngo_left_with_pinhole,
       s.left_with_glasses_new AS partner_ngo_left_with_glasses,
       s.right_without_pinhole_new AS partner_ngo_right_without_pinhole, s.right_with_pinhole_new AS partner_ngo_right_with_pinhole,

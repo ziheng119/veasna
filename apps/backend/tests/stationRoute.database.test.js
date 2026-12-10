@@ -199,8 +199,8 @@ describeDatabase('Station routing against PostgreSQL temporary tables', () => {
     expect(await done('seva')).toBe(false);
     await client.query('INSERT INTO seva VALUES (1)');
     expect(await done('seva')).toBe(true);
-    // Triage needs every section.
-    await client.query('INSERT INTO visual_acuity VALUES (1); INSERT INTO presenting_complaint VALUES (1);');
+    // Triage needs Presenting Complaints and Medical History; Visual Acuity is optional.
+    await client.query('INSERT INTO presenting_complaint VALUES (1);');
     expect(await done('triage')).toBe(false);
     await client.query('INSERT INTO history VALUES (1)');
     expect(await done('triage')).toBe(true);

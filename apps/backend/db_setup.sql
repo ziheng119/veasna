@@ -197,7 +197,8 @@ CREATE TABLE hef (
     created_at TIMESTAMP DEFAULT NOW()
 );
 
--- Visual Acuity
+-- Visual Acuity: Triage's "Suspected eye problems" and notes. The Snellen readings were taken at
+-- Triage before migration 036; Partner NGO now takes them (seva).
 CREATE TABLE visual_acuity (
     id SERIAL PRIMARY KEY,
     visit_id INT UNIQUE NOT NULL REFERENCES visits(id)
@@ -208,7 +209,8 @@ CREATE TABLE visual_acuity (
     right_without_pinhole VARCHAR(15), -- Snellen fraction, e.g. 20/40; NULL until taken
     left_with_glasses VARCHAR(15), -- with the patient's own glasses; NULL if not taken
     right_with_glasses VARCHAR(15), -- with the patient's own glasses; NULL if not taken
-    refer_optician BOOLEAN NOT NULL DEFAULT FALSE, -- ticked at Triage: the patient should see an optician
+    refer_optician BOOLEAN NOT NULL DEFAULT FALSE, -- ticked at Triage before 036; now on seva
+    suspected_eye_problems BOOLEAN NOT NULL DEFAULT FALSE, -- ticked at Triage: sent to Partner NGO for an eye check
     notes TEXT DEFAULT '',
     last_updated_at TIMESTAMP NOT NULL DEFAULT NOW(),
     last_updated_by INT NOT NULL REFERENCES users(id) ON UPDATE CASCADE,
@@ -258,6 +260,7 @@ CREATE TABLE seva (
     diagnosis TEXT NOT NULL,
     date_of_referral DATE,
     referral VARCHAR(40),                              -- id on the seva_referrals form list; NULL = no referral
+    refer_optician BOOLEAN NOT NULL DEFAULT FALSE,     -- "Suspected myopia" -> "Send to optician"; listed on Analytics
     notes TEXT DEFAULT '',
     last_updated_at TIMESTAMP NOT NULL DEFAULT NOW(),
     last_updated_by INT NOT NULL REFERENCES users(id) ON UPDATE CASCADE,

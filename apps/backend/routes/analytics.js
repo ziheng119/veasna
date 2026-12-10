@@ -398,9 +398,13 @@ router.get('/partner-ngo', authenticateToken, async (req, res) => {
 });
 
 // GET /api/analytics/optician?date=YYYY-MM-DD&period=...
-// Patients Triage ticked "Send to optician" for in the period, newest visit first, with their
-// details and visual acuity readings, to take to the optician. Needs the analytics permission.
+// Patients ticked "Send to optician" in the period, newest visit first, with their details and
+// visual acuity readings, to take to the optician. Partner NGO ticks it and takes the readings;
+// visits from before the eye check moved there (migration 036) were ticked at Triage, with Triage's
+// readings. Needs the analytics permission.
 const OPTICIAN_LIMIT = 500;
+// A reading or the notes from where "Send to optician" was ticked: Partner NGO, else Triage.
+const opticianField = (ngo, triage, name) => `CASE WHEN s.refer_optician THEN ${ngo} ELSE ${triage} END AS "${name}"`;
 router.get('/optician', authenticateToken, async (req, res) => {
   const filters = parsePeriod(req.query);
   if (!filters) return res.status(400).json({ error: FILTER_ERROR });
@@ -413,16 +417,20 @@ router.get('/optician', authenticateToken, async (req, res) => {
           TO_CHAR(v.visit_date, 'YYYY-MM-DD') AS "visitDate",
           p.english_name AS "englishName", p.khmer_name AS "khmerName", p.sex,
           TO_CHAR(p.date_of_birth, 'YYYY-MM-DD') AS "dateOfBirth", p.phone_number AS phone, p.address,
-          va.left_without_pinhole AS "leftWithoutPinhole", va.right_without_pinhole AS "rightWithoutPinhole",
-          va.left_with_pinhole AS "leftWithPinhole", va.right_with_pinhole AS "rightWithPinhole",
-          va.left_with_glasses AS "leftWithGlasses", va.right_with_glasses AS "rightWithGlasses",
-          NULLIF(va.notes, '') AS notes,
+          ${opticianField('s.left_without_pinhole_new', 'va.left_without_pinhole', 'leftWithoutPinhole')},
+          ${opticianField('s.right_without_pinhole_new', 'va.right_without_pinhole', 'rightWithoutPinhole')},
+          ${opticianField('s.left_with_pinhole_new', 'va.left_with_pinhole', 'leftWithPinhole')},
+          ${opticianField('s.right_with_pinhole_new', 'va.right_with_pinhole', 'rightWithPinhole')},
+          ${opticianField('s.left_with_glasses_new', 'va.left_with_glasses', 'leftWithGlasses')},
+          ${opticianField('s.right_with_glasses_new', 'va.right_with_glasses', 'rightWithGlasses')},
+          ${opticianField("NULLIF(s.notes, '')", "NULLIF(va.notes, '')", 'notes')},
           v.sticker_colour AS "stickerColour", p.family, NULLIF(tb.status, 'observed') AS "tbStatus"
-        FROM visual_acuity va
-        JOIN visits v ON v.id = va.visit_id
+        FROM visits v
         JOIN patients p ON p.id = v.patient_id
+        LEFT JOIN seva s ON s.visit_id = v.id
+        LEFT JOIN visual_acuity va ON va.visit_id = v.id
         LEFT JOIN tb_screening tb ON tb.visit_id = v.id
-        WHERE va.refer_optician
+        WHERE (s.refer_optician OR va.refer_optician)
           AND v.visit_date <= $1::date AND ($2::date IS NULL OR v.visit_date >= $2::date)
         ORDER BY v.visit_date DESC, v.created_at DESC, v.id DESC
         LIMIT ${OPTICIAN_LIMIT + 1}`, [date, startDate]);

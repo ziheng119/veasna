@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { AnalyticsOptician, AnalyticsPeriod, getAnalyticsOptician, OpticianReferral } from "@/lib/api/analytics";
 import { cn } from "@/lib/utils";
+import { PARTNER_NGO_NAME } from "@/constants/partnerNgo";
 import FamilyBadge from "@/components/shared/FamilyBadge";
 import TbBadge from "@/components/shared/TbBadge";
 import StickerTag, { findSticker, useStickerColours } from "@/components/shared/StickerTag";
@@ -31,8 +32,9 @@ const READINGS: [string, (row: OpticianReferral) => string | null][] = [
 ];
 
 /**
- * Analytics: patients Triage ticked "Suspected myopia" → "Send to optician" for in the period, newest visit first, with
- * their details and visual acuity readings to take to the optician.
+ * Analytics: patients ticked "Suspected myopia" → "Send to optician" for in the period, newest visit first, with
+ * their details and visual acuity readings to take to the optician. Partner NGO ticks it; visits from before the eye
+ * check moved there were ticked at Triage.
  */
 export default function OpticianSection({ id, date, period, token, refresh }: Props) {
   const [data, setData] = useState<AnalyticsOptician | null>(null);
@@ -55,7 +57,7 @@ export default function OpticianSection({ id, date, period, token, refresh }: Pr
 
   return <SectionCard id={id} title="Optician referrals"
     description={count > 0 ? `${count}${data?.more ? "+" : ""} ${count === 1 ? "patient" : "patients"}` : undefined}
-    info="From “Suspected myopia” → “Send to optician” under the visual acuity at Triage, by visit date. The readings are the Snellen test taken at Triage (L left eye, R right eye).">
+    info={`From “Suspected myopia” → “Send to optician” on the ${PARTNER_NGO_NAME} form (at Triage on earlier visits), by visit date. The readings are the Snellen test taken there (L left eye, R right eye).`}>
     <div aria-live="polite">
       {error && <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-destructive/10 p-4 text-sm text-destructive">
         <span>{error}</span>

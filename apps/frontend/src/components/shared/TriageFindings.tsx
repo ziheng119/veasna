@@ -8,7 +8,7 @@ import { getPresentingComplaint } from "@/lib/api/visit/getPresentingComplaints"
 import { useVisitChanges } from "@/hooks/useVisitChanges";
 import { StationMark } from "./StationBadge";
 import { useRememberedOpen } from "@/hooks/useRememberedOpen";
-import SnellensTestDetails from "./read-only/triage-container/SnellensTestDetails";
+import TriageEyeDetails from "./read-only/triage-container/TriageEyeDetails";
 
 // Triage's presenting complaint, in the words of its own form; allergies first, as they change
 // what can be given here.
@@ -25,7 +25,7 @@ const NO_ALLERGY = /^(none|nil|no|n\/?a|nkda|nkfda|-)\.?$/i;
 /**
  * What Triage found, for the stations after it, as a label and value list lined up like
  * Registration's: drug allergies (marked when there are any) and the presenting complaint (only
- * what was filled in), then the Snellen's test as a dropdown with every reading. Open by default;
+ * what was filled in), then Visual Acuity's suspected eye problems and notes. Open by default;
  * staff can fold it away. Saves made at Triage on another device show here without a reload.
  */
 export default function TriageFindings({ patient }: { patient: QueuedPatient }) {
@@ -87,8 +87,8 @@ export default function TriageFindings({ patient }: { patient: QueuedPatient }) 
         ) : (
           <p className="text-sm text-muted-foreground">No presenting complaint recorded at Triage.</p>
         )}
-        {/* Every reading, folded: the summary line shows both eyes without pinhole. */}
-        <SnellensTestDetails patient={patient} />
+        {/* Visual Acuity: suspected eye problems and notes (readings only on earlier visits). */}
+        <TriageEyeDetails patient={patient} />
       </div>
     </details>
   );

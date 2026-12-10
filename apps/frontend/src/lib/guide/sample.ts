@@ -51,8 +51,7 @@ function record(path: string): unknown {
       bp_systolic: "128", bp_diastolic: "82", temperature: "36.8", notes: "", ...saved,
     },
     [`visits/visual-acuity/${SAMPLE_ID}/${SAMPLE_ID}`]: {
-      right_without_pinhole: "6/12", right_with_pinhole: "6/6", left_without_pinhole: "6/18", left_with_pinhole: "6/9",
-      right_with_glasses: "", left_with_glasses: "", notes: "Blurry vision in the left eye.", ...saved,
+      suspected_eye_problems: true, notes: "Blurry vision in the left eye.", ...saved,
     },
     [`visits/presenting-complaint/${SAMPLE_ID}/${SAMPLE_ID}`]: {
       history: "Toothache for two weeks, and lower back pain after working in the rice field.",
@@ -78,7 +77,7 @@ function record(path: string): unknown {
     [`visits/seva/${SAMPLE_ID}`]: {
       right_without_pinhole_new: "6/12", right_with_pinhole_new: "6/6", left_without_pinhole_new: "6/18", left_with_pinhole_new: "6/9",
       right_with_glasses_new: "", left_with_glasses_new: "", diagnosis: "Early cataract, left eye",
-      date_of_referral: null, referral: "", notes: "Check again at the next screening.", ...saved,
+      date_of_referral: null, referral: "", refer_optician: false, notes: "Check again at the next screening.", ...saved,
     },
     [`patients/${SAMPLE_ID}`]: patient(),
   };

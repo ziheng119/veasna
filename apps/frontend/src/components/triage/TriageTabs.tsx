@@ -11,9 +11,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Check, RefreshCw, Save, WifiOff } from "lucide-react";
 import toast from "react-hot-toast";
 import { saveVisualAcuity,savePresentingComplaint, saveMedicalHistory} from "@/lib/api/triage/triageService";   
-import { VisualAcuity } from "@/lib/types/visualAcuity";
-import EyeReadingsGrid, { EMPTY_EYE_READINGS, EYE_READING_FIELDS, EyeReadings, REQUIRED_EYE_READING_FIELDS } from "@/components/shared/EyeReadingsGrid";
-import { normalizeSnellenFields, SNELLEN_ERROR } from "@/lib/snellen";
+import { TriageEyeCheck, VisualAcuity } from "@/lib/types/visualAcuity";
 import { PresentingComplaint } from "@/lib/types/medicalHistory";
 import { MedicalHistory } from "@/lib/types/medicalHistory";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -29,13 +27,16 @@ import { LiveRecordNotice, useLiveRecord } from "@/components/shared/LiveRecord"
 import { LOAD_RETRY_DELAYS_MS } from "@/hooks/useRecordLoad";
 import { useConfirm } from "@/hooks/useConfirm";
 
-// Triage is done when every section is saved with something in it.
+// Triage is done when every required section is saved with something in it. Visual Acuity is
+// optional: Triage asks about the eyes (no readings; Partner NGO checks them), and a patient with
+// nothing to report leaves it empty.
 const SECTIONS = [
-    { id: "acuity", label: "Visual Acuity" },
-    { id: "complaint", label: "Presenting Complaints" },
-    { id: "history", label: "Medical History" },
+    { id: "acuity", label: "Visual Acuity", required: false },
+    { id: "complaint", label: "Presenting Complaints", required: true },
+    { id: "history", label: "Medical History", required: true },
 ] as const;
 type SectionId = (typeof SECTIONS)[number]["id"];
+const REQUIRED_SECTIONS = SECTIONS.filter((section) => section.required);
 // Each section's tab.
 const SECTION_TABS: Record<SectionId, string> = { acuity: "visual-acuity", complaint: "presenting-complaint", history: "medical-history" };
 const SECTION_TAB ="gap-1.5 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground";
@@ -53,10 +54,9 @@ const listWords = (words: string[]) => words.length < 2 ? words.join("") : `${wo
 const sectionLabel = (id: SectionId) => SECTIONS.find((section) => section.id === id)!.label;
 
 // Each section's form values for its saved record (empty when there is none).
-const acuityValues = (acuity: VisualAcuity | null): VisualAcuity => ({
-    ...Object.fromEntries(EYE_READING_FIELDS.map((field) => [field, acuity?.[field] ?? ""])) as EyeReadings,
+const acuityValues = (acuity: Partial<VisualAcuity> | null): TriageEyeCheck => ({
+    suspected_eye_problems: acuity?.suspected_eye_problems === true,
     notes: acuity?.notes ?? "",
-    refer_optician: acuity?.refer_optician ?? false,
 });
 const complaintValues = (complaint: PresentingComplaint | null): PresentingComplaint => ({
     history: complaint?.history ?? "", red_flags: complaint?.red_flags ?? "", systems_review: complaint?.systems_review ?? "", drug_allergies: complaint?.drug_allergies ?? "",
@@ -66,8 +66,8 @@ const historyValues = (history: MedicalHistory | null): MedicalHistory => ({
 });
 // True when any field has something in it.
 const anyFilled = (values: object) => Object.values(values).some((value) => String(value ?? "").trim() !== "");
-// The readings and notes, or a ticked "Send to optician" (an unticked box is not an entry).
-const acuityFilled = ({ refer_optician, ...rest }: VisualAcuity) => Boolean(refer_optician) || anyFilled(rest);
+// A ticked "Suspected eye problems" or notes (an unticked box is not an entry).
+const acuityFilled = ({ suspected_eye_problems, notes }: TriageEyeCheck) => suspected_eye_problems || notes.trim() !== "";
 
 // The free-text boxes of Presenting Complaints and Medical History, in order. Required ones (*) make
 // the section complete; the rest are filled in when there is something to say. Each hint says what
@@ -113,28 +113,21 @@ function NoteBox<T extends object>({ form, field, values, onChange }: {
 
 const CHECKBOX_CLASS = "bg-background data-[state=checked]:bg-primary data-[state=checked]:border-primary";
 
-// A suspected eye problem on Visual Acuity: ticking it shows where to send the patient.
-function EyeConcernBox({ id, label, checked, onCheckedChange, optionId, optionLabel, optionHint, optionChecked, optionDisabled, onOptionChange }: {
-    id: string; label: string; checked: boolean; onCheckedChange: (on: boolean) => void;
-    optionId: string; optionLabel: string; optionHint?: string; optionChecked: boolean; optionDisabled?: boolean;
-    onOptionChange: (on: boolean) => void;
-}) {
+// "Suspected eye problems" on Visual Acuity, from asking the patient: ticking it ticks Partner NGO
+// under Next stations, where their eyes are checked.
+function EyeProblemsBox({ checked, onCheckedChange }: { checked: boolean; onCheckedChange: (on: boolean) => void }) {
     return (
         <div className="rounded-lg border border-border p-3">
             <div className="flex items-start gap-2">
-                <Checkbox id={id} checked={checked} onCheckedChange={(c) => onCheckedChange(c === true)} className={`mt-0.5 ${CHECKBOX_CLASS}`} />
-                <Label htmlFor={id}>{label}</Label>
-            </div>
-            {checked && (
-                <div className="mt-3 flex items-start gap-2 pl-6">
-                    <Checkbox id={optionId} checked={optionChecked} disabled={optionDisabled}
-                        onCheckedChange={(c) => onOptionChange(c === true)} className={`mt-0.5 ${CHECKBOX_CLASS}`} />
-                    <div>
-                        <Label htmlFor={optionId}>{optionLabel}</Label>
-                        {optionHint && <p className="mt-1 text-xs text-muted-foreground">{optionHint}</p>}
-                    </div>
+                <Checkbox id="suspected-eye-problems" checked={checked} onCheckedChange={(c) => onCheckedChange(c === true)}
+                    aria-describedby="suspected-eye-problems-hint" className={`mt-0.5 ${CHECKBOX_CLASS}`} />
+                <div>
+                    <Label htmlFor="suspected-eye-problems">Suspected eye problems</Label>
+                    <p id="suspected-eye-problems-hint" className="mt-1 text-xs text-muted-foreground">
+                        Patients with suspected eye problems will be sent to {PARTNER_NGO_NAME} to check their eyes.
+                    </p>
                 </div>
-            )}
+            </div>
         </div>
     );
 }
@@ -236,30 +229,17 @@ export function TriageTabs({ patient, visit_id, patient_id, stations, onStations
 
     const [isLoading, setIsLoading] = useState(false);
 
-    const [visualAcuity, setVisualAcuity] = useState<VisualAcuity>({ ...EMPTY_EYE_READINGS, notes: "" });
+    const [visualAcuity, setVisualAcuity] = useState<TriageEyeCheck>(acuityValues(null));
 
-    // Two boxes on Visual Acuity: "Suspected cataract / other eye problems" offers sending to the
-    // partner NGO (ticks it under Next stations); "Suspected myopia" offers sending to an optician
-    // (saved as refer_optician, listed on Analytics).
-    const [cataractOpen, setCataractOpen] = useState(false);
-    const [myopiaOpen, setMyopiaOpen] = useState(false);
-    useEffect(() => { setCataractOpen(false); setMyopiaOpen(false); }, [visit_id]);
-    const sendToNgo = cataractOpen && nextStations.includes("seva");
-    const suspectedCataract = cataractOpen;
-    const suspectedMyopia = myopiaOpen || visualAcuity.refer_optician === true;
-    // Unticking takes the partner NGO off Next stations only if it wasn't already on the route.
+    // "Suspected eye problems" ticks the partner NGO under Next stations. Unticking it takes the
+    // partner NGO off only if it wasn't already on the route.
     const setNgo = (on: boolean) => {
         const keep = on || queuedNext.includes("seva") || doneNext.includes("seva");
         setNextStations(p => keep ? (p.includes("seva") ? p : [...p, "seva"]) : p.filter(id => id !== "seva"));
     };
-    const setOptician = (on: boolean) => setVisualAcuity(p => ({ ...p, refer_optician: on }));
-    const setSuspectedCataract = (on: boolean) => {
-        setCataractOpen(on);
-        if (!on) setNgo(false);
-    };
-    const setSuspectedMyopia = (on: boolean) => {
-        setMyopiaOpen(on);
-        if (!on) setOptician(false);
+    const setSuspectedEyeProblems = (on: boolean) => {
+        setVisualAcuity(p => ({ ...p, suspected_eye_problems: on }));
+        setNgo(on);
     };
 
     const [presentingComplaint, setPresentingComplaint] = useState<PresentingComplaint>({
@@ -278,20 +258,13 @@ export function TriageTabs({ patient, visit_id, patient_id, stations, onStations
     });
 
     // Each section's save resolves to whether it was saved.
+    // Sends only the tick and notes: readings an earlier visit took here are kept by the server.
     const handleSaveVisualAcuity = async (): Promise<boolean> => {
         if (locked("acuity")) return false;
-        const { notes, refer_optician: referOptician = false, ...readings } = visualAcuity;
-        const fractions = normalizeSnellenFields(readings);
-        if (!fractions) {
-            toast.error(SNELLEN_ERROR);
-            return false;
-        }
-        setVisualAcuity({ ...fractions, notes, refer_optician: referOptician });
+        const eyeCheck = visualAcuity;
         setIsLoading(true);
-        const promise = saveVisualAcuity({ ...fractions, notes, refer_optician: referOptician, visit_id: visit_id }).then(async () => {
-            saved("acuity", acuityFilled({ ...fractions, notes, refer_optician: referOptician }));
-        });
-        return settle(promise, 'Saving Visual Acuity data...');
+        const promise = saveVisualAcuity({ ...eyeCheck, visit_id: visit_id }).then(() => saved("acuity", acuityFilled(eyeCheck)));
+        return settle(promise, 'Saving Visual Acuity...');
     };
 
     const handleSavePresentingComplaint = async (): Promise<boolean> => {
@@ -333,7 +306,7 @@ export function TriageTabs({ patient, visit_id, patient_id, stations, onStations
         visitId: visit_id, savedVersion: sectionVersion("acuity"), values: visualAcuity, valuesOf: acuityValues,
         load: () => getTriageRecord<VisualAcuity>("visual-acuity", patient_id, visit_id),
         apply: (data) => { setVisualAcuity(acuityValues(data)); showSaved("acuity", data !== null, acuityFilled(acuityValues(data))); },
-        draft: { form: "triage-acuity", restore: setVisualAcuity },
+        draft: { form: "triage-eye-check", restore: (draft: TriageEyeCheck) => setVisualAcuity(acuityValues(draft)) },
     });
     const liveComplaint = useLiveRecord({
         visitId: visit_id, savedVersion: sectionVersion("complaint"), values: presentingComplaint, valuesOf: complaintValues,
@@ -394,9 +367,10 @@ export function TriageTabs({ patient, visit_id, patient_id, stations, onStations
             top.scrollIntoView({ block: "start" });
         }
     };
-    // A section with nothing filled in is saved only once the user confirms it (e.g. the patient
-    // declined), so an accidental click doesn't leave an empty record that looks finished.
-    const confirmEmpty = (section: SectionId) => hasContent[section] || confirm({
+    // A required section with nothing filled in is saved only once the user confirms it (e.g. the
+    // patient declined), so an accidental click doesn't leave an empty record that looks finished.
+    // Visual Acuity saves empty without asking: no eye problems is a common answer.
+    const confirmEmpty = (section: SectionId) => hasContent[section] || section === "acuity" || confirm({
         title: `Save ${sectionLabel(section)} with nothing filled in?`,
         description: "Save it empty only if the patient declined or it doesn't apply. To come back to it later, cancel and open another section.",
         confirmLabel: "Save empty",
@@ -412,22 +386,22 @@ export function TriageTabs({ patient, visit_id, patient_id, stations, onStations
         openTab(next);
     };
 
-    // Done: every section saved, with something in it.
-    const triageDone = SECTIONS.every((section) => savedSections[section.id] && savedFilled[section.id]);
+    // Done: every required section saved, with something in it.
+    const triageDone = REQUIRED_SECTIONS.every((section) => savedSections[section.id] && savedFilled[section.id]);
 
-    // A section is complete when every reading or field is filled in (notes are optional), and is
-    // ready when it is complete or already saved. "Save & next" turns green once all three are ready.
+    // A section is complete when every required field is filled in, and is ready when it is complete
+    // or already saved. "Save & next" turns green once the required sections are ready.
     const filled = (values: string[]) => values.every((value) => value.trim() !== "");
     const requiredValues = <T,>(fields: NoteField<T>[], values: T) =>
         fields.filter((field) => field.required).map((field) => String(values[field.key] ?? ""));
     const sectionComplete: Record<SectionId, boolean> = {
-        acuity: filled(REQUIRED_EYE_READING_FIELDS.map((field) => visualAcuity[field])),
+        acuity: true,
         complaint: filled(requiredValues(COMPLAINT_FIELDS, presentingComplaint)),
         history: filled(requiredValues(HISTORY_FIELDS, medicalHistory)),
     };
     const sectionReady = (id: SectionId) => Boolean(savedSections[id]) || sectionComplete[id];
-    const triageReady = loadedVisit === visit_id && SECTIONS.every((section) => sectionReady(section.id));
-    const notReady = SECTIONS.filter((section) => !sectionReady(section.id)).map((section) => section.label);
+    const triageReady = loadedVisit === visit_id && REQUIRED_SECTIONS.every((section) => sectionReady(section.id));
+    const notReady = REQUIRED_SECTIONS.filter((section) => !sectionReady(section.id)).map((section) => section.label);
     const readyHint = notReady.length ? `Still to fill in: ${listWords(notReady)} (fields marked *).` : undefined;
     // Unsaved sections with something typed in, so "Save & next" can save them too.
     const hasContent: Record<SectionId, boolean> = {
@@ -436,8 +410,8 @@ export function TriageTabs({ patient, visit_id, patient_id, stations, onStations
 
     // "Save & next" (on Medical History, the last section; the earlier ones step through with
     // "Save, next: …", and the queue card's Next sends a patient on from anywhere): saves it (if it can still be changed) and any other section
-    // filled in but not saved yet, then moves the patient on only when every section is saved,
-    // naming any that are missing.
+    // filled in but not saved yet, then moves the patient on only when every required section is
+    // saved, naming any that are missing.
     const saveAndNext = (section: SectionId, save: () => Promise<boolean>) => async (): Promise<boolean> => {
         if (!savedSections[section] || !locked(section)) {
             if (!(await saveSection(section, save)())) return false;
@@ -451,7 +425,7 @@ export function TriageTabs({ patient, visit_id, patient_id, stations, onStations
             if (savedSections[other.id]) nowSaved.add(other.id);
             else if (hasContent[other.id] && await saves[other.id]()) nowSaved.add(other.id);
         }
-        const missing = SECTIONS.filter((other) => !nowSaved.has(other.id));
+        const missing = REQUIRED_SECTIONS.filter((other) => !nowSaved.has(other.id));
         if (missing.length) {
             toast.error(`Save ${listWords(missing.map((other) => other.label))} too before sending the patient on.`);
             return false;
@@ -464,7 +438,7 @@ export function TriageTabs({ patient, visit_id, patient_id, stations, onStations
     // patient on with no next station ticked.
     useLeaveCheck(visit_id, async () => {
         if (loadedVisit !== visit_id) return true;
-        const missing = SECTIONS.filter((section) => !savedSections[section.id] && !hasContent[section.id]);
+        const missing = REQUIRED_SECTIONS.filter((section) => !savedSections[section.id] && !hasContent[section.id]);
         if (!missing.length) return confirmNoNextStation();
         return (await confirm({
             title: `Send ${patient.english_name || "the patient"} on without ${listWords(missing.map((section) => section.label))}?`,
@@ -537,32 +511,9 @@ export function TriageTabs({ patient, visit_id, patient_id, stations, onStations
 
             <div className="px-5 pt-5">
                 <TabsContent value="visual-acuity" className="mt-0"><SavedRecordFields locked={locked("acuity")}>
+                    {/* Asked, not measured: Partner NGO takes the readings. */}
                     <section className="space-y-5">
-                        <EyeReadingsGrid values={visualAcuity} onChange={(field, value) => setVisualAcuity(p => ({ ...p, [field]: value }))} />
-                        <div className="grid gap-3 sm:grid-cols-2">
-                            <EyeConcernBox
-                                id="suspected-cataract"
-                                label="Suspected cataract / other eye problems"
-                                checked={suspectedCataract}
-                                onCheckedChange={setSuspectedCataract}
-                                optionId="cataract-ngo"
-                                optionLabel={`Send to ${PARTNER_NGO_NAME}`}
-                                optionChecked={sendToNgo}
-                                optionDisabled={!stations}
-                                onOptionChange={setNgo}
-                            />
-                            <EyeConcernBox
-                                id="suspected-myopia"
-                                label="Suspected myopia"
-                                checked={suspectedMyopia}
-                                onCheckedChange={setSuspectedMyopia}
-                                optionId="myopia-optician"
-                                optionLabel="Send to optician"
-                                optionHint="Listed on the Analytics page."
-                                optionChecked={visualAcuity.refer_optician === true}
-                                onOptionChange={setOptician}
-                            />
-                        </div>
+                        <EyeProblemsBox checked={visualAcuity.suspected_eye_problems} onCheckedChange={setSuspectedEyeProblems} />
                         <div>
                             <Label htmlFor="triage-visualAcuity-notes">Notes</Label>
                             <Textarea id="triage-visualAcuity-notes" value={visualAcuity.notes} onChange={(e) => setVisualAcuity(p => ({...p, notes: e.target.value}))} rows={3} className="mt-2" />

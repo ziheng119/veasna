@@ -8,7 +8,15 @@ const { rejectUnsavableVisit } = require('../utils/tb');
 const { canEditSavedRecords } = require('../utils/permissions');
 const { rejectChangedRecord } = require('../utils/recordVersion');
 
-// UPSERT Visual Acuity (Snellen's Test)
+// The Snellen readings on visual_acuity: taken at Triage until the eye check moved to Partner NGO
+// (migration 036). Earlier visits keep them, and the patient record can still correct them.
+const ACUITY_READINGS = ['left_with_pinhole', 'left_without_pinhole', 'right_with_pinhole', 'right_without_pinhole', 'left_with_glasses', 'right_with_glasses'];
+// The ticks: "Suspected eye problems" (Triage) and "Send to optician" (Triage before 036).
+const ACUITY_TICKS = ['suspected_eye_problems', 'refer_optician'];
+
+// UPSERT Visual Acuity: Triage's "Suspected eye problems" and notes. A reading or tick left out of
+// the body keeps its saved value (Triage sends no readings), so saving never clears what an earlier
+// visit recorded.
 router.post('/visual-acuity', authenticateToken, async (req, res) => {
     const { visit_id, notes } = req.body;
     if (!visit_id || !Number.isInteger(Number(visit_id))) {
@@ -16,29 +24,31 @@ router.post('/visual-acuity', authenticateToken, async (req, res) => {
     }
     if (await rejectUnsavableVisit(db, res, visit_id)) return;
     if (await rejectChangedRecord(db, res, 'visual_acuity', visit_id, req.body.expected_updated_at)) return;
+    const sent = ACUITY_READINGS.filter((field) => Object.prototype.hasOwnProperty.call(req.body, field));
     // With glasses is optional: only for patients who brought their glasses.
-    const acuity = normalizeSnellenFields(req.body, ['left_with_pinhole', 'left_without_pinhole', 'right_with_pinhole', 'right_without_pinhole', 'left_with_glasses', 'right_with_glasses']);
+    const acuity = normalizeSnellenFields(req.body, sent);
     if (acuity.error) {
         return res.status(400).json({ error: acuity.error });
     }
-    const { left_with_pinhole, left_without_pinhole, right_with_pinhole, right_without_pinhole, left_with_glasses, right_with_glasses } = acuity.values;
-    // "Send to optician" (under "Suspected myopia"): true or false; left out (an older client), a saved record keeps its value.
-    const referOptician = req.body.refer_optician ?? null;
-    if (referOptician !== null && typeof referOptician !== 'boolean') {
-        return res.status(400).json({ error: 'refer_optician must be true or false' });
+    // Each tick is true or false; left out, a saved record keeps its value (a new one is false).
+    const ticks = ACUITY_TICKS.map((field) => req.body[field] ?? null);
+    const badTick = ACUITY_TICKS.find((field, i) => ticks[i] !== null && typeof ticks[i] !== 'boolean');
+    if (badTick) {
+        return res.status(400).json({ error: `${badTick} must be true or false` });
     }
-    const last_updated_by = req.user.id;
+    // Parameters: $1 visit, then each reading's value and whether it was sent, then the ticks, notes and user.
+    const params = [visit_id];
+    const param = (value) => `$${params.push(value)}`;
+    const readings = ACUITY_READINGS.map((field) => ({ field, value: param(sent.includes(field) ? acuity.values[field] : null), sent: param(sent.includes(field)) }));
+    const tickParams = ACUITY_TICKS.map((field, i) => ({ field, value: param(ticks[i]) }));
+    const notesParam = param(textOrEmpty(notes));
+    const userParam = param(req.user.id);
     const query = `
-        INSERT INTO visual_acuity (visit_id, left_with_pinhole, left_without_pinhole, right_with_pinhole, right_without_pinhole, notes, last_updated_by, left_with_glasses, right_with_glasses, refer_optician)
-        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, COALESCE($10::boolean, FALSE))
+        INSERT INTO visual_acuity (visit_id, ${ACUITY_READINGS.join(', ')}, ${ACUITY_TICKS.join(', ')}, notes, last_updated_by)
+        VALUES ($1, ${readings.map((r) => r.value).join(', ')}, ${tickParams.map((t) => `COALESCE(${t.value}::boolean, FALSE)`).join(', ')}, ${notesParam}, ${userParam})
         ON CONFLICT (visit_id) DO UPDATE SET
-            left_with_pinhole = EXCLUDED.left_with_pinhole,
-            left_without_pinhole = EXCLUDED.left_without_pinhole,
-            right_with_pinhole = EXCLUDED.right_with_pinhole,
-            right_without_pinhole = EXCLUDED.right_without_pinhole,
-            left_with_glasses = EXCLUDED.left_with_glasses,
-            right_with_glasses = EXCLUDED.right_with_glasses,
-            refer_optician = COALESCE($10::boolean, visual_acuity.refer_optician),
+            ${readings.map((r) => `${r.field} = CASE WHEN ${r.sent}::boolean THEN EXCLUDED.${r.field} ELSE visual_acuity.${r.field} END`).join(',\n            ')},
+            ${tickParams.map((t) => `${t.field} = COALESCE(${t.value}::boolean, visual_acuity.${t.field})`).join(',\n            ')},
             notes = EXCLUDED.notes,
             last_updated_by = EXCLUDED.last_updated_by,
             last_updated_at = NOW()
@@ -47,7 +57,7 @@ router.post('/visual-acuity', authenticateToken, async (req, res) => {
     RETURNING *;
     `;
     try {
-        const { rows } = await db.query(query, [visit_id, left_with_pinhole, left_without_pinhole, right_with_pinhole, right_without_pinhole, textOrEmpty(notes), last_updated_by, left_with_glasses, right_with_glasses, referOptician]);
+        const { rows } = await db.query(query, params);
         if (!rows.length) return res.status(403).json({ error: 'This account cannot edit saved records.' });
         res.status(200).json(rows[0]);
     } catch (err) {

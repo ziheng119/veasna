@@ -290,7 +290,8 @@ These rules are enforced by the server, so they apply on every device:
   and by the `visits_day_queue_no_key` index. Admin corrections can't run
   ahead of the next number (`queueNoJumpError` in `utils/queueNumber.js`).
 - **Partner NGO** (formerly Seva): patients are added at Triage (**Next stations**, under the registration details),
-  e.g. when a cataract is suspected. The station is still `seva` in the database and API; its
+  e.g. when Triage ticks **Suspected eye problems** (which ticks Partner NGO). Partner NGO takes the
+  eye readings; Triage only asks about the eyes. The station is still `seva` in the database and API; its
   display name is `PARTNER_NGO_NAME` in `apps/frontend/src/constants/partnerNgo.ts`.
 - **Prescriptions** are chosen from the pharmacy. Prescribing reserves stock
   at once; the pharmacy dispenses (stock goes down) or cancels (stock is released).

@@ -64,6 +64,7 @@ export async function getSeva(visitId: number): Promise<Seva | null> {
       diagnosis: json.diagnosis ?? "",
       dateOfReferral: json.date_of_referral,
       referral: json.referral ?? "",
+      referOptician: json.refer_optician === true,
       notes: json.notes ?? "",
     };
 

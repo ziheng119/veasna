@@ -46,9 +46,11 @@ reporting on a trip afterwards.
   before), **All time**, or **Choose dates** (from and to, by visit date). It is the
   station's **Referral list** pop-up for those dates; the types are edited on
   [Station data](station-data.md).
-- **Optician referrals** lists the patients Triage marked **Suspected myopia** → **Send to optician** for (under
-  the visual acuity), newest visit first: name, markers, sex, date of birth, phone,
-  address, and the Snellen readings taken (L left eye, R right eye) with the Triage notes.
+- **Optician referrals** lists the patients Partner NGO marked **Suspected myopia** → **Send to optician** for
+  (under the eye readings), newest visit first: name, markers, sex, date of birth, phone,
+  address, and the Snellen readings taken (L left eye, R right eye) with the Partner NGO notes.
+  Visits from before the eye check moved to Partner NGO were marked at Triage, and show Triage's
+  readings and notes.
 - **Referral lists:** under **Patients by referral destination**, each destination shows
   how many patients were referred there, as a bar. Pick one to list its patients,
   numbered in the order they were seen: name (English and Khmer), TB, family and sticker
@@ -126,8 +128,9 @@ These need new or checked data before they can be shown:
   `more` says the list was cut short). Each patient has `referral`, `referralDate`,
   `diagnosis`, visit and patient details, and the queue markers.
   `GET /api/analytics/optician?date=YYYY-MM-DD&period=...` returns `{ patients: [...], more }`,
-  the visits with `visual_acuity.refer_optician` (newest first, at most 500) with patient
-  details, the six readings and `notes`.
+  the visits with `seva.refer_optician` or, from before the eye check moved to Partner NGO,
+  `visual_acuity.refer_optician` (newest first, at most 500) with patient details, the six
+  readings and `notes` from where it was ticked (Partner NGO first).
   `GET /api/analytics/follow-up?date=YYYY-MM-DD&period=...` returns `notDischarged` (with
   each visit's `station`) and `unsignedReferrals` (with `destinations`), at most 200 of each
   (`notDischargedMore` / `unsignedReferralsMore` say a list was cut short).
