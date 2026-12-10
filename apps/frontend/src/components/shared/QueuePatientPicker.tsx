@@ -248,8 +248,9 @@ export default function QueuePatientPicker({
     flow?.registerQueue(sortedPatients, loadQueue);
   }, [flow, sortedPatients, loadQueue]);
 
-  // Waiting means not yet seen: the open patient isn't counted.
-  const waiting = patients.filter((patient) => patient.visit_id !== selectedVisitId).length;
+  // Waiting means not yet seen: the open patient isn't counted, nor family members only going along
+  // with their family here (they aren't seen here).
+  const waiting = patients.filter((patient) => patient.visit_id !== selectedVisitId && !patient.with_family).length;
 
   return (
     <PageCard

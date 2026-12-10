@@ -221,3 +221,10 @@ test('a family member only going along here is marked so; Next is off, Send to a
   expect(next.props.disabled).toBe(true);
   for (const text of ['Send to', 'Discharge']) expect(button(renderer, text).props.disabled).toBeFalsy();
 });
+
+test('family members only going along are not counted as waiting', async () => {
+  const base = { ...tbPatient, tb_flagged: false, tb_status: null, family: 'A' };
+  stationPatients = [{ ...base, visit_id: 1 }, { ...base, visit_id: 2, with_family: true }, { ...base, visit_id: 3, with_family: true }];
+  await act(async () => { renderer = create(React.createElement(QueuePatientPicker, { station: 'dental', onSelectPatient: jest.fn() })); });
+  expect(label(renderer.root)).toMatch(/1 waiting/);
+});
