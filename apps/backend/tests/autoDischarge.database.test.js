@@ -14,7 +14,7 @@ const { dischargePastVisits } = require('../utils/autoDischarge');
     await client.connect();
     await client.query(`SET search_path TO pg_temp;
       CREATE TEMP TABLE visits (id INT, visit_date DATE, completed_at TIMESTAMP, auto_discharged BOOLEAN NOT NULL DEFAULT FALSE,
-        last_updated_at TIMESTAMP, last_updated_by INT);
+        last_updated_at TIMESTAMP, last_updated_by INT, with_family_at TEXT, with_family_since TIMESTAMP);
       INSERT INTO visits (id, visit_date, completed_at, last_updated_at, last_updated_by) VALUES
         (1, '2026-10-20', NULL, '2026-10-20 15:00', 7),
         (2, '2026-10-20', '2026-10-20 16:00', '2026-10-20 16:00', 8),

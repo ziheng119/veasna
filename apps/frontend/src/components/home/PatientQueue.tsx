@@ -111,7 +111,7 @@ export function PatientQueue({ patients, onRemovePatient, onFamilyChanged }: Pro
             </span>
             {patient.current_station && (
               <span className="block text-xs font-medium truncate text-primary">
-                At {stationLabel(patient.current_station)}
+                At {stationLabel(patient.current_station)}{patient.with_family ? " with family" : ""}
               </span>
             )}
           </span>

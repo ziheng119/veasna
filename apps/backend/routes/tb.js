@@ -11,7 +11,7 @@ const { authenticateToken, requireRole } = require('../routes/auth');
 const { TB_FLAGGED_STATUSES, TB_MIN_RED_FLAGS, TB_MIN_RED_FLAGS_ERROR, normalizeRedFlags, flagTb, clearTbFlag, sendToConsultation } = require('../utils/tb');
 const { textOrEmpty } = require('../utils/partialFields');
 const { canEditSavedRecords } = require('../utils/permissions');
-const { lockFamilies, releaseVisitFamily, moveFamilyAlong } = require('../utils/familyMoves');
+const { lockFamilies, releaseVisitFamily, moveFamilyAlong, stopGoingAlong } = require('../utils/familyMoves');
 
 // GET /api/tb/:visitId - TB screening for a visit, or null when the visit was never flagged
 router.get('/:visitId', authenticateToken, requireRole(['any']), async (req, res) => {
@@ -111,6 +111,8 @@ router.post('/:visitId/flag', authenticateToken, requireRole(['any']), async (re
         const screening = flagged
             ? await flagTb(client, visitId, { redFlags, notes: textOrEmpty(req.body.notes) }, req.user.id)
             : await clearTbFlag(client, visitId, req.user.id);
+        // A patient going along with their family stops: a flag sends them to Consult on their own route.
+        if (flagged && !wasFlagged) await stopGoingAlong(client, visitId, req.user.id);
         // A new flag or a cleared one fixes the route to Consultation; editing a flag's details does not.
         const currentStation = flagged && wasFlagged ? undefined : await sendToConsultation(client, visitId, req.user.id);
         // Family members waiting for this patient at the station they just left move on.

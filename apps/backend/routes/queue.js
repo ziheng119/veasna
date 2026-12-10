@@ -10,7 +10,7 @@ const { currentVisitDate, getNextQueueNo } = require('../utils/queueNumber');
 const { STATIONS } = require('../utils/stations');
 const { planStationRoute, setStationNeeded } = require('../utils/stationRoute');
 const { isTbVisit, TB_ROUTE_LOCKED_ERROR } = require('../utils/tb');
-const { lockFamilies, visitExists, advanceVisit, releaseFamily, moveFamilyAlong, tbFamilyHold } = require('../utils/familyMoves');
+const { lockFamilies, visitExists, openVisits, finishAtStation, releaseFamily, moveFamilyAlong, tbFamilyHold } = require('../utils/familyMoves');
 
 // GET /api/queue?date=...[&station=...]
 // Without station: every visit still in the clinic. With station: only the visits currently
@@ -45,8 +45,11 @@ router.get('/', authenticateToken, requireRole(['any']), async (req, res) => {
                 -- Display the same station-arrival value used by the queue ordering.
                 TO_CHAR(COALESCE(cur.entered_at, v.created_at), 'HH:MI AM') AS station_arrival_time,
                 cur.station AS current_station,
+                -- Here only to go along with the family: the station isn't on their route
+                -- (utils/familyMoves.js). They move on with the family.
+                cur.with_family,
                 -- Done here and waiting for the rest of the family at this station.
-                cur.family_ready_at IS NOT NULL AS family_waiting,
+                (NOT cur.with_family AND cur.family_ready_at IS NOT NULL) AS family_waiting,
                 -- Red flags only observed at registration are not a TB flag.
                 NULLIF(tb.status, 'observed') AS tb_status,
                 -- Visits before this one (other trips or days): the card then offers Past visits.
@@ -60,7 +63,7 @@ router.get('/', authenticateToken, requireRole(['any']), async (req, res) => {
                 -- Medical History; Visual Acuity is optional; at Consult notes and the conditions
                 -- addressed, as the form autosaves while the doctor types), or at Pharmacy nothing is
                 -- left to dispense. The app then offers to send the patient on.
-                CASE cur.station
+                CASE WHEN cur.with_family THEN FALSE ELSE CASE cur.station
                     WHEN 'triage' THEN EXISTS (SELECT 1 FROM presenting_complaint x WHERE x.visit_id = v.id)
                         AND EXISTS (SELECT 1 FROM history x WHERE x.visit_id = v.id)
                     WHEN 'consultation' THEN EXISTS (SELECT 1 FROM consultation x WHERE x.visit_id = v.id
@@ -70,7 +73,7 @@ router.get('/', authenticateToken, requireRole(['any']), async (req, res) => {
                     WHEN 'seva' THEN EXISTS (SELECT 1 FROM seva x WHERE x.visit_id = v.id)
                     WHEN 'pharmacy' THEN NOT EXISTS (SELECT 1 FROM prescriptions x WHERE x.visit_id = v.id AND x.status = 'pending')
                     ELSE FALSE
-                END AS station_done,
+                END END AS station_done,
                 (
                     SELECT COALESCE(json_agg(json_build_object(
                         'station', s.station,
@@ -82,12 +85,17 @@ router.get('/', authenticateToken, requireRole(['any']), async (req, res) => {
             FROM visits v
             JOIN patients p ON v.patient_id = p.id
             LEFT JOIN tb_screening tb ON tb.visit_id = v.id
+            -- The current station: where the patient goes along with their family, else their first
+            -- station not finished.
             LEFT JOIN LATERAL (
-                SELECT s.station, s.entered_at, s.family_ready_at
-                FROM visit_stations s
-                WHERE s.visit_id = v.id AND s.completed_at IS NULL
-                ORDER BY s.position
-                LIMIT 1
+                SELECT v.with_family_at AS station, v.with_family_since AS entered_at, NULL::timestamp AS family_ready_at, TRUE AS with_family
+                WHERE v.with_family_at IS NOT NULL
+                UNION ALL
+                (SELECT s.station, s.entered_at, s.family_ready_at, FALSE
+                 FROM visit_stations s
+                 WHERE v.with_family_at IS NULL AND s.visit_id = v.id AND s.completed_at IS NULL
+                 ORDER BY s.position, s.id
+                 LIMIT 1)
             ) cur ON TRUE
             WHERE v.visit_date::date = $1::date
               AND v.completed_at IS NULL
@@ -116,9 +124,11 @@ router.get('/next', authenticateToken, requireRole(['any']), async (req, res) =>
 
 // POST /api/queue/:visitId/stations/:station/complete - Finish a station and move the visit
 // to its next indicated station. Finishing the last station completes the visit.
-// Family members waiting at the same station move on with the patient, to the same next station
-// (utils/familyMoves.js). Returns { visit_id, completed_station, next_station, held, waiting_for,
-// family_moved }; held (always false) and waiting_for (always empty) are kept for older clients.
+// In a family, the patient waits until every family member at the station is finished (held: true,
+// waiting_for lists who is still being seen); the last one finished takes them all on together, to
+// the next station any of them needs (utils/familyMoves.js). Returns { visit_id, completed_station,
+// next_station, held, waiting_for, family_moved }. 409 for a patient only going along with their
+// family here: they move on with the family.
 router.post('/:visitId/stations/:station/complete', authenticateToken, requireRole(['any']), async (req, res) => {
     const visitId = Number(req.params.visitId);
     const { station } = req.params;
@@ -158,24 +168,19 @@ router.post('/:visitId/stations/:station/complete', authenticateToken, requireRo
             return res.status(404).json({ error: 'Visit not found' });
         }
 
-        const pending = await client.query(
-            'SELECT id, station FROM visit_stations WHERE visit_id = $1 AND completed_at IS NULL ORDER BY position',
-            [visitId]
-        );
-        if (visit.rows[0].completed_at || pending.rows.length === 0 || pending.rows[0].station !== station) {
+        const [here] = visit.rows[0].completed_at ? [] : await openVisits(client, 'v.id = $1', [visitId]);
+        if (!here || here.station !== station) {
             await client.query('ROLLBACK');
             return res.status(409).json({ error: 'Patient is no longer waiting at this station. Refresh the queue.' });
         }
-        const hold = await tbFamilyHold(client, visitId);
-        if (hold) {
+        if (here.with_family) {
             await client.query('ROLLBACK');
-            return res.status(409).json({ error: hold });
+            return res.status(409).json({ error: 'This patient is only here with their family. They move on with them.' });
         }
 
-        // The family members waiting here go on with this patient (utils/familyMoves.js).
-        const next = await advanceVisit(client, visitId, last_updated_by);
-        const familyMoved = await moveFamilyAlong(client, visitId, { from: station, to: next, leave: 'finish' }, last_updated_by);
-        const body = { visit_id: visitId, completed_station: station, next_station: next, held: false, waiting_for: [], family_moved: familyMoved };
+        // In a family, the patient waits for the others here; the last one takes them all on.
+        const move = await finishAtStation(client, visitId, station, last_updated_by);
+        const body = { visit_id: visitId, completed_station: station, ...move };
 
         await client.query('COMMIT');
         res.status(200).json(body);
@@ -232,7 +237,15 @@ router.put('/:visitId/stations', authenticateToken, requireRole(['any']), async 
             await client.query('ROLLBACK');
             return res.status(plan.status).json({ error: plan.error });
         }
-        const { wanted, previousCurrent, reopened } = plan;
+        const { previousCurrent, reopened } = plan;
+        let { wanted } = plan;
+        // A patient going along with their family is at a station not on their route. Their new route
+        // is saved; when it has that station, they are seen there from now on. Either way they stay
+        // with the family, so no one else moves.
+        const { rows: [along] } = await client.query('SELECT with_family_at, with_family_since FROM visits WHERE id = $1', [visitId]);
+        const alongAt = along?.with_family_at ? along : null;
+        const seenAlong = alongAt && wanted.includes(alongAt.with_family_at);
+        if (seenAlong) wanted = [alongAt.with_family_at, ...wanted.filter(station => station !== alongAt.with_family_at)];
         // Save the original completion/arrival timestamps before reopening or removing
         // a station. Clinical forms are deliberately untouched by route edits.
         await client.query(
@@ -247,8 +260,11 @@ router.put('/:visitId/stations', authenticateToken, requireRole(['any']), async 
             const old = existing.rows.find(row => row.station === station);
             // Keep arrival time only if the patient stays at the same active station.
             // A deferred station gets a new arrival when it becomes current again.
-            const stays = index === 0 && station === previousCurrent;
-            const enteredAt = stays ? old?.entered_at : null;
+            const stays = !alongAt && index === 0 && station === previousCurrent;
+            // Seen at the station they went along to: they arrived there with the family.
+            const enteredAt = stays ? old?.entered_at : seenAlong && index === 0 ? alongAt.with_family_since : null;
+            // Still going along: none of their own stations has started.
+            const starts = index === 0 && (!alongAt || seenAlong);
             // Waiting for family is kept only while the patient stays at the same station.
             await client.query(
                 `INSERT INTO visit_stations (visit_id, station, position, entered_at, last_updated_by)
@@ -257,18 +273,24 @@ router.put('/:visitId/stations', authenticateToken, requireRole(['any']), async 
                     position = EXCLUDED.position, entered_at = EXCLUDED.entered_at, completed_at = NULL,
                     family_ready_at = CASE WHEN $7 THEN visit_stations.family_ready_at END,
                     last_updated_by = EXCLUDED.last_updated_by, last_updated_at = NOW()`,
-                [visitId, station, index + 1, index === 0, enteredAt, userId, stays]
+                [visitId, station, index + 1, starts, enteredAt, userId, stays]
             );
         }
-        await client.query('UPDATE visits SET last_updated_by = $2, last_updated_at = NOW() WHERE id = $1', [visitId, userId]);
-        // The family members waiting at the old station are sent along with the patient.
-        const familyMoved = previousCurrent && wanted[0] !== previousCurrent
+        await client.query(
+            `UPDATE visits SET last_updated_by = $2, last_updated_at = NOW(),
+                with_family_at = CASE WHEN $3 THEN NULL ELSE with_family_at END,
+                with_family_since = CASE WHEN $3 THEN NULL ELSE with_family_since END
+             WHERE id = $1`,
+            [visitId, userId, !!seenAlong]
+        );
+        // The family members at the old station are sent along with the patient.
+        const familyMoved = !alongAt && previousCurrent && wanted[0] !== previousCurrent
             ? await moveFamilyAlong(client, visitId, { from: previousCurrent, to: wanted[0], leave: wanted.includes(previousCurrent) ? 'keep' : 'drop' }, userId)
             : [];
         // Members of older visits who were waiting for this patient at the old station move on.
         await releaseFamily(client, visit.rows[0], visit.rows[0].family, userId);
         await client.query('COMMIT');
-        res.status(200).json({ visit_id: visitId, family_moved: familyMoved, current_station: wanted[0], stations: [...existing.rows.filter(row => row.completed_at && !wanted.includes(row.station)).map(row => row.station), ...wanted], reopened_stations: reopened });
+        res.status(200).json({ visit_id: visitId, family_moved: familyMoved, current_station: alongAt && !seenAlong ? alongAt.with_family_at : wanted[0], stations: [...existing.rows.filter(row => row.completed_at && !wanted.includes(row.station)).map(row => row.station), ...wanted], reopened_stations: reopened });
     } catch (err) {
         try { await client.query('ROLLBACK'); } catch (_) {}
         console.error('Error updating visit stations:', err);
@@ -329,7 +351,7 @@ router.put('/:visitId/stations/:station', authenticateToken, requireRole(['any']
 });
 
 // POST /api/queue/:visitId/complete - Discharge: remove the visit from every queue.
-// Family members who were waiting only for this patient move on.
+// Family members who were waiting only for this patient, or going along with them, move on.
 router.post('/:visitId/complete', authenticateToken, requireRole(['any']), async (req, res) => {
     const visitId = Number(req.params.visitId);
     const last_updated_by = req.user && req.user.id;
@@ -356,6 +378,7 @@ router.post('/:visitId/complete', authenticateToken, requireRole(['any']), async
             `
             UPDATE visits
             SET completed_at = COALESCE(completed_at, NOW()),
+                with_family_at = NULL, with_family_since = NULL,
                 last_updated_by = $1,
                 last_updated_at = NOW()
             WHERE id = $2
@@ -451,6 +474,7 @@ router.post('/:visitId/reopen', authenticateToken, requireRole(['any']), async (
         }
         await client.query(
             `UPDATE visits SET completed_at = NULL, auto_discharged = FALSE, reopened_at = NOW(), reopened_by = $2,
+                with_family_at = NULL, with_family_since = NULL,
                 last_updated_by = $2, last_updated_at = NOW()
              WHERE id = $1`,
             [visitId, userId]

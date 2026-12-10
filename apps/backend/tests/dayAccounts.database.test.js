@@ -33,7 +33,7 @@ const { localDate } = require('../utils/validation');
       CREATE TEMP TABLE patients (id INT PRIMARY KEY, english_name TEXT, khmer_name TEXT, face_id TEXT,
         date_of_birth DATE, sex TEXT, address TEXT, phone_number TEXT, nid TEXT, family TEXT);
       INSERT INTO patients (id, english_name) VALUES (1, 'Alice Returning'), (2, 'Bob Earlier');
-      CREATE TEMP TABLE visits (id INT PRIMARY KEY, patient_id INT, visit_date DATE, completed_at TIMESTAMP, created_at TIMESTAMP DEFAULT NOW());
+      CREATE TEMP TABLE visits (id INT PRIMARY KEY, patient_id INT, visit_date DATE, completed_at TIMESTAMP, created_at TIMESTAMP DEFAULT NOW(), with_family_at TEXT, with_family_since TIMESTAMP);
       INSERT INTO visits VALUES (10, 1, '2025-01-01', NOW()), (11, 1, '${today}', NULL), (20, 2, '2025-01-01', NOW());
       CREATE TEMP TABLE visit_stations (id SERIAL PRIMARY KEY, visit_id INT, station TEXT, position INT, completed_at TIMESTAMP);
       CREATE TEMP TABLE audit (author INT REFERENCES users(id));`);

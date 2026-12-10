@@ -36,7 +36,7 @@ const { currentVisitDate } = require('../utils/queueNumber');
     await client.query(`SET search_path TO pg_temp;
       CREATE TEMP TABLE users (id INT PRIMARY KEY);
       CREATE TEMP TABLE visits (id INT PRIMARY KEY, patient_id INT, visit_date DATE, completed_at TIMESTAMP,
-        auto_discharged BOOLEAN NOT NULL DEFAULT FALSE, last_updated_by INT, last_updated_at TIMESTAMP DEFAULT NOW());
+        auto_discharged BOOLEAN NOT NULL DEFAULT FALSE, last_updated_by INT, last_updated_at TIMESTAMP DEFAULT NOW(), with_family_at TEXT, with_family_since TIMESTAMP);
       CREATE TEMP TABLE visit_stations (id SERIAL PRIMARY KEY, visit_id INT REFERENCES visits(id), station TEXT, position INT,
         entered_at TIMESTAMP, completed_at TIMESTAMP, family_ready_at TIMESTAMP, last_updated_by INT,
         last_updated_at TIMESTAMP DEFAULT NOW(), UNIQUE (visit_id, station));`);

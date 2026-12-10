@@ -33,7 +33,7 @@ describeDatabase('Prescriptions reserve and release pharmacy stock', () => {
       CREATE TEMP TABLE users (id INT PRIMARY KEY, username TEXT);
       CREATE TEMP TABLE patients (id INT PRIMARY KEY, english_name TEXT, khmer_name TEXT, face_id TEXT);
       CREATE TEMP TABLE visits (id INT PRIMARY KEY, patient_id INT, queue_no TEXT,
-        visit_date DATE DEFAULT CURRENT_DATE, completed_at TIMESTAMP);`);
+        visit_date DATE DEFAULT CURRENT_DATE, completed_at TIMESTAMP, with_family_at TEXT, with_family_since TIMESTAMP);`);
     const setup = fs.readFileSync(path.join(__dirname, '../db_setup.sql'), 'utf8').replace(/\r\n/g, '\n');
     for (const table of ['pharmacy', 'pharmacy_dispenses', 'prescriptions', 'visit_stations']) {
       const start = setup.indexOf(`CREATE TABLE ${table} (`);

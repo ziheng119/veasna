@@ -26,7 +26,15 @@ function normalizeStations(input, allowed = STATIONS) {
   return allowed.filter((station) => input.includes(station));
 }
 
+// SQL for a visit's current station (visits alias `v`): the station it goes along to with its family
+// (visits.with_family_at, utils/familyMoves.js), else its first station not finished. NULL when none.
+function currentStationSql(v = 'v') {
+  return `COALESCE(${v}.with_family_at, (SELECT s.station FROM visit_stations s
+    WHERE s.visit_id = ${v}.id AND s.completed_at IS NULL ORDER BY s.position LIMIT 1))`;
+}
+
 module.exports = {
+  currentStationSql,
   STATIONS,
   REGISTRATION_STATIONS,
   DEFAULT_REGISTRATION_STATIONS,

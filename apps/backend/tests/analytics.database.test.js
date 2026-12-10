@@ -29,7 +29,7 @@ const db = require('../config/db');
       INSERT INTO users (id, role, is_active, screening_date, username) VALUES (5,'user',TRUE,'2026-10-21','oct21village');
       CREATE TEMP TABLE patients (id INT, date_of_birth DATE, english_name TEXT, khmer_name TEXT, family TEXT);
       INSERT INTO patients VALUES (1,'2000-01-01'),(2,'1950-01-01'),(3,NULL),(4,'2030-01-01');
-      CREATE TEMP TABLE visits (id INT, patient_id INT, visit_date DATE, completed_at TIMESTAMP, queue_no TEXT, sticker_colour TEXT, created_at TIMESTAMP);
+      CREATE TEMP TABLE visits (id INT, patient_id INT, visit_date DATE, completed_at TIMESTAMP, queue_no TEXT, sticker_colour TEXT, created_at TIMESTAMP, with_family_at TEXT, with_family_since TIMESTAMP);
       CREATE TEMP TABLE tb_screening (visit_id INT, status TEXT);
       INSERT INTO tb_screening VALUES (4,'flagged');
       INSERT INTO visits VALUES

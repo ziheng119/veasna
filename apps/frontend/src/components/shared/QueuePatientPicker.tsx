@@ -24,7 +24,7 @@ import EditStationsDialog from "./EditStationsDialog";
 import { STATION_ICONS, STATION_INK, StationTitle } from "./StationBadge";
 import { useUserStore } from "@/stores/useUserStore";
 import { can, canEditSavedData } from "@/lib/permissions";
-import { Check, ChevronRight, ChevronsLeft, ChevronsRight, CircleCheck, History, Hourglass, ListChecks, X } from "lucide-react";
+import { Check, ChevronRight, ChevronsLeft, ChevronsRight, CircleCheck, History, Hourglass, ListChecks, X, Users } from "lucide-react";
 import { useStationFlow } from "./StationFlow";
 import toast from "react-hot-toast";
 import { useLiveList } from "@/hooks/useLiveList";
@@ -145,7 +145,7 @@ export default function QueuePatientPicker({
   // Next for a patient whose work at this station isn't saved: asks first, as Save & next would
   // refuse. Resolves to whether to go ahead.
   const confirmUnfinished = (patient: QueuedPatient) => {
-    if (patient.station_done || patient.family_waiting) return Promise.resolve(true);
+    if (patient.station_done || patient.family_waiting || patient.with_family) return Promise.resolve(true);
     const name = patient.english_name || "this patient";
     const here = stationLabel(station);
     return confirm({
@@ -248,8 +248,9 @@ export default function QueuePatientPicker({
     flow?.registerQueue(sortedPatients, loadQueue);
   }, [flow, sortedPatients, loadQueue]);
 
-  // Waiting means not yet seen: the open patient isn't counted.
-  const waiting = patients.filter((patient) => patient.visit_id !== selectedVisitId).length;
+  // Waiting means not yet seen: the open patient isn't counted, nor family members only going along
+  // with their family here (they aren't seen here).
+  const waiting = patients.filter((patient) => patient.visit_id !== selectedVisitId && !patient.with_family).length;
 
   return (
     <PageCard
@@ -330,8 +331,10 @@ export default function QueuePatientPicker({
           const tbFlagged = !!patient.tb_flagged;
           // Flagged now or cleared: a TB patient only goes to Consult (the server refuses route edits).
           const routeLocked = patient.tb_status != null;
+          // Here only to go along with their family: nothing to do here, they move on with them.
+          const withFamily = !!patient.with_family;
           // At the last station, Discharge waits until its work is saved ("Done here").
-          const dischargeLocked = !next && !patient.station_done;
+          const dischargeLocked = !withFamily && !next && !patient.station_done;
           const sticker = findSticker(stickerColours, patient.sticker_colour);
           // Folded, or grouping: only the patient is shown, nothing to press.
           const bare = compact || grouping;
@@ -396,9 +399,13 @@ export default function QueuePatientPicker({
                   <span className={cn("mt-1 block text-xs", subtle)}>{patient.station_arrival_time ? `Arrived ${patient.station_arrival_time}` : `Registered ${patient.timestamp}`}</span>
                   {/* The next station's icon in its own colour, as on its page and badges. */}
                   <span className={cn("mt-0.5 flex items-center gap-1 text-xs", subtle)}>
-                    {next ? <>{(() => { const Icon = STATION_ICONS[next]; return <Icon className={cn("size-3.5 shrink-0", STATION_INK[next])} aria-hidden="true" />; })()}Next: {stationLabel(next)}</> : "Last station"}
+                    {next ? <>{(() => { const Icon = STATION_ICONS[next]; return <Icon className={cn("size-3.5 shrink-0", STATION_INK[next])} aria-hidden="true" />; })()}Next: {stationLabel(next)}</> : withFamily ? "No stations left" : "Last station"}
                   </span>
-                  {patient.family_waiting ? (
+                  {withFamily ? (
+                    <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">
+                      <Users className="size-3.5" aria-hidden="true" /> With family, not seen here
+                    </span>
+                  ) : patient.family_waiting ? (
                     <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-warning-tint px-2 py-0.5 text-xs font-medium text-warning-ink">
                       <Hourglass className="size-3.5" aria-hidden="true" /> Waiting for family
                     </span>
@@ -427,14 +434,16 @@ export default function QueuePatientPicker({
                   />
                 )}
                 {canMove && <>
-                {/* The last station has no Next: the patient is discharged once its work is done. */}
-                <DisabledActionHint disabled={!next} message="Last station. Discharge when done.">
+                {/* The last station has no Next: the patient is discharged once its work is done. A
+                    patient only going along with their family moves on with them. */}
+                <DisabledActionHint disabled={!next || withFamily}
+                  message={withFamily ? `Here with their family, not seen at ${stationLabel(station)}. They move on with them.` : "Last station. Discharge when done."}>
                   <Button
                     type="button"
                     variant="ghost"
-                    disabled={!next}
+                    disabled={!next || withFamily}
                     className={cn(CARD_ACTION, "font-medium text-primary hover:text-primary")}
-                    title={next ? `Move to ${stationLabel(next)}` : undefined}
+                    title={next && !withFamily ? `Move to ${stationLabel(next)}` : undefined}
                     onClick={() => handleCompleteStation(patient)}
                   >
                     <Check className="size-3.5" />
