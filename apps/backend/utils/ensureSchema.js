@@ -327,7 +327,7 @@ function ensureEditableSevaReferrals() {
   return editableSevaReferralsPromise;
 }
 
-// visual_acuity.refer_optician (ticked at Triage), and Optician off the referral destinations.
+// visual_acuity.refer_optician (ticked at Triage until 036), and Optician off the referral destinations.
 let referOpticianPromise;
 function ensureReferOptician() {
   if (!referOpticianPromise) {
@@ -359,7 +359,21 @@ function ensurePatientNid() {
   return patientNidPromise;
 }
 
+// visual_acuity.suspected_eye_problems (Triage) and seva.refer_optician (Partner NGO): the eye
+// check moved from Triage to Partner NGO. Runs after 021 and 032 add the tables' other eye columns.
+let eyeCheckAtPartnerNgoPromise;
+function ensureEyeCheckAtPartnerNgo() {
+  if (!eyeCheckAtPartnerNgoPromise) {
+    eyeCheckAtPartnerNgoPromise = ensureGlassesAndStickerColour()
+      .then(() => ensureReferOptician())
+      .then(() => runMigration('036_eye_check_at_partner_ngo.sql'))
+      .catch(err => { eyeCheckAtPartnerNgoPromise = null; throw err; });
+  }
+  return eyeCheckAtPartnerNgoPromise;
+}
+
 module.exports = {
+  ensureEyeCheckAtPartnerNgo,
   ensurePatientNid,
   ensureAutoDischarge,
   ensureReferOptician,

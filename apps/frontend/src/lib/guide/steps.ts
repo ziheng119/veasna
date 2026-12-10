@@ -85,7 +85,7 @@ export const GUIDE_STEPS: GuideStep[] = [
   {
     chapter: "Triage", path: withSample("/triage"), target: "station-work", side: "left",
     title: "Triage",
-    body: `Vision, complaint, then history. Tick their next stations at the top, flag suspected TB if needed. Save & next on History moves them on.`,
+    body: `Eyes (asked, not measured), complaint, then history. Tick next stations, flag suspected TB if needed. Save & next on History moves them on.`,
   },
   {
     chapter: "Dental", path: withSample("/dental"), target: "station-work", side: "left",
@@ -110,7 +110,7 @@ export const GUIDE_STEPS: GuideStep[] = [
   {
     chapter: PARTNER_NGO_NAME, path: withSample("/seva"), target: "station-work", side: "left",
     title: PARTNER_NGO_NAME,
-    body: "Patients with a suspected cataract. Record the eye findings and whether to refer them.",
+    body: "Patients with suspected eye problems. Take the eye readings, then record the findings and whether to refer them.",
   },
   {
     chapter: "Pharmacy", path: withSample("/pharmacy"), target: "pharmacy-prescriptions", side: "left",

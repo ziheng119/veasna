@@ -174,7 +174,7 @@ export function getAnalyticsPartnerNgo(date: string, period: AnalyticsPeriod, to
   return request("/partner-ngo", { date, period, ...(from && { from }) }, token, signal, "Unable to load the Partner NGO referrals. Please try again.");
 }
 
-/** A patient Triage ticked "Send to optician" for: one visit, with the Snellen readings (null if not taken). */
+/** A patient ticked "Send to optician" for (at Partner NGO, or Triage on earlier visits): one visit, with the Snellen readings taken there (null if not taken). */
 export interface OpticianReferral {
   visitId: number;
   patientId: number;

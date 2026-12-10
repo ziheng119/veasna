@@ -14,7 +14,7 @@ export default function Seva() {
   return (
     <StationFlowProvider station="seva" onSelectPatient={setSelectedPatient}>
       {/* Like Dental: the queue beside the open patient, whose column reads down from what
-          Registration and Triage recorded (the Snellen's test among it) to the partner NGO's notes. */}
+          Registration and Triage recorded (Triage's eye notes among it) to the eye check and notes. */}
       <StationSurface station="seva" selectedPatient={selectedPatient} onSelectPatient={setSelectedPatient}
         actions={<SevaReferralListDialog />}>
         {(patient) => (

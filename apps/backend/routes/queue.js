@@ -56,12 +56,12 @@ router.get('/', authenticateToken, requireRole(['any']), async (req, res) => {
                 ) AS previous_visits,
                 -- Suspected TB: shown in red in every queue so doctors can attend to the patient.
                 COALESCE(tb.status IN ('suspected', 'tb_likely'), FALSE) AS tb_flagged,
-                -- Done at the current station: its form is saved (every Triage section; at Consult
-                -- notes and the conditions addressed, as the form autosaves while the doctor types),
-                -- or at Pharmacy nothing is left to dispense. The app then offers to send the patient on.
+                -- Done at the current station: its form is saved (at Triage, Presenting Complaints and
+                -- Medical History; Visual Acuity is optional; at Consult notes and the conditions
+                -- addressed, as the form autosaves while the doctor types), or at Pharmacy nothing is
+                -- left to dispense. The app then offers to send the patient on.
                 CASE cur.station
-                    WHEN 'triage' THEN EXISTS (SELECT 1 FROM visual_acuity x WHERE x.visit_id = v.id)
-                        AND EXISTS (SELECT 1 FROM presenting_complaint x WHERE x.visit_id = v.id)
+                    WHEN 'triage' THEN EXISTS (SELECT 1 FROM presenting_complaint x WHERE x.visit_id = v.id)
                         AND EXISTS (SELECT 1 FROM history x WHERE x.visit_id = v.id)
                     WHEN 'consultation' THEN EXISTS (SELECT 1 FROM consultation x WHERE x.visit_id = v.id
                         AND btrim(coalesce(x.notes, '')) <> '' AND x.condition_categories IS NOT NULL)

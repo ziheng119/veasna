@@ -76,12 +76,17 @@ describe('groupReferralLists', () => {
         (2,'Preah Ang Duong Hospital',NULL,'','',NULL),
         (3,'Optician',NULL,'','',NULL),
         (4,'Optician',NULL,'','',NULL);
-      CREATE TEMP TABLE seva (visit_id INT, referral TEXT, date_of_referral DATE, diagnosis TEXT);
-      INSERT INTO seva VALUES
+      CREATE TEMP TABLE seva (visit_id INT, referral TEXT, date_of_referral DATE, diagnosis TEXT,
+        refer_optician BOOLEAN NOT NULL DEFAULT FALSE, left_without_pinhole_new TEXT, right_without_pinhole_new TEXT,
+        left_with_pinhole_new TEXT, right_with_pinhole_new TEXT, left_with_glasses_new TEXT, right_with_glasses_new TEXT, notes TEXT);
+      INSERT INTO seva (visit_id, referral, date_of_referral, diagnosis) VALUES
         (1,'cataract_surgery','2026-11-02','Cataract, left eye'),
         (2,NULL,NULL,'No referral'),
         (3,'old_choice',NULL,''),
         (4,'cataract_surgery',NULL,'');
+      -- Beb: "Send to optician" ticked at Partner NGO, where the eyes are now checked.
+      UPDATE seva SET refer_optician = TRUE, left_without_pinhole_new = '20/50', right_without_pinhole_new = '20/60',
+        left_with_pinhole_new = '20/30', right_with_pinhole_new = '20/40', notes = 'Squints at the board' WHERE visit_id = 3;
       CREATE TEMP TABLE visual_acuity (visit_id INT, refer_optician BOOLEAN, left_without_pinhole TEXT, right_without_pinhole TEXT,
         left_with_pinhole TEXT, right_with_pinhole TEXT, left_with_glasses TEXT, right_with_glasses TEXT, notes TEXT);
       INSERT INTO visual_acuity VALUES
@@ -159,19 +164,25 @@ describe('groupReferralLists', () => {
     expect((await getNgo({ date: 'nope' })).status).toBe(400);
   });
 
-  test('optician referrals: patients ticked at Triage, newest first, with their readings', async () => {
+  test('optician referrals: patients ticked at Partner NGO (or Triage before), newest first, with their readings', async () => {
     const getOptician = query => request(app).get('/optician').query(query).set('Authorization', `Bearer ${token()}`);
     expect((await request(app).get('/optician').query({ date: '2026-10-21' }).set('Authorization', `Bearer ${token(2, 'user')}`)).status).toBe(403);
     const { body, headers } = await getOptician({ date: '2026-10-21' });
     expect(headers['cache-control']).toBe('no-store');
-    expect(body.patients.map(p => p.englishName)).toEqual(['Ben']);
+    expect(body.patients.map(p => p.englishName)).toEqual(['Ben', 'Beb']);
+    // Ben was ticked at Triage, before the eye check moved: Triage's readings and notes.
     expect(body.patients[0]).toMatchObject({
       visitId: 1, patientId: 1, queueNo: '3', visitDate: '2026-10-21', sex: 'M', dateOfBirth: '1990-10-22',
       phone: '012 345 678', address: 'Village A', leftWithoutPinhole: '20/200', rightWithoutPinhole: '20/40',
       leftWithPinhole: '20/100', rightWithPinhole: '20/30', leftWithGlasses: null, notes: 'Struggles to read', family: 'A',
     });
+    // Beb was ticked at Partner NGO: its readings and notes.
+    expect(body.patients[1]).toMatchObject({
+      visitId: 3, leftWithoutPinhole: '20/50', rightWithoutPinhole: '20/60', leftWithPinhole: '20/30',
+      rightWithPinhole: '20/40', leftWithGlasses: null, notes: 'Squints at the board',
+    });
     const week = await getOptician({ date: '2026-10-21', period: 'week' });
-    expect(week.body.patients.map(p => p.englishName)).toEqual(['Ben', 'Other day']);
+    expect(week.body.patients.map(p => p.englishName)).toEqual(['Ben', 'Beb', 'Other day']);
     expect(week.body.more).toBe(false);
   });
 });

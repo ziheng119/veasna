@@ -24,9 +24,6 @@ export default function StationDataPage() {
         placeholder="e.g. Dark green" />
 
       <h2 id="triage" className={SECTION_TITLE}>Triage</h2>
-      <OptionListEditor listKey="snellen" anchor="snellen" kind="value" title="Visual acuity (Snellen) readings"
-        description={`The readings for each eye in the Snellen test (without pinhole, with pinhole and with glasses), at Triage and ${PARTNER_NGO_NAME}.`}
-        placeholder="e.g. 20/15" />
       <OptionListEditor listKey="tb_red_flags" kind="id" title="TB red flags"
         description={`Ticked at registration and Triage. A patient with ${TB_MIN_RED_FLAGS} or more is flagged for suspected TB.`}
         placeholder="e.g. Chest pain" />
@@ -46,9 +43,9 @@ export default function StationDataPage() {
       <OptionListEditor listKey="seva_referrals" kind="id" title="Referral types"
         description={`"Referral needed" on the ${PARTNER_NGO_NAME} form. Patients are grouped by these in the Referral list and on the Analytics page.`}
         placeholder="e.g. Glasses" />
-      <p className="text-sm text-muted-foreground">
-        The visual acuity readings are shared with Triage: <Link className="underline" href="#snellen">edit them above</Link>.
-      </p>
+      <OptionListEditor listKey="snellen" anchor="snellen" kind="value" title="Visual acuity (Snellen) readings"
+        description={`The readings for each eye in the Snellen test (without pinhole, with pinhole and with glasses), taken at ${PARTNER_NGO_NAME}.`}
+        placeholder="e.g. 20/15" />
 
       <h2 className={SECTION_TITLE}>Elsewhere</h2>
       <ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">

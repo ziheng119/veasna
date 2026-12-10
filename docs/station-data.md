@@ -1,13 +1,13 @@
 # Station data
 
 The admin can change the choices offered in the station forms, for example the
-Snellen readings (20/20, 20/40, ...) for each eye at Triage. Open it from the user menu
+Snellen readings (20/20, 20/40, ...) for each eye at Partner NGO. Open it from the user menu
 (**Station data**).
 
 | List | Used in |
 | --- | --- |
 | Sticker colours | Registration (**Patient Info**): the colour of the sticker given to the patient, shown as a small tag on their queue number in every queue |
-| Visual acuity (Snellen) readings | Triage and Partner NGO: readings without pinhole, with pinhole and with glasses, both eyes |
+| Visual acuity (Snellen) readings | Partner NGO: readings without pinhole, with pinhole and with glasses, both eyes (Triage asks about the eyes and takes no readings) |
 | TB red flags | Registration and Triage (3 or more flag suspected TB) |
 | Conditions addressed | Consult notes, and the condition charts on Analytics |
 | Referral destinations | Consult referrals (printed on the letter): places patients go outside the screening on referral days |

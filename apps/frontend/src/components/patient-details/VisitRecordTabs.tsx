@@ -46,10 +46,13 @@ const yesNo = (value: boolean | null | undefined): YesNo => (value == null ? "" 
 const fromYesNo = (value: YesNo) => (value === "" ? null : value === "yes");
 // status "" = not reviewed yet (suspected).
 type TbDraft = { status: TbStatus; red_flags: string[]; flag_notes: string; doctor_notes: string };
+// Triage's Visual Acuity: the tick and notes. The readings and "Send to optician" are only on visits
+// from before the eye check moved to Partner NGO, and are only in the draft (and so only saved) then.
 type AcuityDraft = {
-  left_with_pinhole: string; left_without_pinhole: string;
-  right_with_pinhole: string; right_without_pinhole: string;
-  left_with_glasses: string; right_with_glasses: string; notes: string; refer_optician: boolean;
+  suspected_eye_problems: boolean; notes: string;
+  left_with_pinhole?: string; left_without_pinhole?: string;
+  right_with_pinhole?: string; right_without_pinhole?: string;
+  left_with_glasses?: string; right_with_glasses?: string; refer_optician?: boolean;
 };
 type ComplaintDraft = { history: string; red_flags: string; systems_review: string; drug_allergies: string };
 type HistoryDraft = { past: string; drug_and_treatment: string; family: string; social: string; systems_review: string };
@@ -57,7 +60,7 @@ type SevaDraft = {
   left_with_pinhole_new: string; left_without_pinhole_new: string;
   right_with_pinhole_new: string; right_without_pinhole_new: string;
   left_with_glasses_new: string; right_with_glasses_new: string;
-  diagnosis: string; referral: string; date_of_referral: string; notes: string;
+  refer_optician: boolean; diagnosis: string; referral: string; date_of_referral: string; notes: string;
 };
 type PhysioDraft = { notes: string; painpoints: PainPoint[] };
 type DentalDraft = { notes: string; referral_needed: boolean };
@@ -89,6 +92,11 @@ const HEF_FIELDS: FieldSpec<HefDraft>[] = [
   { key: "notes", label: "Does patient use HEF/NSSF? Why or why not?", kind: "textarea", wide: true },
 ];
 const ACUITY_FIELDS: FieldSpec<AcuityDraft>[] = [
+  { key: "suspected_eye_problems", label: "Suspected eye problems", kind: "boolean" },
+  { key: "notes", label: "Notes", kind: "textarea", wide: true },
+];
+// A visit from before the eye check moved to Partner NGO also shows the readings Triage took.
+const EARLIER_ACUITY_FIELDS: FieldSpec<AcuityDraft>[] = [
   { key: "left_without_pinhole", label: "Left (without pinhole)", kind: "snellen" },
   { key: "right_without_pinhole", label: "Right (without pinhole)", kind: "snellen" },
   { key: "left_with_pinhole", label: "Left (with pinhole)", kind: "snellen" },
@@ -96,8 +104,9 @@ const ACUITY_FIELDS: FieldSpec<AcuityDraft>[] = [
   { key: "left_with_glasses", label: "Left (with glasses)", kind: "snellen" },
   { key: "right_with_glasses", label: "Right (with glasses)", kind: "snellen" },
   { key: "refer_optician", label: "Send to optician", kind: "boolean" },
-  { key: "notes", label: "Notes", kind: "textarea", wide: true },
+  ...ACUITY_FIELDS,
 ];
+const ACUITY_READING_KEYS = ["left_with_pinhole", "left_without_pinhole", "right_with_pinhole", "right_without_pinhole", "left_with_glasses", "right_with_glasses"] as const;
 const COMPLAINT_FIELDS: FieldSpec<ComplaintDraft>[] = [
   { key: "history", label: "History", kind: "textarea", wide: true },
   { key: "red_flags", label: "Red Flags", kind: "textarea", wide: true },
@@ -119,6 +128,7 @@ const sevaFields = (referralTypes: FormOption[], savedType: string): FieldSpec<S
   { key: "right_with_pinhole_new", label: "Right (with pinhole)", kind: "snellen" },
   { key: "left_with_glasses_new", label: "Left (with glasses)", kind: "snellen" },
   { key: "right_with_glasses_new", label: "Right (with glasses)", kind: "snellen" },
+  { key: "refer_optician", label: "Send to optician", kind: "boolean" },
   { key: "diagnosis", label: "Diagnosis", kind: "textarea", wide: true },
   { key: "referral", label: "Referral Needed", kind: "select", options: toFieldOptions(sevaReferralChoices(referralTypes, savedType)), allowBlank: "No referral" },
   { key: "date_of_referral", label: "Date of Referral", kind: "date" },
@@ -277,6 +287,9 @@ export default function VisitRecordTabs({ visit, canEdit, onSaved, patient, open
   const tbObserved = visit.tb?.status === "observed";
   const tbSpec = useMemo(() => (tbObserved ? tbNoteFields(redFlagItems) : tbFields(redFlagItems)), [redFlagItems, tbObserved]);
 
+  // Readings or "Send to optician" saved at Triage, before the eye check moved to Partner NGO.
+  const va = visit.visual_acuity;
+  const earlierAcuity = Boolean(va && (va.refer_optician === true || ACUITY_READING_KEYS.some((key) => va[key])));
   // Drafts are memoised per visit: sections reset their form whenever the record object changes.
   const drafts = useMemo(() => {
     const { vitals, hef, visual_acuity: va, presenting_complaint: pc, history, seva, physiotherapy, dental, consultation, tb } = visit;
@@ -294,10 +307,13 @@ export default function VisitRecordTabs({ visit, canEdit, onSaved, patient, open
       } as HefDraft),
       tb: tb && ({ status: tb.status, red_flags: tb.red_flags, flag_notes: text(tb.flag_notes), doctor_notes: text(tb.doctor_notes) } as TbDraft),
       acuity: va && ({
-        left_with_pinhole: text(va.left_with_pinhole), left_without_pinhole: text(va.left_without_pinhole),
-        right_with_pinhole: text(va.right_with_pinhole), right_without_pinhole: text(va.right_without_pinhole),
-        left_with_glasses: text(va.left_with_glasses), right_with_glasses: text(va.right_with_glasses),
-        notes: text(va.notes), refer_optician: va.refer_optician === true,
+        suspected_eye_problems: va.suspected_eye_problems === true, notes: text(va.notes),
+        ...(earlierAcuity && {
+          left_with_pinhole: text(va.left_with_pinhole), left_without_pinhole: text(va.left_without_pinhole),
+          right_with_pinhole: text(va.right_with_pinhole), right_without_pinhole: text(va.right_without_pinhole),
+          left_with_glasses: text(va.left_with_glasses), right_with_glasses: text(va.right_with_glasses),
+          refer_optician: va.refer_optician === true,
+        }),
       } as AcuityDraft),
       complaint: pc && ({ ...pc } as ComplaintDraft),
       history: history && ({ ...history } as HistoryDraft),
@@ -305,6 +321,7 @@ export default function VisitRecordTabs({ visit, canEdit, onSaved, patient, open
         left_with_pinhole_new: text(seva.left_with_pinhole_new), left_without_pinhole_new: text(seva.left_without_pinhole_new),
         right_with_pinhole_new: text(seva.right_with_pinhole_new), right_without_pinhole_new: text(seva.right_without_pinhole_new),
         left_with_glasses_new: text(seva.left_with_glasses_new), right_with_glasses_new: text(seva.right_with_glasses_new),
+        refer_optician: seva.refer_optician === true,
         diagnosis: text(seva.diagnosis), referral: text(seva.referral), date_of_referral: text(seva.date_of_referral),
         notes: text(seva.notes),
       } as SevaDraft),
@@ -323,7 +340,7 @@ export default function VisitRecordTabs({ visit, canEdit, onSaved, patient, open
         illness: text(referral.illness), duration: text(referral.duration), reason: text(referral.reason),
       } as ReferralDraft),
     };
-  }, [visit]);
+  }, [visit, earlierAcuity]);
 
   const visitInfoFields: FieldSpec<VisitInfoDraft>[] = [
     { key: "queue_no", label: "Queue Number", kind: "text" },
@@ -450,9 +467,9 @@ export default function VisitRecordTabs({ visit, canEdit, onSaved, patient, open
         <EditableRecordSection
           title="Visual Acuity"
           record={drafts.acuity}
-          fields={ACUITY_FIELDS}
+          fields={earlierAcuity ? EARLIER_ACUITY_FIELDS : ACUITY_FIELDS}
           canEdit={canEdit}
-          emptyDraft={{ left_with_pinhole: "", left_without_pinhole: "", right_with_pinhole: "", right_without_pinhole: "", left_with_glasses: "", right_with_glasses: "", notes: "", refer_optician: false }}
+          emptyDraft={{ suspected_eye_problems: false, notes: "" }}
           onSave={saved((d: AcuityDraft) => saveVisualAcuity({ visit_id: visitId, ...d }))}
         />
         <EditableRecordSection
@@ -485,7 +502,7 @@ export default function VisitRecordTabs({ visit, canEdit, onSaved, patient, open
           canEdit={canEdit}
           emptyDraft={{
             left_with_pinhole_new: "", left_without_pinhole_new: "", right_with_pinhole_new: "", right_without_pinhole_new: "",
-            left_with_glasses_new: "", right_with_glasses_new: "",
+            left_with_glasses_new: "", right_with_glasses_new: "", refer_optician: false,
             diagnosis: "", referral: "", date_of_referral: "", notes: "",
           }}
           onSave={saved((d: SevaDraft) => postSeva({
@@ -498,6 +515,7 @@ export default function VisitRecordTabs({ visit, canEdit, onSaved, patient, open
             diagnosis: d.diagnosis,
             dateOfReferral: d.date_of_referral,
             referral: d.referral,
+            referOptician: d.refer_optician,
             notes: d.notes,
           }, visitId))}
         />

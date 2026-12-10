@@ -40,7 +40,7 @@ test('each station queue holds only the sample, waiting there with the stations 
 test("every station's records for the sample load, filled in", async () => {
   expect(await getPatient(SAMPLE_ID)).toMatchObject({ id: SAMPLE_ID, date_of_birth: expect.any(String) });
   expect(await getVitals(SAMPLE_ID, SAMPLE_ID)).toMatchObject({ bp_systolic: '128', temperature: '36.8' });
-  expect(await getTriageRecord('visual-acuity', SAMPLE_ID, SAMPLE_ID)).toMatchObject({ right_with_pinhole: '6/6' });
+  expect(await getTriageRecord('visual-acuity', SAMPLE_ID, SAMPLE_ID)).toMatchObject({ suspected_eye_problems: true, notes: expect.any(String) });
   expect(await getTriageRecord('presenting-complaint', SAMPLE_ID, SAMPLE_ID)).toMatchObject({ history: expect.stringContaining('Toothache') });
   expect(await getTriageRecord('history', SAMPLE_ID, SAMPLE_ID)).toMatchObject({ past: 'High blood pressure' });
   expect(await getTbScreening(SAMPLE_ID, 't')).toBeNull();

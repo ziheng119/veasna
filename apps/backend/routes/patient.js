@@ -262,6 +262,7 @@ router.get(
           va.left_with_glasses,
           va.right_with_glasses,
           va.refer_optician,
+          va.suspected_eye_problems,
           va.notes AS visual_acuity_notes,
           
           -- Presenting Complaint
@@ -290,6 +291,7 @@ router.get(
           s.diagnosis AS seva_diagnosis,
           s.date_of_referral AS seva_referral_date,
           s.referral AS seva_referral,
+          s.refer_optician AS seva_refer_optician,
           s.notes AS seva_notes,
           
           -- Physiotherapy
@@ -445,6 +447,7 @@ router.get(
                 left_with_glasses: visit.left_with_glasses,
                 right_with_glasses: visit.right_with_glasses,
                 refer_optician: visit.refer_optician,
+                suspected_eye_problems: visit.suspected_eye_problems,
                 notes: visit.visual_acuity_notes,
               }
             : null,
@@ -482,6 +485,7 @@ router.get(
                 diagnosis: visit.seva_diagnosis,
                 date_of_referral: visit.seva_referral_date,
                 referral: visit.seva_referral,
+                refer_optician: visit.seva_refer_optician,
                 notes: visit.seva_notes,
               }
             : null,
