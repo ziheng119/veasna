@@ -98,7 +98,7 @@ gcloud config set run/region asia-southeast1
    connection address straight into Secret Manager, without pasting it anywhere:
 
    ```bash
-   npx neonctl auth
+   npx neonctl login
    npx neonctl projects create --name veasna-demo --region-id aws-ap-southeast-1
    npx neonctl connection-string --project-id <id> --ssl verify-full \
      | tr -d '\n' | gcloud secrets create veasna-demo-database-url --data-file=-
