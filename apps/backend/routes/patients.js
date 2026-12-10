@@ -53,7 +53,11 @@ router.get('/', authenticateToken, requireRole(['any']), async (req, res) => {
           LIMIT 1
         ) AS last_visit_at,
         -- In today's queue here: the open visit and the station it waits at (null when not queued).
-        q.visit_id AS queue_visit_id, q.station AS current_station
+        q.visit_id AS queue_visit_id, q.station AS current_station,
+        -- Finished today and not in the queue: the latest finished visit of today, where the patient
+        -- left (the station they were waiting at when discharged, else the last one they finished),
+        -- and the stations it went to in order (to bring the patient back).
+        f.visit_id AS finished_visit_id, f.station AS finished_station, f.route AS finished_stations
       FROM patients p
       LEFT JOIN LATERAL (
         SELECT v.id AS visit_id, (
@@ -66,6 +70,22 @@ router.get('/', authenticateToken, requireRole(['any']), async (req, res) => {
           AND v.visit_date = $1::date AND v.completed_at IS NULL
         ORDER BY v.id DESC LIMIT 1
       ) q ON TRUE
+      LEFT JOIN LATERAL (
+        SELECT v.id AS visit_id,
+          COALESCE(
+            (SELECT s.station FROM visit_stations s
+             WHERE s.visit_id = v.id AND s.completed_at IS NULL ORDER BY s.position LIMIT 1),
+            (SELECT s.station FROM visit_stations s
+             WHERE s.visit_id = v.id AND s.completed_at IS NOT NULL
+             ORDER BY s.completed_at DESC, s.position DESC LIMIT 1)
+          ) AS station,
+          (SELECT json_agg(s.station ORDER BY s.completed_at NULLS LAST, s.position, s.id)
+           FROM visit_stations s WHERE s.visit_id = v.id) AS route
+        FROM visits v
+        WHERE q.visit_id IS NULL AND v.patient_id = p.id
+          AND v.visit_date = $1::date AND v.completed_at IS NOT NULL
+        ORDER BY v.completed_at DESC, v.id DESC LIMIT 1
+      ) f ON TRUE
       WHERE ${patientOnDaySql('p.id', '$2')}
       ${visitFilter}
       ORDER BY p.english_name ASC

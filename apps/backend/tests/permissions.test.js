@@ -78,7 +78,7 @@ test.each(['/visits','/registration','/patients','/triage/history','/visits/cons
 test.each(['/auth/register','/users','/locations','/patients/1/history','/unknown'])('users cannot bypass via POST %s', path => expect(user('POST', path, PERMISSIONS)).toBe(false));
 
 test.each([
-  ['POST', '/queue/1/stations/triage/complete'], ['POST', '/queue/12/complete'], ['PUT', '/queue/1/stations'], ['PUT', '/queue/1/stations/'],
+  ['POST', '/queue/1/stations/triage/complete'], ['POST', '/queue/12/complete'], ['POST', '/queue/12/reopen'], ['PUT', '/queue/1/stations'], ['PUT', '/queue/1/stations/'],
   ['PUT', '/queue/1/stations/physiotherapy'],
 ])('moving patients through the clinic needs "edit today\'s queue": %s %s', (method, path) => {
   for (const role of ROLES) expect(canAccessApi(role, method, path)).toBe(true);

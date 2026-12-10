@@ -83,7 +83,7 @@ Registers a visit, creating the patient if needed, in one transaction. This is w
 ### Patients
 
 **GET** `patients`
-The Patient List (needs `view_today`): every patient, or with no `view_past` permission only those queued on the account's day. Optional `visit_date=YYYY-MM-DD` returns only patients who had a visit on that date. Each patient includes `last_visit_date` (`YYYY-MM-DD`, or `null`): the most recent day they were seen at a screening, `family` (their family letter, or `null`), and `queue_visit_id` and `current_station` (their open visit in today's queue and the station it waits at; both `null` when they aren't queued, and `current_station` is `null` once every station is done).
+The Patient List (needs `view_today`): every patient, or with no `view_past` permission only those queued on the account's day. Optional `visit_date=YYYY-MM-DD` returns only patients who had a visit on that date. Each patient includes `last_visit_date` (`YYYY-MM-DD`, or `null`): the most recent day they were seen at a screening, `family` (their family letter, or `null`), and `queue_visit_id` and `current_station` (their open visit in today's queue and the station it waits at; both `null` when they aren't queued, and `current_station` is `null` once every station is done). A patient whose visit today is finished or discharged, with no other visit open today, also has `finished_visit_id`, `finished_station` (where they left: the station they were waiting at when discharged, or else the last one they finished) and `finished_stations` (the stations of that visit, in the order they went), so the list can offer to bring them back (`POST queue/{visitId}/reopen`); all three are `null` otherwise.
 
 **GET** `patients/{id}`
 Fetch a patient by ID.
@@ -166,6 +166,9 @@ Preview of the next queue number today: `{ "queue_no": "7" }`. Numbers are seque
 
 **POST** `queue/{visitId}/complete`
 Discharge: remove a visit from every queue regardless of remaining stations. Sets `completed_at` and `last_updated_by` / `last_updated_at`. The visit record is kept. Idempotent if already completed. Family members who were waiting only for this visit move on. Sending a family member elsewhere with `PUT queue/{visitId}/stations` does the same.
+
+**POST** `queue/{visitId}/reopen`
+Body `{ "station": "consultation" }`. Brings a visit finished or discharged today back into screening, e.g. a patient discharged by mistake. `station` must be on the visit's route: it starts afresh (new arrival time, not finished); stations finished after it stay finished, and stations the visit never reached wait after it. Saved forms are kept. Clears `completed_at` and `auto_discharged`, sets `reopened_at` / `reopened_by` (migration `037_reopened_visits.sql`) and `last_updated_by` / `last_updated_at`, and records the old route in `visit_station_route_history`. Family members are not moved. Returns `{ "visit_id", "current_station", "stations" }`. `400` for an unknown station or one not on the route; `404` for an unknown visit; `409` when the visit is still open, is from an earlier day (register a new visit instead), or the patient has another visit open today. Needs `edit_today`. The patient export has a `reopened_at` column.
 
 Each clinic day starts afresh: a visit still open once its day has ended (host calendar) is discharged automatically, at startup, every minute and before `GET analytics/follow-up` answers (`utils/autoDischarge.js`). It gets `completed_at` and `last_updated_at` set to that moment and `auto_discharged: true` (migration `033_auto_discharge.sql`); `last_updated_by` keeps the last person who changed the visit. The patient export has an `auto_discharged` column.
 

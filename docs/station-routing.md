@@ -153,11 +153,34 @@ Good to know:
 
 - Forms and notes already saved at a station are kept when the patient returns to it.
 - Finishing the last station still completes the visit.
-- A discharged visit can't be reopened here. Register a new visit if the patient comes back.
+- A finished or discharged patient isn't in any station queue, so **Send to** can't reach them.
+  Bring them back from the Patient List (see below).
 - Suspected TB is not a stop. It is a flag on the visit that sends the patient to
   Consultation only, and their route can't be changed (see below).
 - If someone else changed the route while you had the dialog open, saving shows a
   conflict message. Close the dialog and open it again to see the current route.
+
+## Bringing a finished patient back
+
+A patient who finished their last station or was discharged today (for example by mistake)
+shows **Finished** in the Patient List's **Current Station** column. To bring them back:
+
+1. Press **Finished** on their row.
+2. Pick the station they go back to. The list shows the stations on their route, in order, with
+   the one where they left already picked: the station they were waiting at when they were
+   discharged, or the last one they finished.
+3. Press **Bring back to [station]**. They join that station's queue as a new arrival, and the
+   app opens them there.
+
+Good to know:
+
+- Forms and notes already saved are kept. Stations they finished after the one picked stay
+  finished. Stations they never reached (if they were discharged early) are still to go, after it.
+- Only today's visits can come back. A patient from an earlier day needs a new visit.
+- Their family isn't moved. Family members still waiting at that station wait for them as usual.
+- It needs the **Edit today's queue** permission. Without it, **Finished** shows but can't be pressed.
+- The visit keeps a record that it was brought back (`visits.reopened_at` and `reopened_by`, also
+  in the patient export), and the route before is saved in `visit_station_route_history`.
 
 ## Suspected TB patients
 

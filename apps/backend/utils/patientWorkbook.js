@@ -35,7 +35,7 @@ const columnGroups = [
     'partner_ngo_right_without_pinhole', 'partner_ngo_right_with_pinhole', 'partner_ngo_right_with_glasses',
   ]],
   ['Pharmacy', ['prescriptions']],
-  ['Visit tracking', ['discharged_at', 'auto_discharged', 'stations', 'last_updated_at']],
+  ['Visit tracking', ['discharged_at', 'auto_discharged', 'reopened_at', 'stations', 'last_updated_at']],
 ];
 
 class WorkbookLimitError extends Error {}

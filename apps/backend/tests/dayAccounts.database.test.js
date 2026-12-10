@@ -35,7 +35,7 @@ const { localDate } = require('../utils/validation');
       INSERT INTO patients (id, english_name) VALUES (1, 'Alice Returning'), (2, 'Bob Earlier');
       CREATE TEMP TABLE visits (id INT PRIMARY KEY, patient_id INT, visit_date DATE, completed_at TIMESTAMP, created_at TIMESTAMP DEFAULT NOW());
       INSERT INTO visits VALUES (10, 1, '2025-01-01', NOW()), (11, 1, '${today}', NULL), (20, 2, '2025-01-01', NOW());
-      CREATE TEMP TABLE visit_stations (visit_id INT, station TEXT, position INT, completed_at TIMESTAMP);
+      CREATE TEMP TABLE visit_stations (id SERIAL PRIMARY KEY, visit_id INT, station TEXT, position INT, completed_at TIMESTAMP);
       CREATE TEMP TABLE audit (author INT REFERENCES users(id));`);
     await client.query(fs.readFileSync(path.join(__dirname, '../migrations/020_day_accounts_form_options.sql'), 'utf8'));
     await client.query(fs.readFileSync(path.join(__dirname, '../migrations/028_account_permissions.sql'), 'utf8'));

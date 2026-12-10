@@ -106,6 +106,9 @@ CREATE TABLE visits (
     completed_at TIMESTAMP NULL,
     -- TRUE when the host discharged it because its day had ended (utils/autoDischarge.js).
     auto_discharged BOOLEAN NOT NULL DEFAULT FALSE,
+    -- Last time a finished visit was brought back into the day's screening, and by whom (037).
+    reopened_at TIMESTAMP NULL,
+    reopened_by INT REFERENCES users(id) ON UPDATE CASCADE,
     last_updated_at TIMESTAMP NOT NULL DEFAULT NOW(),
     last_updated_by INT NOT NULL REFERENCES users(id) ON UPDATE CASCADE,
     created_at TIMESTAMP DEFAULT NOW()

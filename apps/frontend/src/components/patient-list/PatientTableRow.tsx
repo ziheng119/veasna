@@ -6,6 +6,7 @@ import { EyeIcon, TrashIcon } from "@/assets/icons";
 import formatDate from "@/helper/format_date";
 import { PatientInfo } from "@/lib/types/patient";
 import FamilyButton from "./FamilyButton";
+import ReturnToScreeningButton from "./ReturnToScreeningButton";
 import FamilyBadge from "@/components/shared/FamilyBadge";
 import StationBadge from "@/components/shared/StationBadge";
 import { stationLabel, stationPageHref } from "@/constants/stations";
@@ -100,8 +101,11 @@ export function PatientTableRow({ patient, index = 0, allPatients, onViewPatient
                     {patient.last_visit_date || "-"}
                 </td>
                 <td className={CELL}>
-                    {/* Empty when the patient isn't in today's queue. */}
-                    {patient.queue_visit_id && <StationBadge station={patient.current_station} />}
+                    {/* Empty when the patient isn't in today's queue; "Finished" (press to bring them
+                        back) when their visit today is finished or discharged. */}
+                    {patient.queue_visit_id
+                        ? <StationBadge station={patient.current_station} />
+                        : patient.finished_visit_id && <ReturnToScreeningButton patient={patient} onChanged={onFamilyChanged} />}
                 </td>
                 <td className="py-3 pl-4 pr-6 text-sm text-foreground">
                     <div className="flex items-center gap-0.5">

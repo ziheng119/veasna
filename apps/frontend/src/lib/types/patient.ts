@@ -22,6 +22,12 @@ export type PatientInfo = {
     // Patient list only: the open visit in today's queue here and the station it waits at, or null.
     queue_visit_id?: number | null;
     current_station?: StationId | null;
+    // Patient list only: finished today and not in the queue. The finished visit, where they left (the
+    // station they were waiting at when discharged, else the last one they finished), and the stations
+    // it went to in order (to bring them back into screening).
+    finished_visit_id?: number | null;
+    finished_station?: StationId | null;
+    finished_stations?: StationId[] | null;
 }
 
 export type QueuedPatient = {

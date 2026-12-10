@@ -83,10 +83,10 @@ function isRecordEdit(method, path) {
   return method === "PUT" && (/^\/patient\/\d+$/.test(path) || /^\/visits\/\d+(\/(vitals|tb))?$/.test(path));
 }
 // Moving a patient through the clinic: finish a station, change the remaining route or one station
-// on it, or discharge.
+// on it, discharge, or bring a finished visit back into the day's screening.
 function isQueueMovement(method, path) {
   return (
-    (method === "POST" && /^\/queue\/\d+\/(complete|stations\/[a-z]+\/complete)$/.test(path)) ||
+    (method === "POST" && /^\/queue\/\d+\/(complete|reopen|stations\/[a-z]+\/complete)$/.test(path)) ||
     (method === "PUT" && /^\/queue\/\d+\/stations(\/[a-z]+)?$/.test(path))
   );
 }
