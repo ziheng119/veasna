@@ -309,10 +309,14 @@ async function receive(m, c, env, url) {
         await res.body?.cancel();
         throw new Error("Immutable artifact range differs.");
       }
+      // Opened before the first byte arrives: a stream that opened the file itself would drop the
+      // bytes buffered while it was opening if the connection failed meanwhile, and a resume would
+      // then restart from nothing. With the file already open, what was received is kept.
+      const out = await fs.promises.open(file, offset ? "a" : "w", 0o600);
       await pipeline(
         Readable.fromWeb(res.body),
         A.limit(m.size - offset),
-        fs.createWriteStream(file, { flags: offset ? "a" : "w", mode: 0o600 }),
+        out.createWriteStream(),
       );
     }
     // Full AEAD authentication, not merely a successful download request.
