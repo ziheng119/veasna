@@ -21,7 +21,7 @@ const { Client } = require('pg');
       -- Family A at both places; B only at South. South's A must not join North's.
       INSERT INTO patients VALUES (1, 1, 'A', NULL), (2, 1, 'A', NULL), (3, 2, 'A', NULL), (4, 2, 'A', NULL),
         (5, 2, 'B', NULL), (6, 2, 'B', NULL), (7, 1, NULL, NULL);
-      CREATE TEMP TABLE visits (id INT PRIMARY KEY, patient_id INT, location_id INT, visit_date DATE, queue_no TEXT);
+      CREATE TEMP TABLE visits (id INT PRIMARY KEY, patient_id INT, location_id INT, visit_date DATE, queue_no TEXT, with_family_at TEXT, with_family_since TIMESTAMP);
       -- Both places issued number 1 on 2026-11-11.
       INSERT INTO visits VALUES (1, 1, 1, '2026-11-10', '1'), (2, 1, 1, '2026-11-11', '1'), (3, 3, 2, '2026-11-11', '1');
       CREATE TEMP TABLE pharmacy (id INT PRIMARY KEY, location_id INT, drug_name TEXT, stock_count INT, last_updated_at TIMESTAMP,

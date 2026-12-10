@@ -134,3 +134,17 @@ test('a saved, locked form still sends the patient on, without saving again', as
   expect(onSave).not.toHaveBeenCalled();
   expect(completeStation).toHaveBeenCalledWith(5, 'consultation', 't');
 });
+
+test('Save & next skips family members only going along with their family here', async () => {
+  const along = { ...sok, family: 'A', with_family: true };
+  completeStation.mockResolvedValueOnce(move('pharmacy'));
+  await render(React.createElement(SaveAndNextButton, { patient: dara, onSave: async () => true }), [dara, along, chan]);
+  await act(async () => button().props.onClick());
+  expect(onSelectPatient).toHaveBeenCalledWith(chan);
+});
+
+test('a patient only going along with their family is told so: no forms to finish, no Send on', async () => {
+  await render(React.createElement(StationDonePrompt, { patient: { ...dara, family: 'A', with_family: true }, done: true }));
+  expect(renderer.root.findAllByType('button')).toHaveLength(0);
+  expect(text(renderer.root)).toMatch(/Here with family A, not seen at Consult\..*add Consult with Send to/);
+});

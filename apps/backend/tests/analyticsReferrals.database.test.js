@@ -63,7 +63,7 @@ describe('groupReferralLists', () => {
         (2,'Bob',NULL,'M',NULL,NULL,NULL),
         (3,'Beb',NULL,'F','2030-01-01',NULL,NULL),
         (4,'Other day',NULL,'F',NULL,NULL,NULL);
-      CREATE TEMP TABLE visits (id INT, patient_id INT, queue_no TEXT, visit_date DATE, created_at TIMESTAMP, sticker_colour TEXT);
+      CREATE TEMP TABLE visits (id INT, patient_id INT, queue_no TEXT, visit_date DATE, created_at TIMESTAMP, sticker_colour TEXT, with_family_at TEXT, with_family_since TIMESTAMP);
       CREATE TEMP TABLE tb_screening (visit_id INT, status TEXT);
       INSERT INTO tb_screening VALUES (1,'observed'),(2,'flagged');
       UPDATE patients SET family = 'A' WHERE id = 1;

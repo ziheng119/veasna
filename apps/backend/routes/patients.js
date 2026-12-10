@@ -9,6 +9,7 @@ const db = require('../config/db');
 const { authenticateToken, requireRole } = require('../routes/auth');
 const { currentVisitDate } = require('../utils/queueNumber');
 const { patientOnDaySql } = require('../utils/dayScope');
+const { currentStationSql } = require('../utils/stations');
 
 // The Patient List: every patient (an account without view_past: those queued on its day).
 router.get('/', authenticateToken, requireRole(['any']), async (req, res) => {
@@ -53,18 +54,16 @@ router.get('/', authenticateToken, requireRole(['any']), async (req, res) => {
           LIMIT 1
         ) AS last_visit_at,
         -- In today's queue here: the open visit and the station it waits at (null when not queued).
-        q.visit_id AS queue_visit_id, q.station AS current_station,
+        q.visit_id AS queue_visit_id, q.station AS current_station, q.with_family,
         -- Finished today and not in the queue: the latest finished visit of today, where the patient
         -- left (the station they were waiting at when discharged, else the last one they finished),
         -- and the stations it went to in order (to bring the patient back).
         f.visit_id AS finished_visit_id, f.station AS finished_station, f.route AS finished_stations
       FROM patients p
       LEFT JOIN LATERAL (
-        SELECT v.id AS visit_id, (
-          SELECT s.station FROM visit_stations s
-          WHERE s.visit_id = v.id AND s.completed_at IS NULL
-          ORDER BY s.position LIMIT 1
-        ) AS station
+        SELECT v.id AS visit_id, ${currentStationSql('v')} AS station,
+          -- At that station only to go along with their family (utils/familyMoves.js).
+          v.with_family_at IS NOT NULL AS with_family
         FROM visits v
         WHERE v.patient_id = p.id
           AND v.visit_date = $1::date AND v.completed_at IS NULL

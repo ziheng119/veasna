@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import toast from "react-hot-toast";
 import { Check, Loader2, Undo2 } from "lucide-react";
-import { StationId } from "@/constants/stations";
+import { StationId, stationLabel } from "@/constants/stations";
 import { QueuedPatient } from "@/lib/types/patient";
 import { updateVisitStations } from "@/lib/api/queue/stations";
 import { useUserStore } from "@/stores/useUserStore";
@@ -66,6 +66,13 @@ export default function EditStationsDialog({ patient, onClose, onSaved }: EditSt
           <DialogTitle>Send {patient?.english_name || "this patient"} to…</DialogTitle>
           <DialogDescription>Choose the stations this patient still goes to, and in what order. The first one is where they go next. Clinical notes are kept.</DialogDescription>
         </DialogHeader>
+        {/* Going along with their family: their own route changes; adding the family's station has them seen there. */}
+        {patient?.with_family && patient.current_station && (
+          <p className="rounded-md bg-muted px-3 py-2 text-sm text-muted-foreground">
+            They are at {stationLabel(patient.current_station)} with their family, not seen there. Add {stationLabel(patient.current_station)} to
+            see them there now. Otherwise they stay with their family, and their own stations wait.
+          </p>
+        )}
 
         <StationRouteEditor
           route={remaining}

@@ -25,7 +25,7 @@ const { currentVisitDate } = require('../utils/queueNumber');
     await client.connect();
     await client.query(`SET search_path TO pg_temp;
       CREATE TEMP TABLE patients (id INT PRIMARY KEY, english_name TEXT, family TEXT);
-      CREATE TEMP TABLE visits (id INT PRIMARY KEY, patient_id INT, visit_date DATE, completed_at TIMESTAMP, created_at TIMESTAMP DEFAULT NOW());
+      CREATE TEMP TABLE visits (id INT PRIMARY KEY, patient_id INT, visit_date DATE, completed_at TIMESTAMP, created_at TIMESTAMP DEFAULT NOW(), with_family_at TEXT, with_family_since TIMESTAMP);
       CREATE TEMP TABLE visit_stations (id SERIAL PRIMARY KEY, visit_id INT, station TEXT, position INT, completed_at TIMESTAMP);`);
     db.query.mockImplementation((...args) => client.query(...args));
     app = express();

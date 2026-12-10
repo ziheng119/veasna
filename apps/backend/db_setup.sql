@@ -109,6 +109,12 @@ CREATE TABLE visits (
     -- Last time a finished visit was brought back into the day's screening, and by whom (037).
     reopened_at TIMESTAMP NULL,
     reopened_by INT REFERENCES users(id) ON UPDATE CASCADE,
+    -- Going along with the family to a station the patient is not seen at, and since when (038).
+    -- While set, it is the visit's current station (utils/familyMoves.js).
+    with_family_at VARCHAR(30)
+        CONSTRAINT visits_with_family_at_check
+        CHECK (with_family_at IS NULL OR with_family_at IN ('triage', 'consultation', 'physiotherapy', 'dental', 'seva', 'pharmacy')),
+    with_family_since TIMESTAMP NULL,
     last_updated_at TIMESTAMP NOT NULL DEFAULT NOW(),
     last_updated_by INT NOT NULL REFERENCES users(id) ON UPDATE CASCADE,
     created_at TIMESTAMP DEFAULT NOW()

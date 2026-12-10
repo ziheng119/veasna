@@ -10,7 +10,8 @@ const SWEEP_INTERVAL_MS = 60 * 1000;
 // Discharges open visits dated before `today` (YYYY-MM-DD). Resolves to the number discharged.
 async function dischargePastVisits(today = currentVisitDate()) {
   const result = await db.query(
-    `UPDATE visits SET completed_at = NOW(), auto_discharged = TRUE, last_updated_at = NOW()
+    `UPDATE visits SET completed_at = NOW(), auto_discharged = TRUE, with_family_at = NULL, with_family_since = NULL,
+        last_updated_at = NOW()
      WHERE completed_at IS NULL AND visit_date < $1::date`,
     [today]
   );

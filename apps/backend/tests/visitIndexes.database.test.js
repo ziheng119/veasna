@@ -16,7 +16,7 @@ const { Client } = require('pg');
     await client.connect();
     await client.query(`SET search_path TO pg_temp;
       CREATE TEMP TABLE patients (id INT PRIMARY KEY, location_id INT);
-      CREATE TEMP TABLE visits (id INT PRIMARY KEY, patient_id INT, location_id INT, visit_date DATE, queue_no TEXT);
+      CREATE TEMP TABLE visits (id INT PRIMARY KEY, patient_id INT, location_id INT, visit_date DATE, queue_no TEXT, with_family_at TEXT, with_family_since TIMESTAMP);
       INSERT INTO visits VALUES (1, 1, 1, '2026-11-11', '12a'), (2, 2, 1, '2026-11-11', '12A'), (3, 3, 2, '2026-11-11', '12A');`);
   });
   afterAll(async () => { if (client) await client.end(); });

@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 import QueuePatientPicker from "./QueuePatientPicker";
 import NoPatientSelected from "./NoPatientSelected";
 import PatientHeader from "./PatientHeader";
+import { WithFamilyNotice } from "./StationFlow";
 
 // Below this width the queue sits above the open patient (see the grid below).
 const STACKED = "(max-width: 1023.98px)";
@@ -96,7 +97,10 @@ export default function StationSurface({ station, selectedPatient, onSelectPatie
               <div ref={headerRef} className="sticky top-0 z-20 border-b border-border bg-card px-5 py-3">
                 <PatientHeader patient={selectedPatient} />
               </div>
-              {children(selectedPatient)}
+              {/* Here only to go along with their family: no forms, nothing to do for them here. */}
+              {selectedPatient.with_family
+                ? <WithFamilyNotice patient={selectedPatient} station={station} className="m-5" />
+                : children(selectedPatient)}
             </>
           )}
         </div>

@@ -2,7 +2,7 @@
 
 import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import toast from "react-hot-toast";
-import { ArrowRight, Check, CircleCheck, Hourglass, LogOut } from "lucide-react";
+import { ArrowRight, Check, CircleCheck, Hourglass, LogOut, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { StationId, stationLabel } from "@/constants/stations";
 import { completeStation } from "@/lib/api/queue/stations";
@@ -16,7 +16,8 @@ import { cn } from "@/lib/utils";
 // Moving patients on from a station page: "Save & next" on the forms and the "done" prompt both
 // finish the patient's station, send them to their next one, and open the next patient waiting.
 // A family member who is done waits here for the rest of the family; the next patient opened is
-// then usually the next family member, since families sit together in the queue.
+// then usually the next family member, since families sit together in the queue. Family members only
+// going along with the family here (not seen here) are skipped: they move on with the family.
 //
 // Next on a queue card (and "Send to next station") first saves whatever has been typed into the
 // open patient's form, so nothing written is lost. Each form registers itself with
@@ -147,9 +148,10 @@ export function StationFlowProvider({ station, onSelectPatient, children }: Prov
     setDeparture(null);
     const move = await completeStation(patient.visit_id, station, token);
     // The next patient is the first one still to be seen here, in the order shown: not this patient,
-    // not family members who just moved on with them, and not anyone already waiting for family.
+    // not family members who just moved on with them, not anyone already waiting for family, and not
+    // anyone only going along with their family here.
     const gone = new Set([patient.visit_id, ...move.family_moved.map((member) => member.visit_id)]);
-    const next = queue.current.patients.find((other) => !gone.has(other.visit_id) && !other.family_waiting) ?? null;
+    const next = queue.current.patients.find((other) => !gone.has(other.visit_id) && !other.family_waiting && !other.with_family) ?? null;
     onSelectPatient(next);
     toast.success(
       `${stationMoveMessage(patient.english_name || "Patient", move)} ` +
@@ -299,12 +301,34 @@ export function SaveAndNextButton({ patient, onSave, ready = false, locked = fal
 }
 
 /**
+ * In place of the station's forms for a patient who is here only to go along with their family: the
+ * station isn't on their route, so there is nothing to do for them here. To see them here too, add
+ * the station to their route with Send to on their queue card.
+ */
+export function WithFamilyNotice({ patient, station, className }: { patient: QueuedPatient; station: StationId; className?: string }) {
+  return (
+    <div role="status" className={cn("flex items-start gap-3 rounded-lg border border-border bg-muted/60 px-3 py-2.5 text-sm", ENTER_FAST, className)}>
+      <Users className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+      <span>
+        <span className="block font-medium text-foreground">
+          Here with family {patient.family ?? ""}, not seen at {stationLabel(station)}.
+        </span>
+        <span className="block text-muted-foreground">
+          They move on with their family. To see them here too, add {stationLabel(station)} with Send to on their queue card.
+        </span>
+      </span>
+    </div>
+  );
+}
+
+/**
  * Shown once everything needed at this station is saved: offers to send the patient on, which also
  * opens the next patient waiting here.
  */
 export function StationDonePrompt({ patient, done }: { patient: QueuedPatient; done: boolean }) {
   const flow = useStationFlow();
   const [busy, setBusy] = useState(false);
+  if (flow && patient.with_family) return <WithFamilyNotice patient={patient} station={flow.station} />;
   // Moved on from another device, but what was typed here couldn't be saved: the form stays open.
   if (flow?.departure?.visitId === patient.visit_id && flow.departure.draft === "failed") {
     return (

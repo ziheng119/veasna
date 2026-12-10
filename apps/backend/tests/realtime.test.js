@@ -60,8 +60,11 @@ describe('Live list notifications', () => {
     let committed = false;
     const transaction = { release: jest.fn(), query: jest.fn(async sql => {
       if (sql === 'COMMIT') committed = true;
+      // Where the visit is (utils/familyMoves.js openVisits): at Triage, not in a family.
+      if (sql.includes('AS with_family')) return { rows: [{ visit_id: 1, queue_no: '1', station: 'triage', with_family: false, ready: true, tb_flagged: false }] };
       if (sql.includes('FROM visits')) return { rows: [{ id: 1, completed_at: null }] };
-      if (sql.includes('SELECT id, station')) return { rows: [{ id: 1, station: 'triage' }, { id: 2, station: 'seva' }] };
+      // Its stations still to do once Triage is finished.
+      if (sql.includes('completed_at IS NULL ORDER BY position, id')) return { rows: [{ id: 2, station: 'seva' }] };
       return { rows: [] };
     }) };
     db.pool.connect.mockResolvedValue(transaction);
@@ -79,8 +82,11 @@ describe('Live list notifications', () => {
 
   test("every device is told about every change (there is one clinic)", async () => {
     db.pool.connect.mockResolvedValue({ release: jest.fn(), query: jest.fn(async sql => {
+      // Where the visit is (utils/familyMoves.js openVisits): at Triage, not in a family.
+      if (sql.includes('AS with_family')) return { rows: [{ visit_id: 1, queue_no: '1', station: 'triage', with_family: false, ready: true, tb_flagged: false }] };
       if (sql.includes('FROM visits')) return { rows: [{ id: 1, completed_at: null }] };
-      if (sql.includes('SELECT id, station')) return { rows: [{ id: 1, station: 'triage' }, { id: 2, station: 'seva' }] };
+      // Its stations still to do once Triage is finished.
+      if (sql.includes('completed_at IS NULL ORDER BY position, id')) return { rows: [{ id: 2, station: 'seva' }] };
       return { rows: [] };
     }) });
     // An older device still sends the location it had chosen; it is told all the same.

@@ -37,7 +37,7 @@ const VITALS = { height: 160, weight: 50, bmi: 19.5, bp_systolic: 110, bp_diasto
         last_updated_at TIMESTAMP DEFAULT NOW());
       INSERT INTO patients (id, english_name, sex, last_updated_by) VALUES (500, 'Returning Rith', 'M', 1);
       CREATE TEMP TABLE visits (id SERIAL PRIMARY KEY, patient_id INT REFERENCES patients(id), queue_no TEXT,
-        visit_date DATE, sticker_colour TEXT, completed_at TIMESTAMP, last_updated_by INT, created_at TIMESTAMP DEFAULT NOW());
+        visit_date DATE, sticker_colour TEXT, completed_at TIMESTAMP, last_updated_by INT, created_at TIMESTAMP DEFAULT NOW(), with_family_at TEXT, with_family_since TIMESTAMP);
       CREATE TEMP TABLE visit_stations (id SERIAL PRIMARY KEY, visit_id INT, station TEXT, position INT, entered_at TIMESTAMP,
         completed_at TIMESTAMP, family_ready_at TIMESTAMP, last_updated_by INT, last_updated_at TIMESTAMP DEFAULT NOW());
       CREATE TEMP TABLE tb_screening (visit_id INT PRIMARY KEY, status TEXT);

@@ -33,7 +33,7 @@ const db = require("../config/db");
    CREATE TEMP TABLE users (id INT PRIMARY KEY, username TEXT, role TEXT, is_active BOOLEAN, screening_date DATE, permissions TEXT[]);
    INSERT INTO users VALUES (1,'Admin','admin',TRUE),(2,'User','user',TRUE);
    CREATE TEMP TABLE patients (id INT PRIMARY KEY); INSERT INTO patients VALUES (1);
-   CREATE TEMP TABLE visits (id INT PRIMARY KEY, patient_id INT, visit_date DATE);
+   CREATE TEMP TABLE visits (id INT PRIMARY KEY, patient_id INT, visit_date DATE, with_family_at TEXT, with_family_since TIMESTAMP);
    INSERT INTO visits VALUES (1, 1, '${require("../utils/queueNumber").currentVisitDate()}');
    CREATE TEMP TABLE visit_stations (visit_id INT, station TEXT, completed_at TIMESTAMP);`);
       const setup = fs

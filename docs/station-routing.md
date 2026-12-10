@@ -102,28 +102,57 @@ A patient is **done** at a station once everything needed there is saved:
 ### Families move together
 
 Members of a family (see [queue numbers and families](queue-ordering.md#queue-numbers-and-families))
-waiting at the same station move on together, as a unit:
+stay together. They go to every station as one group, even a station only one of them needs.
 
-- When one of them is finished (**Next**, **Save & next** or **Send to next station**),
-  the others waiting at that station are finished there too and go with them to the
-  same next station. If that is a station only the doctor adds (Physiotherapy,
-  Pharmacy) and a member doesn't have it, that member goes to their own next station.
-  When the patient has finished all stations, the others move on to their own next one.
-- **Send to** sends the others waiting at that station to the same station; the
-  station they leave is kept for later or taken off, as it was for the patient.
-- Flagging a member for suspected TB sends them to Consult and takes every family
-  member in that day's queue straight to Consult with them. Their unfinished stations
-  are kept for after Consult. While the flagged member waits at Consult, the family
-  there can't be finished or sent on from Consult (the app says who they are waiting
-  for). Once the doctor clears the flag, finishing any of them takes the whole family
-  on together; the cleared patient follows their own route (Pharmacy if prescribed).
-- A family member at another station, a member flagged for TB (whose route is fixed),
-  or one not in the clinic that day, isn't moved.
-- Any account that may edit today's queue can group families, on Registration and in
-  each station queue.
-- Visits from before this change may still show **Waiting for family**; removing a
-  member, discharging, sending them elsewhere or deleting the patient lets those
-  waiting move on.
+**They wait for each other at each station.**
+
+- Finish each member as usual (**Next**, **Save & next** or **Send to next station**). A
+  member finished while others are still being seen there shows **Waiting for family** and
+  stays in the queue. Their forms can still be opened and changed.
+- Finishing the last member at the station takes the whole family on together.
+
+**They follow whoever needs a station.**
+
+- The family goes to the next station any of them needs, the earliest in clinic order
+  (Triage, Dental, Consult, Physiotherapy, Partner NGO, Pharmacy).
+- Members whose own next station it is are seen there. The others go along: their card shows
+  **With family, not seen here**, the station isn't added to their route, and their own next
+  station waits. Their **Next** is greyed out, and the station's forms aren't shown for them.
+- **Example:** Dad needs Dental, then Consult; Mum and Son need only Consult. After Triage all
+  three go to Dental. Mum and Son are marked as only going along. When Dad is finished at
+  Dental, all three go to Consult.
+- A member is seen only at their own next station, so **Skip for now** still holds: a member
+  who skipped Dental goes along there with the family and is seen at Dental later.
+- A member with no stations left stays with the family, e.g. at Pharmacy while another member
+  collects medicine. Their visits finish together when the family leaves its last station.
+- To see someone who is only going along, press **Send to** on their card and add the station
+  the family is at. They are then seen there, and the family waits for them too. Any other
+  change to their route is saved, and they stay with the family.
+
+**Moving a family, or one member, by hand:**
+
+- **Send to** on a member sends the family at that station to the same station. Members who
+  have it still to do are seen there; the others go along. The station they leave is kept for
+  later or taken off, as it was for the patient.
+- **Discharge** a member, take them out of the family, or delete them, and whoever was waiting
+  for them (or going along with them) moves on. A member taken out of the family while going
+  along goes on to their own next station.
+
+**Suspected TB:**
+
+- Flagging a member sends them to Consult and takes every family member in that day's queue
+  straight to Consult with them. Members with Consult still to do are seen there; the others go
+  along. Their unfinished stations are kept for after Consult.
+- While the flagged member waits at Consult, the family there waits for them, and **Send to**
+  can't take the others away from Consult (the app says who they are waiting for).
+- A flagged member follows their own route only (Consult, then Pharmacy if prescribed) and never
+  goes along elsewhere. Once the doctor clears the flag, they go with the family again.
+
+**Good to know:**
+
+- A family member at another station, or one not in the clinic that day, isn't moved.
+- Any account that may edit today's queue can group families, on Registration and in each
+  station queue.
 
 While a patient is in the clinic, anyone signed in (user or admin) can send them to
 the next station, change which stations they still go to and in what order, or
@@ -221,6 +250,14 @@ Good to know:
   them; register a new visit if they need other stations.
 
 ## Technical details
+
+Families: `apps/backend/utils/familyMoves.js`. A member finished while others at the station are
+still being seen gets `visit_stations.family_ready_at`; the last one finished moves the group on
+(`finishAtStation`, `moveGroupOn`). A member only going along has `visits.with_family_at` (the
+station) and `with_family_since` (migration `038_with_family.sql`): while set, that is the visit's
+current station everywhere (`currentStationSql` in `apps/backend/utils/stations.js`), and the
+visit's own stations in `visit_stations` are left as they were. So `visit_stations` remains a
+record of stations the patient was actually seen at.
 
 `visit_stations.position` holds each visit's own route. Finishing a station moves the
 patient to the next unfinished station by position. Flagging or clearing TB makes

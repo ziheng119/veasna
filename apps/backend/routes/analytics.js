@@ -1,4 +1,5 @@
 const express = require('express');
+const { currentStationSql } = require('../utils/stations');
 const db = require('../config/db');
 const { authenticateToken } = require('./auth');
 const { permissionsFor } = require('../utils/permissions');
@@ -125,7 +126,7 @@ router.get('/', authenticateToken, async (req, res) => {
     const startDate = await periodStart(period, date);
     const { rows } = await db.query(`
       WITH cohort AS (
-        SELECT id, patient_id, completed_at, visit_date FROM visits
+        SELECT id, patient_id, completed_at, visit_date, with_family_at FROM visits
         WHERE visit_date <= $1::date AND ($2::date IS NULL OR visit_date >= $2::date)
       ), consulted AS (
         SELECT v.id, v.patient_id FROM cohort v WHERE EXISTS (
@@ -140,8 +141,12 @@ router.get('/', authenticateToken, async (req, res) => {
       ), station_rows AS (
         SELECT s.*, v.completed_at AS visit_completed_at FROM visit_stations s JOIN cohort v ON v.id=s.visit_id
       ), current_station AS (
-        SELECT DISTINCT ON (visit_id) visit_id, station FROM station_rows
-        WHERE completed_at IS NULL AND visit_completed_at IS NULL ORDER BY visit_id, position
+        -- Where each open visit is now: going along with its family (visits.with_family_at), else its
+        -- first station not finished.
+        SELECT id AS visit_id, with_family_at AS station FROM cohort WHERE completed_at IS NULL AND with_family_at IS NOT NULL
+        UNION ALL
+        (SELECT DISTINCT ON (s.visit_id) s.visit_id, s.station FROM station_rows s JOIN cohort v ON v.id = s.visit_id
+         WHERE s.completed_at IS NULL AND s.visit_completed_at IS NULL AND v.with_family_at IS NULL ORDER BY s.visit_id, s.position)
       ), age_counts AS (
         SELECT CASE WHEN date_of_birth IS NULL OR date_of_birth > $1::date THEN 'Unknown'
           WHEN EXTRACT(YEAR FROM age($1::date, date_of_birth)) < 18 THEN 'Under 18'
@@ -335,7 +340,7 @@ router.get('/follow-up', authenticateToken, async (req, res) => {
     const inPeriod = 'v.visit_date <= $1::date AND ($2::date IS NULL OR v.visit_date >= $2::date)';
     const [open, unsigned] = await Promise.all([
       db.query(`SELECT ${patient},
-          (SELECT s.station FROM visit_stations s WHERE s.visit_id = v.id AND s.completed_at IS NULL ORDER BY s.position LIMIT 1) AS station
+          ${currentStationSql('v')} AS station
         FROM ${visits} WHERE ${inPeriod} AND v.completed_at IS NULL
         ORDER BY v.visit_date, v.created_at, v.id LIMIT ${FOLLOW_UP_LIMIT + 1}`, [date, startDate]),
       db.query(`SELECT ${patient},

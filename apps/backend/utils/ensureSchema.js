@@ -383,7 +383,20 @@ function ensureReopenedVisits() {
   return reopenedVisitsPromise;
 }
 
+// visits.with_family_at / with_family_since: a family member going along with their family to a
+// station they are not seen at (utils/familyMoves.js).
+let withFamilyPromise;
+function ensureWithFamily() {
+  if (!withFamilyPromise) {
+    withFamilyPromise = ensureVisitsCompleted()
+      .then(() => runMigration('038_with_family.sql'))
+      .catch(err => { withFamilyPromise = null; throw err; });
+  }
+  return withFamilyPromise;
+}
+
 module.exports = {
+  ensureWithFamily,
   ensureReopenedVisits,
   ensureEyeCheckAtPartnerNgo,
   ensurePatientNid,
