@@ -72,10 +72,10 @@ test("without 'Edit today's queue' the queue is view-only: Next, Send to and Dis
   }
 });
 
-test.each(['suspected', 'cleared'])('a TB patient (%s) can be discharged once done, but not sent to other stations', async status => {
-  stationPatients = [{ ...tbPatient, tb_status: status, tb_flagged: status === 'suspected', station_done: true, stations: [{ station: 'consultation', completed: false }] }];
+test.each([['suspected', true], ['tb_likely', true], ['cleared', false]])('a TB patient (%s) can be discharged once done; Send to is locked only while flagged', async (status, locked) => {
+  stationPatients = [{ ...tbPatient, tb_status: status, tb_flagged: status !== 'cleared', station_done: true, stations: [{ station: 'consultation', completed: false }] }];
   await act(async () => { renderer = create(React.createElement(QueuePatientPicker, { station: 'consultation', onSelectPatient: jest.fn() })); });
-  expect(button(renderer, 'Send to').props.disabled).toBe(true);
+  expect(Boolean(button(renderer, 'Send to').props.disabled)).toBe(locked);
   expect(button(renderer, 'Discharge').props.disabled).toBeFalsy();
 });
 

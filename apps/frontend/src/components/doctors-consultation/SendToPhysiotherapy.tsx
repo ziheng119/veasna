@@ -4,7 +4,7 @@ import { useEffect, useId, useState } from "react";
 import toast from "react-hot-toast";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
-import { TB_ROUTE_LOCKED_HINT } from "@/constants/tb";
+import { TB_ROUTE_LOCKED_HINT, isTbFlagged } from "@/constants/tb";
 import { setStationNeeded } from "@/lib/api/queue/stations";
 import { QueuedPatient } from "@/lib/types/patient";
 import { useUserStore } from "@/stores/useUserStore";
@@ -29,7 +29,7 @@ export default function SendToPhysiotherapy({ patient, onReferredChange }: Props
   const [queued, setQueued] = useState(stations.some((s) => s.station === "physiotherapy" && !s.completed));
   const [saving, setSaving] = useState(false);
   // A TB patient only goes to Consult (and Pharmacy).
-  const tbPatient = patient.tb_status != null;
+  const tbPatient = isTbFlagged(patient.tb_status);
   useEffect(() => onReferredChange?.(done || queued), [done, queued, onReferredChange]);
 
   const toggle = async (needed: boolean) => {

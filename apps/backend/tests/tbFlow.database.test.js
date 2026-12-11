@@ -135,17 +135,22 @@ const THREE_FLAGS = ['cough_2_weeks', 'fever', 'night_sweats'];
     expect(await pending()).toEqual(['consultation']);
   });
 
-  test.each(['user', 'admin'])("a TB patient's stations cannot be changed, even by %s, before or after clearing", async role => {
+  test.each(['user', 'admin'])("a flagged patient's stations cannot be changed, even by %s; once cleared, Send to works again", async role => {
     await setRoute(`(1,'consultation',1,NOW(),NULL,${USER_ID})`, { flagged: true });
     const reroute = () => asRole(request(app).put('/api/queue/1/stations'), role)
-      .send({ stations: ['triage'], ordered: true, expected_stations: [{ station: 'consultation', completed: false }] });
-    for (const step of ['flagged', 'cleared']) {
-      const res = await reroute();
-      expect(res.status).toBe(409);
-      expect(res.body.error).toMatch(/only go to Consult/);
-      expect(await pending()).toEqual(['consultation']);
-      if (step === 'flagged') await flag({ flagged: false });
-    }
+      .send({ stations: ['consultation', 'dental'], ordered: true, expected_stations: [{ station: 'consultation', completed: false }] });
+    const res = await reroute();
+    expect(res.status).toBe(409);
+    expect(res.body.error).toMatch(/only go to Consult. Clear the TB flag/);
+    const physio = await asRole(request(app).put('/api/queue/1/stations/physiotherapy'), role).send({ needed: true });
+    expect(physio.status).toBe(409);
+    expect(await pending()).toEqual(['consultation']);
+
+    // Flagged by mistake: the doctor clears it at Consult, then adds the stations the patient needs.
+    expect((await flag({ flagged: false })).status).toBe(200);
+    const after = await reroute();
+    expect(after.status).toBe(200);
+    expect(await pending()).toEqual(['consultation', 'dental']);
   });
 
   test("finishing Consultation ends a TB patient's stations", async () => {
