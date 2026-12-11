@@ -5,7 +5,7 @@ import { useRef } from "react";
 import { Button } from "../ui/button";
 import { useConfirm } from "@/hooks/useConfirm";
 
-import { X } from "lucide-react";
+import { UserMinus, X } from "lucide-react";
 import { stationLabel, stationPageHref } from "@/constants/stations";
 import { useRouter } from "next/navigation";
 import { QueuedPatient } from "@/lib/types/patient";
@@ -23,6 +23,7 @@ import { hostToday } from "@/stores/useHostClockStore";
 import { useUserStore } from "@/stores/useUserStore";
 import { canEditSavedData } from "@/lib/permissions";
 import { FamilyBlocks, GroupFamiliesPanel, groupingCardClass, toBlocks, useFamilyGrouping } from "../shared/FamilyGrouping";
+import { NEW_FAMILY } from "@/lib/familyGrouping";
 
 interface Props {
   patients: QueuedPatient[];
@@ -59,6 +60,10 @@ export function PatientQueue({ patients, onRemovePatient, onFamilyChanged }: Pro
     const href = patient.current_station ? stationPageHref(patient.current_station, patient.visit_id) : null;
     const sticker = findSticker(stickerColours, patient.sticker_colour);
     const id = patient.patient_id;
+    // While grouping, a card in a family's box has a button that takes it out of the family (saved
+    // with the rest when the switch is turned off), where Discharge is otherwise.
+    const takeOutShown = grouping && inFamilyBox;
+    const familyName = patient.family === NEW_FAMILY ? "the new family" : `family ${patient.family}`;
     // While grouping, cards are only dragged: clicks do nothing.
     const open = () => {
       if (!grouping && href) router.push(href);
@@ -150,6 +155,30 @@ export function PatientQueue({ patients, onRemovePatient, onFamilyChanged }: Pro
             </Button>
             </span>
           )}
+          {inFamilyBox && canMove && onFamilyChanged && (
+            // Slides in while grouping, in the place of Discharge.
+            <span
+              aria-hidden={!takeOutShown || undefined}
+              className={cn(
+                "flex overflow-hidden transition-[max-width,opacity,margin] duration-200 ease-out motion-reduce:transition-none",
+                takeOutShown ? "max-w-10 opacity-100" : "pointer-events-none -ml-3 max-w-0 opacity-0",
+              )}
+            >
+            <Button
+              data-no-drag
+              tabIndex={takeOutShown ? undefined : -1}
+              type="button"
+              variant="ghost"
+              size="icon"
+              className="-my-2 size-10 text-muted-foreground hover:text-destructive"
+              title={`Take out of ${familyName}`}
+              aria-label={`Take ${patient.english_name || "this patient"} out of ${familyName}`}
+              onClick={() => groupState.takeOut(id)}
+            >
+              <UserMinus className="size-4" />
+            </Button>
+            </span>
+          )}
         </div>
       </div>
     );
@@ -165,7 +194,7 @@ export function PatientQueue({ patients, onRemovePatient, onFamilyChanged }: Pro
         <div className="mt-4 space-y-3">
           <QueueSortControl mode={mode} onChange={setMode} />
           {canMove && onFamilyChanged && (
-            <GroupFamiliesPanel state={groupState} disabled={patients.length === 0} />
+            <GroupFamiliesPanel state={groupState} disabled={patients.length === 0} canTakeOut />
           )}
         </div>
       }

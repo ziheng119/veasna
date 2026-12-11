@@ -1,6 +1,7 @@
 // "Group families" on Today's Queue (components/home/PatientQueue.tsx): while the switch is on, staff
 // drag patients' cards onto each other (or onto a family's box) to make one family, or a family
-// member's card out of its box onto empty space to take them out of the family. Cards are only dragged.
+// member's card out of its box onto empty space (or press its take-out button) to take them out of the
+// family. Cards are only dragged.
 // Each drop is shown at once as it will be saved (previewFamilies). Nothing is saved until the switch is turned off again; then the
 // patients leaving go first (POST /api/family/leave), then the picked patients become one family
 // (POST /api/family/group). A family left with one member is dissolved by the host.

@@ -135,6 +135,36 @@ describe("Today's Queue switch", () => {
     expect(groupFamily).not.toHaveBeenCalled();
   });
 
+  test("the take-out button shows only while grouping, on cards in a family's box; pressing it is like dragging out", async () => {
+    const takeOut = name => renderer.root.find(node => node.type === 'button' && node.props['aria-label'] === `Take ${name} out of family A`);
+    const shown = name => renderer.root.findAll(node => node.type === 'span' && node.props['aria-hidden'] !== true
+      && node.findAll(child => child.type === 'button' && child.props['aria-label'] === `Take ${name} out of family A`).length > 0).length > 0;
+    // Hidden (and out of the tab order) until Group families is switched on; never on cards outside a box.
+    expect(shown('Child Tan')).toBe(false);
+    expect(takeOut('Child Tan').props.tabIndex).toBe(-1);
+    expect(renderer.root.findAll(node => node.type === 'button' && /^Take Sok out/.test(node.props['aria-label'] ?? ''))).toHaveLength(0);
+    await act(async () => toggle().props.onClick());
+    expect(shown('Child Tan')).toBe(true);
+    expect(shown('Mother Tan')).toBe(true);
+    // It doesn't start a drag.
+    expect(takeOut('Child Tan').props['data-no-drag']).toBe(true);
+    await act(async () => takeOut('Child Tan').props.onClick());
+    // Out of the box at once (Mother Tan, left alone, is no longer boxed); saved on switching off.
+    expect(familyBoxes()).toHaveLength(0);
+    expect(leaveFamily).not.toHaveBeenCalled();
+    await act(async () => toggle().props.onClick());
+    expect(leaveFamily).toHaveBeenCalledWith(3, 't');
+    expect(toast.success).toHaveBeenCalledWith('1 patient taken out of their family.');
+  });
+
+  test('taking someone out and pressing Cancel saves nothing', async () => {
+    await act(async () => toggle().props.onClick());
+    await act(async () => renderer.root.find(node => node.type === 'button' && node.props['aria-label'] === 'Take Child Tan out of family A').props.onClick());
+    await act(async () => renderer.root.find(node => node.type === 'button' && label(node) === 'Cancel').props.onClick());
+    expect(familyBoxes()).toHaveLength(1);
+    expect(leaveFamily).not.toHaveBeenCalled();
+  });
+
   test('one patient picked is not a family: nothing is saved', async () => {
     await act(async () => toggle().props.onClick());
     await act(async () => drop(4, 2));
