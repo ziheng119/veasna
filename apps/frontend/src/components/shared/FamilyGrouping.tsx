@@ -2,11 +2,11 @@
 
 // "Group families" for any queue (Today's Queue on Registration, and each station's queue): the
 // switch and its panel, the dotted family boxes, and the drag-and-drop draft behind them. While the
-// switch is on, cards are dragged onto each other or out of their box (src/lib/familyGrouping.ts);
-// turning it off saves.
+// switch is on, cards are dragged onto each other or out of their box (src/lib/familyGrouping.ts),
+// or taken out of their box with a button (Today's Queue); turning it off saves.
 import { ReactNode, RefObject, useCallback, useRef, useState } from "react";
 import toast from "react-hot-toast";
-import { Users } from "lucide-react";
+import { UserMinus, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import FamilyBadge from "./FamilyBadge";
 import { QueuedPatient } from "@/lib/types/patient";
@@ -56,6 +56,11 @@ export function useFamilyGrouping(
     if (target) setDraft((current) => dropOnPatient(current, dragged, target, patientsRef.current));
   }, []);
   const drag = useCardDrag(handleDrop);
+  // The take-out button on a card in a family's box: the same as dragging it out onto empty space.
+  const takeOut = useCallback((patientId: number) => {
+    const patient = patientsRef.current.find((other) => other.patient_id === patientId);
+    if (patient) setDraft((current) => dropOutside(current, patient));
+  }, []);
 
   const cancel = () => {
     setGrouping(false);
@@ -99,7 +104,7 @@ export function useFamilyGrouping(
   }
 
   return {
-    grouping, saving, draft, toggle, cancel, ...drag,
+    grouping, saving, draft, toggle, cancel, takeOut, ...drag,
     shown: grouping ? previewFamilies(patients, draft) : patients,
   };
 }
@@ -132,8 +137,10 @@ function GroupSwitch({ on, disabled, onChange }: { on: boolean; disabled?: boole
 
 // The switch, growing into a highlighted panel while on and shrinking back when off. The height is
 // animated (grid rows 0fr to 1fr), so the search box and the list below glide with it.
-export function GroupFamiliesPanel({ state, disabled }: {
+export function GroupFamiliesPanel({ state, disabled, canTakeOut }: {
   state: ReturnType<typeof useFamilyGrouping>; disabled?: boolean;
+  // The queue's family cards have a take-out button (Today's Queue), so the help mentions it.
+  canTakeOut?: boolean;
 }) {
   const { grouping, saving, draft } = state;
   const picked = draft.selected.length;
@@ -167,7 +174,9 @@ export function GroupFamiliesPanel({ state, disabled }: {
             ? "Saving…"
             : picked >= 2
               ? `${picked} picked. Turn the switch off to group them as one family.`
-              : "Hold and drag a patient onto another patient or a family's box to group them; drag one out of its box onto empty space to take them out. Turn the switch off to save."}
+              : canTakeOut
+                ? <>Hold and drag a patient onto another patient or a family&apos;s box to group them. To take one out, press <UserMinus className="inline size-3.5 align-text-bottom" aria-label="Take out of family" /> on their card or drag it out of its box. Turn the switch off to save.</>
+                : "Hold and drag a patient onto another patient or a family's box to group them; drag one out of its box onto empty space to take them out. Turn the switch off to save."}
         </p>
       </Collapse>
     </div>

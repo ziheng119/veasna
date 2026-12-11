@@ -6,8 +6,33 @@ import { PointerEvent as ReactPointerEvent, useCallback, useRef, useState } from
 // offline on any device). A card is an element with data-drop-id; while dragged it follows the
 // pointer, and the card under the pointer is reported as the drop target (null: none, STAY: its own
 // group's box, EMPTY: empty space in the list). A floating copy follows the pointer, so the list
-// never scrolls or changes size. A press that hardly moves is not a drag: it stays a click.
+// never changes size. Holding the card near the top or bottom edge of the list's scrolling box
+// scrolls it, faster closer to the edge. A press that hardly moves is not a drag: it stays a click.
 const DRAG_THRESHOLD_PX = 6;
+// How close to the scrolling box's top or bottom edge (inside it, or just past it) starts scrolling,
+// and the fastest scroll, in pixels per frame, reached at the edge and beyond.
+const EDGE_ZONE_PX = 64;
+const EDGE_OUTSIDE_PX = 80;
+const MAX_SCROLL_PX = 16;
+
+// The nearest ancestor that scrolls vertically: the queue's list box.
+function scrollingBox(element: HTMLElement): HTMLElement | null {
+  for (let node = element.parentElement; node; node = node.parentElement) {
+    const { overflowY } = getComputedStyle(node);
+    if ((overflowY === "auto" || overflowY === "scroll") && node.scrollHeight > node.clientHeight) return node;
+  }
+  return null;
+}
+
+// Pixels to scroll this frame for a pointer at (x, y): negative up, positive down, 0 outside the
+// edge zones (or beside the box).
+export function edgeScrollStep(box: DOMRect, x: number, y: number): number {
+  if (x < box.left || x > box.right) return 0;
+  const speed = (depth: number) => Math.ceil(MAX_SCROLL_PX * Math.min(1, depth / EDGE_ZONE_PX));
+  if (y < box.top + EDGE_ZONE_PX && y >= box.top - EDGE_OUTSIDE_PX) return -speed(box.top + EDGE_ZONE_PX - y);
+  if (y > box.bottom - EDGE_ZONE_PX && y <= box.bottom + EDGE_OUTSIDE_PX) return speed(y - (box.bottom - EDGE_ZONE_PX));
+  return 0;
+}
 
 // A copy of the card that follows the pointer, fixed over the page: it never widens or scrolls the
 // list, so its scrollbars stay as they are.
@@ -74,7 +99,31 @@ export function useCardDrag(onDrop: (draggedId: number, targetId: number | null)
     let dragging = false;
     let target: number | null = null;
     let ghost: HTMLElement | null = null;
+    let pointer = start;
+    let frame = 0;
+    const box = scrollingBox(card);
     justDragged.current = false;
+
+    const retarget = () => {
+      const next = dropTargetAt(pointer.x, pointer.y, card);
+      if (next !== target) {
+        target = next;
+        setOverId(next);
+      }
+    };
+    // While the pointer is held in an edge zone, scroll a little each frame; the cards move under
+    // the pointer, so the drop target is found again.
+    const autoScroll = () => {
+      frame = 0;
+      if (!box) return;
+      const step = edgeScrollStep(box.getBoundingClientRect(), pointer.x, pointer.y);
+      if (!step) return;
+      const before = box.scrollTop;
+      box.scrollTop += step;
+      if (box.scrollTop === before) return; // already at the top or bottom
+      retarget();
+      frame = requestAnimationFrame(autoScroll);
+    };
 
     const move = (moveEvent: PointerEvent) => {
       const dx = moveEvent.clientX - start.x;
@@ -87,17 +136,17 @@ export function useCardDrag(onDrop: (draggedId: number, targetId: number | null)
         setDraggingId(id);
       }
       ghost!.style.transform = `translate(${dx}px, ${dy}px) scale(1.04) rotate(-1deg)`;
-      const next = dropTargetAt(moveEvent.clientX, moveEvent.clientY, card);
-      if (next !== target) {
-        target = next;
-        setOverId(next);
-      }
+      pointer = { x: moveEvent.clientX, y: moveEvent.clientY };
+      retarget();
+      if (!frame) frame = requestAnimationFrame(autoScroll);
     };
 
     const finish = (dropped: boolean) => {
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", up);
       window.removeEventListener("pointercancel", cancel);
+      if (frame) cancelAnimationFrame(frame);
+      frame = 0;
       if (!dragging) return;
       justDragged.current = true;
       // In case the browser sends no click for this release.

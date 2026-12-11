@@ -57,8 +57,11 @@ registered (a station's queue groups the patients waiting there):
    and the queue settles into its saved order. **Cancel** drops the changes.
 
 Dropping a card on a family's box, or on one of its members, adds it to that whole
-family. To take someone out, drag their card out of the box onto empty space in the
-queue (like an app out of a folder) while the switch is on, then turn it off. Dropping
+family. To take someone out while the switch is on, press the **take out of family** button
+(a person with a minus) on their card in the box (Today's Queue on Registration), or drag
+their card out of the box onto empty space in the queue (like an app out of a folder), then
+turn the switch off. While you hold a card near the top or bottom edge of the queue's list
+(or just past it), the list scrolls, so you can reach patients further up or down. Dropping
 a card outside the queue, or back in its own box, changes nothing. A family left with one person is dissolved. One family is
 grouped at a time.
 
