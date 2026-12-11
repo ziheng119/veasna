@@ -9,7 +9,7 @@ const { authenticateToken, requireRole } = require('../routes/auth');
 const { currentVisitDate, getNextQueueNo } = require('../utils/queueNumber');
 const { STATIONS } = require('../utils/stations');
 const { planStationRoute, setStationNeeded } = require('../utils/stationRoute');
-const { isTbVisit, TB_ROUTE_LOCKED_ERROR } = require('../utils/tb');
+const { isTbFlagged, TB_ROUTE_LOCKED_ERROR } = require('../utils/tb');
 const { lockFamilies, visitExists, openVisits, finishAtStation, releaseFamily, moveFamilyAlong, tbFamilyHold } = require('../utils/familyMoves');
 
 // GET /api/queue?date=...[&station=...]
@@ -196,7 +196,7 @@ router.post('/:visitId/stations/:station/complete', authenticateToken, requireRo
 // PUT /api/queue/:visitId/stations
 // ordered=true treats stations as the explicit remaining route (including repeat stations).
 // The UI supplies its original snapshot to reject stale edits from concurrent users.
-// A visit that was ever flagged for TB only goes to Consultation: its route is refused (409).
+// A visit flagged for TB only goes to Consultation: its route is refused (409) until the flag is cleared.
 router.put('/:visitId/stations', authenticateToken, requireRole(['any']), async (req, res) => {
     const visitId = Number(req.params.visitId);
     const userId = req.user.id;
@@ -222,7 +222,7 @@ router.put('/:visitId/stations', authenticateToken, requireRole(['any']), async 
             await client.query('ROLLBACK');
             return res.status(visit.rows.length ? 409 : 404).json({ error: visit.rows.length ? 'Visit is already completed' : 'Visit not found' });
         }
-        if (await isTbVisit(client, visitId)) {
+        if (await isTbFlagged(client, visitId)) {
             await client.query('ROLLBACK');
             return res.status(409).json({ error: TB_ROUTE_LOCKED_ERROR });
         }
@@ -302,7 +302,7 @@ router.put('/:visitId/stations', authenticateToken, requireRole(['any']), async 
 
 // PUT /api/queue/:visitId/stations/:station - Body: { needed: boolean }
 // Adds one station to the remaining route in clinic order, or removes it: the partner NGO at
-// Triage, Physiotherapy at Consultation. Refused (409) for a TB visit, whose route is fixed, and in
+// Triage, Physiotherapy at Consultation. Refused (409) while the visit is flagged for TB (its route is fixed), and in
 // the cases described at setStationNeeded. Returns { visit_id, stations } (the remaining route).
 router.put('/:visitId/stations/:station', authenticateToken, requireRole(['any']), async (req, res) => {
     const visitId = toPositiveInt(req.params.visitId);
@@ -329,7 +329,7 @@ router.put('/:visitId/stations/:station', authenticateToken, requireRole(['any']
             await client.query('ROLLBACK');
             return res.status(404).json({ error: 'Visit not found' });
         }
-        if (await isTbVisit(client, visitId)) {
+        if (await isTbFlagged(client, visitId)) {
             await client.query('ROLLBACK');
             return res.status(409).json({ error: TB_ROUTE_LOCKED_ERROR });
         }

@@ -19,7 +19,7 @@ import { cn } from "@/lib/utils";
 import { Collapse, FamilyBlocks, GroupFamiliesPanel, groupingCardClass, toBlocks, useFamilyGrouping } from "./FamilyGrouping";
 import ClearTbButton from "./ClearTbButton";
 import DisabledActionHint from "./DisabledActionHint";
-import { TB_ROUTE_LOCKED_HINT } from "@/constants/tb";
+import { TB_ROUTE_LOCKED_HINT, isTbFlagged } from "@/constants/tb";
 import EditStationsDialog from "./EditStationsDialog";
 import { STATION_ICONS, STATION_INK, StationTitle } from "./StationBadge";
 import { useUserStore } from "@/stores/useUserStore";
@@ -330,7 +330,7 @@ export default function QueuePatientPicker({
           const next = nextStation(patient);
           const tbFlagged = !!patient.tb_flagged;
           // Flagged now or cleared: a TB patient only goes to Consult (the server refuses route edits).
-          const routeLocked = patient.tb_status != null;
+          const routeLocked = isTbFlagged(patient.tb_status);
           // Here only to go along with their family: nothing to do here, they move on with them.
           const withFamily = !!patient.with_family;
           // At the last station, Discharge waits until its work is saved ("Done here").

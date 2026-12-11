@@ -73,13 +73,15 @@ async function observeTb(client, visitId, { redFlags = [], notes = '' }, userId)
 // The only station a TB visit is sent to: the doctor sees them at Consultation (in the TB tent).
 // Pharmacy is added after it when the doctor prescribes, and is kept by sendToConsultation.
 const TB_ROUTE = ['consultation'];
-const TB_ROUTE_LOCKED_ERROR = 'This patient was flagged for suspected TB, so they only go to Consult and their stations cannot be changed.';
+const TB_ROUTE_LOCKED_ERROR = 'This patient is flagged for suspected TB, so they only go to Consult. Clear the TB flag at Consult to change their stations.';
 
-// True when the visit was ever flagged for TB (flagged or cleared): its route is then fixed.
+// True while the visit is flagged for TB: its route is then fixed to Consultation. Once the flag
+// is cleared the route can be changed again (e.g. Send to Dental after a flag set by mistake).
 // Red flags only observed at registration don't count.
-async function isTbVisit(client, visitId) {
+async function isTbFlagged(client, visitId) {
   const { rows } = await client.query(
-    "SELECT EXISTS (SELECT 1 FROM tb_screening WHERE visit_id = $1 AND status <> 'observed') AS tb", [visitId]);
+    'SELECT EXISTS (SELECT 1 FROM tb_screening WHERE visit_id = $1 AND status = ANY($2::text[])) AS tb',
+    [visitId, TB_FLAGGED_STATUSES]);
   return Boolean(rows[0]?.tb);
 }
 
@@ -143,6 +145,6 @@ module.exports = {
   clearTbFlag,
   TB_ROUTE,
   TB_ROUTE_LOCKED_ERROR,
-  isTbVisit,
+  isTbFlagged,
   sendToConsultation,
 };

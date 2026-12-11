@@ -14,7 +14,7 @@
 // - Discharging, removing or deleting a member, or a TB flag sending them away, lets whoever was
 //   waiting for them move on (releaseFamily, releasePatient, releaseVisitFamily).
 const { STATIONS } = require('./stations');
-const { isTbVisit, TB_FLAGGED_STATUSES } = require('./tb');
+const { TB_FLAGGED_STATUSES } = require('./tb');
 
 const FAMILY_LOCK_NAMESPACE = 7102;
 
@@ -259,8 +259,7 @@ async function reorderRoute(client, visitId, route, wanted, userId) {
 // has `to` still to do is seen there: it moves to the front of their route, and their station `from`
 // is kept for after it ('keep') or taken off their route ('drop'), as the patient's was. A member
 // without it goes along (it isn't added to their route); their station `from` is kept or taken off
-// the same way. A visit flagged for TB is left alone; one cleared of TB keeps its route and goes
-// along. The caller holds lockFamilies. Returns [{ visit_id, queue_no, next_station }].
+// the same way. A visit flagged for TB is left alone; one cleared of TB moves like any other. The caller holds lockFamilies. Returns [{ visit_id, queue_no, next_station }].
 async function moveFamilyAlong(client, visitId, { from, to, leave }, userId) {
   const place = await visitPlace(client, visitId);
   if (!place?.family) return [];
@@ -269,12 +268,11 @@ async function moveFamilyAlong(client, visitId, { from, to, leave }, userId) {
   const moved = [];
   for (const member of members) {
     if (member.tb_flagged) continue;
-    const fixedRoute = await isTbVisit(client, member.visit_id);
     const { rows: route } = await client.query('SELECT * FROM visit_stations WHERE visit_id = $1 ORDER BY position, id', [member.visit_id]);
     const pending = route.filter((row) => !row.completed_at).map((row) => row.station);
     // The station they leave: where they were seen (not one they only went along to).
     const left = member.with_family ? null : pending[0];
-    if (left && leave === 'drop' && !fixedRoute) {
+    if (left && leave === 'drop') {
       await client.query(
         'INSERT INTO visit_station_route_history (visit_id, previous_stations, requested_stations, last_updated_by) VALUES ($1, $2::jsonb, $3::jsonb, $4)',
         [member.visit_id, JSON.stringify(route), JSON.stringify(pending.slice(1)), userId]
@@ -282,7 +280,7 @@ async function moveFamilyAlong(client, visitId, { from, to, leave }, userId) {
       await client.query('DELETE FROM visit_stations WHERE visit_id = $1 AND station = $2 AND completed_at IS NULL', [member.visit_id, left]);
       pending.shift();
     }
-    if (!fixedRoute && pending.includes(to)) {
+    if (pending.includes(to)) {
       const rest = pending.filter((station) => station !== to);
       await stopGoingAlong(client, member.visit_id, userId);
       await reorderRoute(client, member.visit_id, route, [to, ...rest], userId);

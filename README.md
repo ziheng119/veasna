@@ -181,9 +181,10 @@ A few things worth knowing:
   ticked red flags and TB notes are still saved as noted symptoms: Triage sees them (ticked
   already when it opens **Flag suspected TB**) and they show on Patient Details. A
   flagged patient goes only to the Consult queue, shown in red and marked **TB** in
-  every queue, and their stations can't be changed. The doctor who sees them in the
-  TB tent presses **Clear TB** on their card in the Consult queue (and confirms), then
-  **Next**; their prescriptions then wait at Pharmacy. See
+  every queue, and their stations can't be changed while flagged. The doctor who sees
+  them in the TB tent presses **Clear TB** on their card in the Consult queue (and
+  confirms), then **Next**; their prescriptions then wait at Pharmacy. Once cleared,
+  **Send to** works again, e.g. for a patient flagged by mistake. See
   [suspected TB patients](docs/station-routing.md#suspected-tb-patients).
 - **Prescriptions:** doctors prescribe from the pharmacy's stock on the Consult page.
   The stock is reserved at once. The pharmacy hands it over from **Pharmacy →
