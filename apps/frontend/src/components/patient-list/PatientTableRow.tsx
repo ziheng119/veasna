@@ -6,7 +6,7 @@ import { EyeIcon, TrashIcon } from "@/assets/icons";
 import formatDate from "@/helper/format_date";
 import { PatientInfo } from "@/lib/types/patient";
 import FamilyButton from "./FamilyButton";
-import ReturnToScreeningButton from "./ReturnToScreeningButton";
+import ReturnToScreeningButton, { canBringBack } from "./ReturnToScreeningButton";
 import FamilyBadge from "@/components/shared/FamilyBadge";
 import StationBadge from "@/components/shared/StationBadge";
 import { stationLabel, stationPageHref } from "@/constants/stations";
@@ -46,40 +46,52 @@ export function PatientTableRow({ patient, index = 0, allPatients, onViewPatient
     // account can't take are not shown.
     const isAdmin = useUserStore(state => isAdminRole(state.user?.role));
     const canGroup = useUserStore(state => canEditSavedData(state.user));
-    // While this patient's "Add to family" pop-up is open, the row is highlighted.
+    // While this patient's "Add to family" or "Bring back" pop-up is open, the row is highlighted.
     const [grouping, setGrouping] = useState(false);
+    const [bringingBack, setBringingBack] = useState(false);
     const family = patient.family;
-    // A patient waiting in today's queue opens at their station, selected; anyone else can't be clicked.
+    const name = patient.english_name || "patient";
+    // A patient waiting in today's queue opens at their station, selected. A patient whose visit today
+    // is finished opens "Bring back into screening" (as their Finished badge does). Anyone else can't
+    // be clicked.
     const href = patient.queue_visit_id && patient.current_station
         ? stationPageHref(patient.current_station, patient.queue_visit_id)
         : null;
+    const finished = !patient.queue_visit_id && !!patient.finished_visit_id;
+    const reopenable = finished && canBringBack(patient, canGroup);
+    const clickable = !!href || reopenable;
 
+    const activate = () => {
+        if (href) router.push(href);
+        else if (reopenable) setBringingBack(true);
+    };
     const open = (event: MouseEvent<HTMLTableRowElement>) => {
-        // The action buttons, and the family pop-up (rendered outside the row), handle their own clicks.
+        // The action buttons, and the pop-ups (rendered outside the row), handle their own clicks.
         const target = event.target as Element;
-        if (!href || !event.currentTarget.contains(target) || target.closest("button")) return;
-        router.push(href);
+        if (!clickable || !event.currentTarget.contains(target) || target.closest("button")) return;
+        activate();
     };
     const openWithKey = (event: KeyboardEvent<HTMLTableRowElement>) => {
-        if (href && event.target === event.currentTarget && (event.key === "Enter" || event.key === " ")) {
+        if (clickable && event.target === event.currentTarget && (event.key === "Enter" || event.key === " ")) {
             event.preventDefault();
-            router.push(href);
+            activate();
         }
     };
 
     return (
         <tr
             data-family={family || undefined}
-            aria-current={grouping || undefined}
-            tabIndex={href ? 0 : undefined}
-            aria-label={href ? `Open ${patient.english_name || "patient"} at ${stationLabel(patient.current_station)}` : undefined}
+            aria-current={grouping || bringingBack || undefined}
+            tabIndex={clickable ? 0 : undefined}
+            aria-label={href ? `Open ${name} at ${stationLabel(patient.current_station)}`
+                : reopenable ? `${name} finished today. Bring back into screening` : undefined}
             onClick={open}
             onKeyDown={openWithKey}
             style={{ animationDelay: `${Math.min(index, STAGGERED_ROWS) * 25}ms` }}
             className={cn(
                 "h-16 align-middle transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
                 ENTER_FAST,
-                grouping ? "bg-primary/10 ring-2 ring-inset ring-primary" : href ? "cursor-pointer hover:bg-accent" : "cursor-default",
+                grouping || bringingBack ? "bg-primary/10 ring-2 ring-inset ring-primary" : clickable ? "cursor-pointer hover:bg-accent" : "cursor-default",
             )}
         >
                 <td className={cn(CELL, "relative pl-6")}>
@@ -101,15 +113,16 @@ export function PatientTableRow({ patient, index = 0, allPatients, onViewPatient
                     {patient.last_visit_date || "-"}
                 </td>
                 <td className={CELL}>
-                    {/* Empty when the patient isn't in today's queue; "Finished" (press to bring them
-                        back) when their visit today is finished or discharged. */}
+                    {/* Empty when the patient isn't in today's queue; "Finished" (press it or the row to
+                        bring them back) when their visit today is finished or discharged. */}
                     {patient.queue_visit_id
                         ? <span className="inline-flex flex-wrap items-center gap-1">
                             <StationBadge station={patient.current_station} />
                             {/* Only going along with their family there. */}
-                            {patient.with_family && <span className="text-xs text-muted-foreground">with family</span>}
+                            {patient.with_family && <span className="text-xs text-muted-foreground">accompanying family</span>}
                           </span>
-                        : patient.finished_visit_id && <ReturnToScreeningButton patient={patient} onChanged={onFamilyChanged} />}
+                        : finished && <ReturnToScreeningButton patient={patient} onChanged={onFamilyChanged}
+                            open={bringingBack} onOpenChange={setBringingBack} />}
                 </td>
                 <td className="py-3 pl-4 pr-6 text-sm text-foreground">
                     <div className="flex items-center gap-0.5">

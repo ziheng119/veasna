@@ -1,12 +1,22 @@
-// Patient List: sorting by column (lib/patientSort.ts, PatientTable.tsx) and opening a queued patient
-// at their station (PatientTableRow.tsx).
+// Patient List: sorting by column (lib/patientSort.ts, PatientTable.tsx), opening a queued patient
+// at their station and a finished one's "Bring back into screening" (PatientTableRow.tsx).
 const React = require('react');
 const { act, create } = require('react-test-renderer');
 const push = jest.fn();
 jest.mock('next/navigation', () => ({ useRouter: () => ({ push }) }));
-jest.mock('../src/stores/useUserStore', () => ({ useUserStore: selector => selector({ user: { token: 't', role: 'user' } }) }));
+let account = { token: 't', role: 'user' };
+jest.mock('../src/stores/useUserStore', () => ({ useUserStore: selector => selector({ user: account }) }));
 jest.mock('../src/assets/icons', () => ({ EyeIcon: () => null, TrashIcon: () => null, PersonIcon: () => null }));
 jest.mock('../src/components/patient-list/FamilyButton', () => ({ __esModule: true, default: () => null }));
+// The Finished badge, standing in for the real one: shows whether its pop-up is open.
+jest.mock('../src/components/patient-list/ReturnToScreeningButton', () => {
+  const { createElement } = require('react');
+  return {
+    ...jest.requireActual('../src/components/patient-list/ReturnToScreeningButton'),
+    __esModule: true,
+    default: ({ open, onOpenChange }) => createElement('button', { 'data-finished': true, 'data-open': open, onClick: () => onOpenChange(true) }, 'Finished'),
+  };
+});
 const { sortPatients, nextPatientSort, describeSort, DEFAULT_PATIENT_SORT } = require('../src/lib/patientSort');
 const { PatientTable } = require('../src/components/patient-list/PatientTable');
 const { ArrowDown, ArrowUp } = require('lucide-react');
@@ -130,5 +140,43 @@ describe('the table', () => {
     // The row's own buttons don't open the station.
     await act(async () => click(ann, { closest: () => ({}) }));
     expect(push).not.toHaveBeenCalled();
+  });
+
+  test('a finished patient: the whole row opens "Bring back into screening", for accounts that may move patients', async () => {
+    const dara = person(3, 'Dara', { finished_visit_id: 15, finished_station: 'consultation', finished_stations: ['triage', 'consultation'] });
+    const click = (row, target = {}) => row.props.onClick({ target: { closest: () => null, ...target }, currentTarget: { contains: () => true } });
+    const row = () => renderer.root.findAllByType('tr')[1];
+    const badgeOpen = () => renderer.root.findByProps({ 'data-finished': true }).props['data-open'];
+    // Without "Edit today's queue" the row does nothing (the badge explains why).
+    account = { token: 't', role: 'user', permissions: ['view_today'] };
+    await render([dara]);
+    expect(row().props.className).toMatch(/cursor-default/);
+    await act(async () => click(row()));
+    expect(badgeOpen()).toBe(false);
+    await act(async () => renderer.unmount());
+
+    account = { token: 't', role: 'user', permissions: ['view_today', 'edit_today'] };
+    try {
+      await render([dara]);
+      expect(row().props.className).toMatch(/cursor-pointer/);
+      expect(row().props.tabIndex).toBe(0);
+      expect(row().props['aria-label']).toBe('Dara finished today. Bring back into screening');
+      // The row's own action buttons don't open it.
+      await act(async () => click(row(), { closest: () => ({}) }));
+      expect(badgeOpen()).toBe(false);
+      await act(async () => click(row()));
+      expect(badgeOpen()).toBe(true);
+      expect(row().props['aria-current']).toBe(true);
+      expect(push).not.toHaveBeenCalled();
+      await act(async () => renderer.unmount());
+      // Enter on the focused row opens it too.
+      await render([dara]);
+      const preventDefault = jest.fn();
+      await act(async () => row().props.onKeyDown({ key: 'Enter', target: 'row', currentTarget: 'row', preventDefault }));
+      expect(badgeOpen()).toBe(true);
+      expect(preventDefault).toHaveBeenCalled();
+    } finally {
+      account = { token: 't', role: 'user' };
+    }
   });
 });

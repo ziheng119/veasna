@@ -214,7 +214,7 @@ test('a family member only going along here is marked so; Next is off, Send to a
   stationPatients = [{ ...tbPatient, tb_flagged: false, tb_status: null, family: 'A', with_family: true,
     stations: [{ station: 'triage', completed: true }, { station: 'seva', completed: false }] }];
   await act(async () => { renderer = create(React.createElement(QueuePatientPicker, { station: 'consultation', onSelectPatient: jest.fn() })); });
-  expect(label(renderer.root)).toMatch(/With family, not seen here/);
+  expect(label(renderer.root)).toMatch(/Accompanying family member/);
   // Their own next station is still shown.
   expect(label(renderer.root)).toMatch(/Next: Partner NGO/);
   const next = renderer.root.findAllByType('button').find(node => label(node) === 'Next');

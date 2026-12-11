@@ -20,18 +20,22 @@ interface PatientTableProps {
     onFamilyChanged?: () => void | Promise<unknown>;
 }
 
-// Columns in display order; every one but Actions sorts the list.
+// Columns in display order; every one but Actions sorts the list. Header labels wrap at spaces, so
+// each width fits at least the label's longest word and its sort arrow (and the column's values);
+// on wide screens (2xl) Date of Birth and Current Station get room for one line. The names and
+// address share the rest, at least 122px each at the table's narrowest. (Widths are plain pixels:
+// a fixed-layout table treats max()/calc() widths as automatic.)
 const COLUMNS: SortableColumn<PatientSortKey>[] = [
   { key: 'english_name', label: 'English Name' },
   { key: 'khmer_name', label: 'Khmer Name' },
-  { key: 'date_of_birth', label: 'Date of Birth', width: 'w-[8.5%]' },
-  { key: 'age', label: 'Age', width: 'w-[5%]' },
-  { key: 'sex', label: 'Sex', width: 'w-[5%]' },
-  { key: 'phone_number', label: 'Phone No.', width: 'w-[9.5%]' },
+  { key: 'date_of_birth', label: 'Date of Birth', width: 'w-[128px] 2xl:w-[160px]' },
+  { key: 'age', label: 'Age', width: 'w-[86px]' },
+  { key: 'sex', label: 'Sex', width: 'w-[86px]' },
+  { key: 'phone_number', label: 'Phone No.', width: 'w-[132px]' },
   { key: 'address', label: 'Address' },
-  { key: 'face_id', label: 'Unique ID', width: 'w-[12%]' },
-  { key: 'last_visit_date', label: 'Last Seen', width: 'w-[8.5%]' },
-  { key: 'current_station', label: 'Current Station', width: 'w-[10%]' },
+  { key: 'face_id', label: 'Unique ID', width: 'w-[160px]' },
+  { key: 'last_visit_date', label: 'Last Seen', width: 'w-[132px]' },
+  { key: 'current_station', label: 'Current Station', width: 'w-[152px] 2xl:w-[184px]' },
 ];
 
 // 30% less rounded than the usual card (rounded-xl).
@@ -55,7 +59,7 @@ export function PatientTable({ patients, allPatients = patients, onViewPatient, 
         {/* The scrollbar's room is always kept, so columns don't shift when it comes and goes (e.g.
             while the list loads). */}
         <div ref={scrollRef} className={cn("scroll-below-head overflow-x-auto xl:min-h-0 xl:overflow-y-auto", STABLE_SCROLLBAR)}>
-          <table className="w-full min-w-[1300px] table-fixed">
+          <table className="w-full min-w-[1370px] table-fixed">
             <caption className="sr-only">
               Patients sorted by {COLUMNS.find((column) => column.key === sort.key)?.label}, {describeSort(sort)}
             </caption>

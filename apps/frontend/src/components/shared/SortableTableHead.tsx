@@ -63,7 +63,8 @@ export function SortableTableHead<K extends string>({ columns, sort, onSort, hea
                     : "hover:bg-background/60 hover:text-foreground",
                 )}
               >
-                <span className="truncate">{label}</span>
+                {/* Wraps at spaces rather than being cut off; columns are sized to fit the longest word. */}
+                <span className="min-w-0 leading-tight">{label}</span>
                 {/* Space is kept for the arrow on every column, so headers don't shift when sorting.
                     Keyed on the direction so the arrow replays its entrance when it flips. */}
                 <Arrow key={active ? sort.direction : "idle"} aria-hidden="true"
