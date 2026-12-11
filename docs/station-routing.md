@@ -116,7 +116,7 @@ stay together. They go to every station as one group, even a station only one of
 - The family goes to the next station any of them needs, the earliest in clinic order
   (Triage, Dental, Consult, Physiotherapy, Partner NGO, Pharmacy).
 - Members whose own next station it is are seen there. The others go along: their card shows
-  **With family, not seen here**, the station isn't added to their route, and their own next
+  **Accompanying family member**, the station isn't added to their route, and their own next
   station waits. Their **Next** is greyed out, and the station's forms aren't shown for them.
 - **Example:** Dad needs Dental, then Consult; Mum and Son need only Consult. After Triage all
   three go to Dental. Mum and Son are marked as only going along. When Dad is finished at
@@ -194,7 +194,7 @@ Good to know:
 A patient who finished their last station or was discharged today (for example by mistake)
 shows **Finished** in the Patient List's **Current Station** column. To bring them back:
 
-1. Press **Finished** on their row.
+1. Press their row (anywhere but the action buttons), or **Finished** on it.
 2. Pick the station they go back to. The list shows the stations on their route, in order, with
    the one where they left already picked: the station they were waiting at when they were
    discharged, or the last one they finished.

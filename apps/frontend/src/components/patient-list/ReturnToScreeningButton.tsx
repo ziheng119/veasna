@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
 import { CircleCheck } from "lucide-react";
@@ -26,32 +26,43 @@ interface Props {
   patient: PatientInfo;
   // Called after the patient is back in screening, to reload the list.
   onChanged?: () => void | Promise<unknown>;
+  // Optional: the pop-up's open state, held by the caller so the whole Patient List row can open it.
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+}
+
+// Whether this patient's visit today can be brought back into screening by an account that may move
+// patients (canMove: "Edit today's queue").
+export function canBringBack(patient: PatientInfo, canMove: boolean): boolean {
+  return canMove && !!patient.finished_visit_id && !!patient.finished_stations?.length;
 }
 
 /**
  * "Finished" in the Patient List's Current column, for a patient whose visit today is finished or
- * discharged. Pressing it brings them back into screening (e.g. discharged by mistake): a pop-up asks
+ * discharged. Pressing it (or anywhere on their row) brings them back into screening (e.g. discharged by mistake): a pop-up asks
  * which station, from the ones on their route, with the one where they left picked (where they were
  * waiting when discharged, or the last one they finished). Their saved
  * forms are kept; family members are not moved. Needs "Edit today's queue".
  */
-export default function ReturnToScreeningButton({ patient, onChanged }: Props) {
+export default function ReturnToScreeningButton({ patient, onChanged, open: openProp, onOpenChange }: Props) {
   const router = useRouter();
   const token = useUserStore((state) => state.user?.token);
   const canMove = useUserStore((state) => canEditSavedData(state.user));
   const route = patient.finished_stations ?? [];
   const leftAt = patient.finished_station ?? route[route.length - 1] ?? null;
-  const [open, setOpen] = useState(false);
+  const [ownOpen, setOwnOpen] = useState(false);
+  const open = openProp ?? ownOpen;
+  const setOpen = onOpenChange ?? setOwnOpen;
   const [station, setStation] = useState<StationId | null>(leftAt);
   const [busy, setBusy] = useState(false);
   const name = patient.english_name || patient.khmer_name || "this patient";
   const visitId = patient.finished_visit_id;
-  const disabled = !canMove || !visitId || !route.length;
+  const disabled = !canBringBack(patient, canMove);
 
-  const openDialog = () => {
-    setStation(leftAt);
-    setOpen(true);
-  };
+  // Each time the pop-up opens, the station where they left is picked again.
+  useEffect(() => {
+    if (open) setStation(leftAt);
+  }, [open, leftAt]);
 
   const bringBack = async () => {
     if (!token || !visitId || !station) return;
@@ -78,7 +89,7 @@ export default function ReturnToScreeningButton({ patient, onChanged }: Props) {
         <button
           type="button"
           disabled={disabled}
-          onClick={openDialog}
+          onClick={() => setOpen(true)}
           title={disabled ? undefined : "Bring back into screening"}
           aria-label={`${name} finished today. Bring back into screening`}
           className={cn(

@@ -403,7 +403,7 @@ export default function QueuePatientPicker({
                   </span>
                   {withFamily ? (
                     <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">
-                      <Users className="size-3.5" aria-hidden="true" /> With family, not seen here
+                      <Users className="size-3.5" aria-hidden="true" /> Accompanying family member
                     </span>
                   ) : patient.family_waiting ? (
                     <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-warning-tint px-2 py-0.5 text-xs font-medium text-warning-ink">
