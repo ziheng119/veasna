@@ -74,16 +74,19 @@ function ReferralPage({ referral, patient, visitId, hef, visitDate, logoUrl }: P
       {field("Duration", referral.duration)}
       {referral.reason.trim() && <><h3>Reason for referral</h3><p>{referral.reason}</p></>}
     </section>
-    <p>Yours sincerely,</p>
+    {/* The closing and signature sit at the foot of the page, above the footer. */}
+    <div className="closing">
+      <p>Yours sincerely,</p>
 
-    <div className="signature">
-      <div className="sign-space">{referral.signature && <SignatureImage value={referral.signature} />}</div>
-      <div className="sign-line">Doctor&apos;s signature</div>
-      {/* The doctor chosen in the pop-up, not the account that signed: day accounts are shared. */}
-      <div className="sign-row"><strong>Name</strong><span>{referral.doctorName || BLANK}</span></div>
-      <div className="sign-row"><strong>Date</strong><span>{signedDate || BLANK}</span></div>
-      <div className="sign-row"><strong>Organisation</strong><span>{LETTERHEAD.organisation}</span></div>
-      {!referral.signature && <p className="unsigned">Unsigned draft: sign above by hand.</p>}
+      <div className="signature">
+        <div className="sign-space">{referral.signature && <SignatureImage value={referral.signature} />}</div>
+        <div className="sign-line">Doctor&apos;s signature</div>
+        {/* The doctor chosen in the pop-up, not the account that signed: day accounts are shared. */}
+        <div className="sign-row"><strong>Name</strong><span>{referral.doctorName || BLANK}</span></div>
+        <div className="sign-row"><strong>Date</strong><span>{signedDate || BLANK}</span></div>
+        <div className="sign-row"><strong>Organisation</strong><span>{LETTERHEAD.organisation}</span></div>
+        {!referral.signature && <p className="unsigned">Unsigned draft: sign above by hand.</p>}
+      </div>
     </div>
 
     <footer>{LETTERHEAD.organisation} · Referral for continuing care · Please send any findings back with the patient.</footer>
@@ -98,7 +101,10 @@ export function referralBatchDocumentHtml(referrals: PrintableReferral[], { logo
       @page { size: A4; margin: 12mm 16mm; }
       * { box-sizing: border-box; }
       body { margin: 0; color: #222; font: 11.5pt Georgia, serif; }
-      article { max-width: 180mm; margin: auto; }
+      /* One A4 page high (297mm less the 12mm margins, with 1mm to spare against rounding), so the
+         closing can be pushed to its foot. A longer letter just grows. */
+      article { max-width: 180mm; margin: auto; display: flex; flex-direction: column; min-height: 272mm; }
+      .closing { margin-top: auto; break-inside: avoid; }
       article + article { break-before: page; page-break-before: always; }
       .letterhead { display: flex; align-items: center; gap: 6mm; padding-bottom: 3mm; border-bottom: 2px solid #333; }
       .logo { height: 18mm; width: auto; object-fit: contain; }

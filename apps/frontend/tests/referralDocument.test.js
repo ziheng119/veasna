@@ -75,3 +75,10 @@ test('without a referral date the destinations are printed alone', () => {
   expect(html).toContain('<span>Dentist</span>');
   expect(html).not.toContain('Dentist on');
 });
+
+test('the closing and signature sit at the foot of a one-page-high letter', () => {
+  const html = referralDocumentHtml(referral, { english_name: 'Test Patient' }, 12);
+  expect(html).toContain('min-height: 272mm');
+  expect(html).toContain('.closing { margin-top: auto; break-inside: avoid; }');
+  expect(html).toMatch(/<div class="closing"><p>Yours sincerely,<\/p><div class="signature">/);
+});

@@ -61,8 +61,9 @@ a referral it reads **Open the referral**.
 The printout is one A4 page with the Project Battambang butterfly logo and name, the
 chosen destinations and referral date ("Referred to Preah Ang Duong Hospital on 16 December
 2026"), the patient's details in two columns (with the at-risk card, HEF and NSSF answers
-from registration), the filled-in clinical fields, and the signature with the chosen
-doctor's name, the date and the organisation under it, on the left. The letter is dated the
+from registration), the filled-in clinical fields, and, at the foot of the page,
+"Yours sincerely" and the signature with the chosen doctor's name, the date and the
+organisation under it, on the left. The letter is dated the
 screening day (the visit's date), which is also the day it says the patient was assessed. A referral saved before doctors could be chosen
 leaves the name line blank, to write by hand. Empty fields are left out. To remove the web
 address and date that browsers add to the page edges, turn off "Headers and footers"
