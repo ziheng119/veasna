@@ -11,7 +11,7 @@ const rateLimit = require('express-rate-limit');
 const { createServer } = require('http');
 const db = require('./config/db');
 const { parseOrigins, createOriginCheck, lanAddresses } = require('./config/network');
-const { startMdns } = require('./config/mdns');
+const { startMdns, addressesFor } = require('./config/mdns');
 const { backupStatus, scheduleBackups } = require('./utils/backup');
 const { scheduleAutoDischarge } = require('./utils/autoDischarge');
 const { attachRealtime, notifyListChanges } = require('./realtime');
@@ -62,6 +62,14 @@ app.use('/api', notifyListChanges(io), apiRoutes);
 
 const { hostClock } = require('./utils/hostClock');
 
+// How other devices reach this host, for the web app's "Connect another device" page: the
+// mDNS name (null when MDNS_NAME is empty) and this host's IPv4 address on the asking device's
+// network. Left out behind a hosting proxy (the online demo), where those addresses mean nothing.
+function networkInfo(req) {
+  if (app.get('trust proxy')) return null;
+  return { name: mdns ? mdns.hostname : null, addresses: addressesFor(req.socket.remoteAddress).ipv4 };
+}
+
 // Health check: reports database reachability so a client device can verify the
 // whole path (LAN -> backend -> PostgreSQL) with one request.
 app.get('/health', async (req, res) => {
@@ -80,6 +88,7 @@ app.get('/health', async (req, res) => {
     lastBackup: backupStatus(),
     timestamp: new Date().toISOString(),
     ...hostClock(),
+    network: networkInfo(req),
   });
 });
 
@@ -217,6 +226,11 @@ async function start() {
   for (const address of lanAddresses()) console.log(`  LAN:       http://${address}:${PORT}/health`);
   mdns = startMdns(process.env.MDNS_NAME);
   if (mdns) console.log(`  Name:      http://${mdns.hostname}:${PORT}/health (web app: http://${mdns.hostname}:3001)`);
+  const helpHost = mdns ? mdns.hostname : lanAddresses()[0];
+  if (helpHost) {
+    console.log('  Macs using Chrome: click Allow when asked about devices on local networks.');
+    console.log(`  Help for connecting a device: http://${helpHost}:3001/connect`);
+  }
   console.log(`Allowed frontend origins: ${origins.join(', ')}` +
     (allowLanOrigins ? ' (plus any private-network or .local origin)' : ''));
 }

@@ -103,6 +103,12 @@ shortcut, not a staff link. If a device cannot resolve the local name, use
 `http://<current-host-IP>:3001` as its fallback. See the
 [address explanation](docs/developer-setup-guide.md#http-the-local-name-and-localhost).
 
+On a Mac, Chrome asks once to find devices on local networks: click **Allow**. If it
+shows `ERR_ADDRESS_UNREACHABLE` while Safari works, open
+`http://veasna.local:3001/connect` in Safari for the fix. That page lists the links and
+the steps for each kind of device, and prints as a card for the clinic wall. See
+[Macs and Chrome](docs/performance-and-lan.md#macs-and-chrome).
+
 Before the clinic opens:
 
 - Power on the Deco routers. Give the host laptop a fixed IP in the Deco app (see
@@ -114,6 +120,8 @@ Before the clinic opens:
   bar when their own clock is more than 5 minutes off; correct that device's clock.
 - From another device, open `http://<host-IP>:3000/health`. It should show
   `"database": "ok"`.
+- Print the connect card: open `http://veasna.local:3001/connect` and click **Print this
+  as a card**. Put it up where staff set up devices.
 
 After the clinic closes, back up onto a USB stick: `npm run backup -- E:\veasna-backups`
 (or drag the USB folder onto `backup.cmd`). `npm start` also saves a backup every 2 hours.

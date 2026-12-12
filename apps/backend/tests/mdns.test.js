@@ -34,6 +34,10 @@ describe('mDNS name', () => {
     expect(addressesFor('10.9.9.9', interfaces).ipv4).toEqual(['192.168.68.50', '172.20.32.1']);
   });
 
+  test('matches an IPv4 device seen through an IPv6 socket (::ffff:...)', () => {
+    expect(addressesFor('::ffff:192.168.69.7', interfaces).ipv4).toEqual(['192.168.68.50']);
+  });
+
   test('answers IPv6 with a real address, or NSEC ("IPv4 only") when there is none', () => {
     const both = { ipv4: ['192.168.68.50'], ipv6: ['fe80::7cde:72c4:b7ca:4094'] };
     expect(buildAnswer('veasna.local', new Set(['A']), both)).toEqual({ answers: [A], additionals: [AAAA] });

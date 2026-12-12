@@ -233,6 +233,8 @@ Server listening on port 3000 (all interfaces), production settings from .env.pr
   This host: http://localhost:3000/health
   LAN:       http://192.168.68.50:3000/health
   Name:      http://veasna.local:3000/health (web app: http://veasna.local:3001)
+  Macs using Chrome: click Allow when asked about devices on local networks.
+  Help for connecting a device: http://veasna.local:3001/connect
 ```
 
 The printed LAN address depends on the host's connection **at startup**. If you

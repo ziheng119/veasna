@@ -28,12 +28,14 @@ function family(net) {
 // subnet so virtual adapters (WSL, Hyper-V) are left out. Falls back to every LAN
 // address when none match (e.g. the device is on a routed subnet).
 function addressesFor(remoteAddress, interfaces = os.networkInterfaces()) {
+  // An HTTP server listening on '::' sees IPv4 devices as ::ffff:192.168.x.x.
+  const remote = (remoteAddress || '0.0.0.0').replace(/^::ffff:/i, '');
   const external = Object.values(interfaces).map(nets => (nets || []).filter(net => !net.internal));
   const onRemoteSubnet = external.filter(nets => nets.some(net => {
     if (family(net) !== 4) return false;
     const mask = ipToNumber(net.netmask);
     // >>> 0 keeps the bitwise result unsigned so the two sides compare equal.
-    return ((ipToNumber(net.address) & mask) >>> 0) === ((ipToNumber(remoteAddress || '0.0.0.0') & mask) >>> 0);
+    return ((ipToNumber(net.address) & mask) >>> 0) === ((ipToNumber(remote) & mask) >>> 0);
   }));
   const nets = (onRemoteSubnet.length ? onRemoteSubnet : external).flat();
   return {
