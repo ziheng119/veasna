@@ -35,7 +35,7 @@ function patient() {
 
 function prescriptions() {
   return [{
-    id: SAMPLE_ID, visit_id: SAMPLE_ID, drug_id: null, drug_name: "Paracetamol 500 mg", quantity: 20,
+    id: SAMPLE_ID, visit_id: SAMPLE_ID, drug_id: null, drug_name: "Paracetamol 500 mg", quantity: 20, unit: "pills",
     instructions: "2 tablets up to 4 times a day, after food", status: "pending", prescribed_at: stamp(),
     prescribed_by: "doctor", dispensed_at: null, dispensed_by: null, cancelled_at: null, cancelled_by: null,
     patient_id: SAMPLE_ID, queue_no: "S1", visit_date: today(), ...NAME,

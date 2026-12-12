@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useState } from "react";
+import { formatQuantity } from "@/constants/drugUnits";
 import toast from "react-hot-toast";
 import { Check, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -39,7 +40,7 @@ export default function PendingPrescriptions({ onStockChanged, patient }: Props)
   const [busy, setBusy] = useState<number | null>(null);
 
   const act = async (prescription: Prescription, action: "dispense" | "cancel") => {
-    const label = `${prescription.quantity} × ${prescription.drug_name} for ${prescription.english_name || "this patient"}`;
+    const label = `${formatQuantity(prescription.quantity, prescription.unit)} × ${prescription.drug_name} for ${prescription.english_name || "this patient"}`;
     if (action === "cancel" && !await confirm({
       title: `Cancel ${label}?`,
       description: "The prescription is cancelled and its reserved stock goes back to the pharmacy.",
@@ -98,7 +99,7 @@ export default function PendingPrescriptions({ onStockChanged, patient }: Props)
                 <span className="block font-medium">{p.drug_name}</span>
                 {p.instructions && <span className="block text-xs text-muted-foreground">{p.instructions}</span>}
               </td>
-              <td className="px-4 py-3 text-right font-semibold tabular-nums">{p.quantity}</td>
+              <td className="px-4 py-3 text-right font-semibold tabular-nums">{formatQuantity(p.quantity, p.unit)}</td>
               <td className="px-4 py-3 text-xs text-muted-foreground">
                 {p.visit_date} {time(p.prescribed_at)}
                 {p.prescribed_by && <span className="block">by {p.prescribed_by}</span>}

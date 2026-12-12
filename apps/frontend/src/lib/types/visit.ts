@@ -1,3 +1,4 @@
+import type { DrugUnit } from "@/constants/drugUnits";
 import { TbStatus } from "@/constants/tb";
 import type { StationId } from "@/constants/stations";
 import { Signature } from "./consultation";
@@ -69,6 +70,8 @@ export interface VisitPrescription {
     id: number;
     drug_name: string;
     quantity: number;
+    // The drug's unit when it was prescribed; null for drugs without one and older prescriptions.
+    unit?: DrugUnit | null;
     instructions: string | null;
     status: "pending" | "dispensed" | "cancelled";
     prescribed_at: string;

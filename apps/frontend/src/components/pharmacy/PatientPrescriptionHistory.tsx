@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useMemo, useState } from "react";
+import { formatQuantity } from "@/constants/drugUnits";
 import { Input } from "@/components/ui/input";
 import { useLiveList } from "@/hooks/useLiveList";
 import { getPatientPrescriptions, getPrescriptionPatients } from "@/lib/api/pharmacy/prescriptions";
@@ -104,7 +105,7 @@ export default function PatientPrescriptionHistory() {
                       <span className="block font-medium">{p.drug_name}</span>
                       {p.instructions && <span className="block text-xs text-muted-foreground">{p.instructions}</span>}
                     </td>
-                    <td className="px-4 py-3 text-right font-semibold tabular-nums">{p.quantity}</td>
+                    <td className="px-4 py-3 text-right font-semibold tabular-nums">{formatQuantity(p.quantity, p.unit)}</td>
                     <td className="px-4 py-3">
                       <span className={cn("rounded-full px-2 py-0.5 text-xs font-medium", STATUS_TONES[p.status])}>
                         {PRESCRIPTION_STATUS_LABELS[p.status]}
