@@ -64,7 +64,7 @@ Registers a visit, creating the patient if needed, in one transaction. This is w
 {
   "patientInfo": { "english_name": "Sok Dara", "khmer_name": "សុខ ដារា", "sex": "M", "date_of_birth": "1990-03-07" },
   "vitals": { "height": 165, "weight": 60, "bp_systolic": 120, "bp_diastolic": 80, "temperature": 36.8 },
-  "hef": { "know_of_hef": "yes", "has_hef": "no", "has_nssf": "no", "uses_hef_nssf": "no", "notes": "Too far to the health centre" },
+  "hef": { "has_at_risk_card": "yes", "has_hef": "no", "has_nssf": "no", "uses_hef_nssf": "no", "notes": "Too far to the health centre" },
   "stations": ["triage", "dental", "consultation"],
   "sticker_colour": "light_blue",
   "tb": { "red_flags": ["cough_2_weeks", "fever", "night_sweats"], "notes": "" },
@@ -76,6 +76,7 @@ Registers a visit, creating the patient if needed, in one transaction. This is w
 - `patientInfo.nid` is optional: the Cambodian National Identity Card number, free text up to 50 characters, trimmed; blank is not given, longer is `400`. For a returning patient a blank NID keeps the saved one. Not unique, so records from different hosts merge cleanly (migration `034_patient_nid.sql`). Returned by `GET patient/{id}`, `GET patients`, `GET patients/lookup` and the patient export.
 - The queue number is always the next one for today, assigned under the queue lock so devices registering at once get different numbers. A `visit.queue_no` in the body (sent by older apps) is ignored. The visit date is always the host's today.
 - `hef.has_nssf` and `hef.uses_hef_nssf` are `"yes"` or `"no"` (`400` otherwise). Left out, by an older app, they are saved as `null` (not asked).
+- `hef.has_at_risk_card` ("Does patient have at-risk card?") is `"yes"` or `"no"` (`400` otherwise); left out, by an older app, it is saved as `null`. It replaced `hef.know_of_hef` ("Does patient know about HEF?", `migrations/040_at_risk_card.sql`), which is no longer asked: still accepted from an older app the same way, and `null` otherwise.
 - Families are grouped after registering, from Today's Queue (`POST family/group`). The answer's `family` is the patient's family letter, or `null`.
 - `stations` defaults to `triage`, `dental`, `consultation`; `tb` is optional: with 3 or more red flags it flags the visit for suspected TB, with fewer they are kept as observed symptoms (see TB flag).
 - `sticker_colour` is optional: the id of a sticker colour from `form-options` (`sticker_colours`), or blank/`null` for no sticker. Returned on the visit and in `GET queue` rows.
@@ -125,7 +126,7 @@ The station `POST` endpoints are the same upserts the station pages use. They cr
 Body: any of `queue_no` (letters and digits, e.g. `12`, `12A` or `A12`), `visit_date` (`YYYY-MM-DD`) and `sticker_colour`; omitted fields keep their value. Returns `409` if the queue number is already used on that date. A changed number or date is checked against that date's sequence, leaving this visit out, by the same rule as `POST visits`; an unchanged number is not re-checked. This replaces the old route of the same path, which wrote to a column that does not exist.
 
 **PUT** `visits/{visitId}/vitals`
-Body: `vitals` (`height`, `weight`, `bmi`, `below_3rd_percentile`, `bp_systolic`, `bp_diastolic`, `temperature`, `notes`, validated like registration), `hef` (`know_of_hef`, `has_hef` as booleans, `notes`; `has_nssf` and `uses_hef_nssf` as `true`, `false` or `null` for not asked, kept when left out), or both. A missing record is created.
+Body: `vitals` (`height`, `weight`, `bmi`, `below_3rd_percentile`, `bp_systolic`, `bp_diastolic`, `temperature`, `notes`, validated like registration), `hef` (`has_hef` as a boolean, `notes`; `has_at_risk_card`, `know_of_hef` (no longer asked), `has_nssf` and `uses_hef_nssf` as `true`, `false` or `null` for not asked, kept when left out), or both. A missing record is created.
 
 **PUT** `visits/{visitId}/tb`
 Body: any of `red_flags`, `flag_notes`, `doctor_notes` and `status` (`suspected`, `tb_likely`, `cleared` or `observed`). Everything can be corrected at any time; `cleared` removes the red TB marker from the queues. A first status change recorded here sets `reviewed_by` and `reviewed_at`. If the red flags or status change and the visit stays flagged, it needs 3 or more red flags (`400` otherwise); an older flag with fewer can still have its notes corrected. Returns `404` if the visit was never flagged for TB.
@@ -270,7 +271,7 @@ Save Triage's Visual Acuity for a visit. Body: `visit_id`, optional `suspected_e
 `POST visits/seva/{visit_id}` also takes `referral`: the id of a type on the `seva_referrals` form list (built in: `"cataract_surgery"`, `"seva_general"`), the type the visit was already saved with, or blank/`null` for no referral.
 
 **GET** `visits/referrals?date=YYYY-MM-DD` (or `&from=YYYY-MM-DD&to=YYYY-MM-DD`, or `&all=true`)
-Saved referrals for printing, signed or not, oldest first: one day, a period (both days included) or every date. Needs `print`; without `view_past_visits`, only the account's day. A referral counts on its `referral_date`, or its visit's date when it has none. Each row has the referral fields, `signature`, `signer_name`, `signed_at`, and the patient's `patient_id`, names, `sex`, `address` and `date_of_birth`. `400` unless exactly one of `date`, `from`+`to` or `all=true` is given, or when `from` is after `to`. Never cached.
+Saved referrals for printing, signed or not, oldest first: one day, a period (both days included) or every date. Needs `print`; without `view_past_visits`, only the account's day. A referral counts on its visit's date (the screening day), not its `referral_date` (the day the patient goes to the hospital). Each row has the referral fields, `signature`, `signer_name`, `signed_at`, `visit_date`, the visit's `has_at_risk_card`, `has_hef` and `has_nssf`, and the patient's `patient_id`, names, `sex`, `address` and `date_of_birth`. `400` unless exactly one of `date`, `from`+`to` or `all=true` is given, or when `from` is after `to`. Never cached.
 
 **POST** `visits/referral/{visitId}` `signature` is either drawn strokes (`[[[x, y], ...], ...]`, each 0..1) or an uploaded picture `{ "image": "data:image/png;base64,..." }` (PNG or JPEG, at most 90,000 characters, its contents must match its type); `400` otherwise.
 

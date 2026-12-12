@@ -109,6 +109,19 @@ shows `ERR_ADDRESS_UNREACHABLE` while Safari works, open
 the steps for each kind of device, and prints as a card for the clinic wall. See
 [Macs and Chrome](docs/performance-and-lan.md#macs-and-chrome).
 
+**Android tablets: use the IP address, not `veasna.local`.** Android tablets often can't
+look up `.local` names: Chrome shows "This site can't be reached … DNS address could not be
+found" (`DNS_PROBE_STARTED`). The request fails on the tablet before it reaches the host, so
+nothing on the host can fix it, and turning off Private DNS doesn't help. Instead:
+
+1. Find the host's current address in the **host terminal**: the startup log shows it on
+   the `LAN:` line, e.g. `LAN: http://192.168.68.54:3000/health`. The address is not
+   reserved in the Deco app, so it can change; check it each clinic day.
+2. On the tablet, open that address with port `3001`, e.g. `http://192.168.68.54:3001`
+   (the host's address at the December 2026 clinic), and add it to the home screen.
+
+For any other connection issues, consult Brendan.
+
 Before the clinic opens:
 
 - Power on the Deco routers. Give the host laptop a fixed IP in the Deco app (see

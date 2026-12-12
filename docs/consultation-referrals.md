@@ -32,7 +32,12 @@ a referral it reads **Open the referral**.
 ## Writing, signing and printing a referral
 
 1. Press **Create referral** (or **Edit referral**). Choose the destinations and fill
-   in the details. New referrals are dated today; you can change the date.
+   in the details. Under **Referral date**, choose the day the patient goes to the hospital:
+   **16 December 2026** or **17 December 2026** (none is chosen to start with). The days are
+   fixed in the code (`REFERRAL_DATES` in `apps/frontend/src/constants/referral.ts`); change
+   them there for the next clinic trip. **Condition / illness** grows as you type, so all of
+   it stays visible. **Reason for referral** takes up to 400 characters, with a count under
+   the box, so the letter stays on one page.
    The destinations are the places patients are sent outside the screening on referral
    days: **Preah Ang Duong Hospital** and **Samdech Ov Referral Hospital** (changed on the
    [Station data](station-data.md) page). An optician is not a destination here: Partner NGO
@@ -49,13 +54,16 @@ a referral it reads **Open the referral**.
    signature** to use a picture of your signature (see below). **Clear signature** lets
    you start again. Editing other fields doesn't remove the signature.
 4. **Save referral** saves it, signed or not, as a draft.
-5. **Save & print referral** (admin account only) needs the doctor's name and a
-   signature. It saves first, then opens the print window. If nothing opens, allow pop-ups for the Veasna address in
+5. **Save & print referral** (admin account only) needs the referral date, the doctor's
+   name and a signature. It saves first, then opens the print window. If nothing opens, allow pop-ups for the Veasna address in
    the browser.
 
-The printout is an A4 page with the Project Battambang butterfly logo and name, the
-patient's details, the chosen destinations, the filled-in clinical fields, the signature
-and the chosen doctor's name under it. A referral saved before doctors could be chosen
+The printout is one A4 page with the Project Battambang butterfly logo and name, the
+chosen destinations and referral date ("Referred to Preah Ang Duong Hospital on 16 December
+2026"), the patient's details in two columns (with the at-risk card, HEF and NSSF answers
+from registration), the filled-in clinical fields, and the signature with the chosen
+doctor's name, the date and the organisation under it, on the left. The letter is dated the
+screening day (the visit's date), which is also the day it says the patient was assessed. A referral saved before doctors could be chosen
 leaves the name line blank, to write by hand. Empty fields are left out. To remove the web
 address and date that browsers add to the page edges, turn off "Headers and footers"
 in the print dialog.
@@ -98,8 +106,8 @@ Printing referrals, one or many at once, is for the **admin** and accounts with 
 **Print and download** permission; the buttons are not shown to anyone else.
 
 **Print referrals**, at the right of the search row on the Consult page, opens a small
-pop-up. **Today** is chosen; pick **A date** to print another day's referrals. It
-prints every saved referral for that day. You don't need to select a patient first.
+pop-up. **Today** is chosen; pick **A date** to print another screening day's referrals.
+It prints every saved referral for patients screened that day. You don't need to select a patient first.
 
 On **Analytics**, press **Print referral letters** on the **Visits with referrals** card.
 There you can also choose **A period** (both days included) or **All dates**.
@@ -107,8 +115,8 @@ There you can also choose **A period** (both days included) or **All dates**.
 - Referrals are kept in the database, so any day's can be printed later.
 - It includes discharged patients and unsigned drafts. Drafts are clearly marked
   **Unsigned draft**.
-- It uses the referral's date (or the visit date, if the referral has no date), and
-  prints the oldest first.
+- It uses the visit date (the screening day), not the referral date (the day at the
+  hospital), and prints the oldest first.
 - Unsaved changes on screen are not included. Printing never changes any record.
 - Each referral starts on a new page. Long text continues onto more pages rather
   than being cut off.
