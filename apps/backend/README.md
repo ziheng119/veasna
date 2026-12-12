@@ -104,6 +104,30 @@ spread across the stations (Triage, Dental, Consult, Physiotherapy, the partner 
 Pharmacy, with two prescriptions waiting to be dispensed), and one visit is already
 discharged. Running it again skips anything already added, and gives stations to demo
 visits added by an older version that had none.
+The pharmacy stock is the clinic's December 2026 stock-take
+(`scripts/data/stocktake-2026-12.json`).
+
+### Importing a stock-take
+
+`scripts/importStocktake.js` loads a stock-take file (by default
+`scripts/data/stocktake-2026-12.json`: 70 drugs from the "Drugs (Combined)" sheet of
+*Logs Stocktaking.xlsx*, each a whole number of pills, bottles, tubes, inhalers or sachets,
+with that count as its total stock level). It only previews unless you add `--apply`, and
+then makes every change in one transaction. Start the server once on this version first, so
+the database has the drug units (migration 039).
+
+```bash
+cd apps/backend
+node scripts/importStocktake.js --remove "panadol;antibiotics;cream"          # preview
+node scripts/importStocktake.js --remove "panadol;antibiotics;cream" --apply  # import
+```
+
+A drug already in the pharmacy (same name) takes the stock-take's count and unit, like a
+stock-take in the app. `--remove "<name>;<name>"` deletes drugs that were never prescribed
+or dispensed (e.g. placeholders). `--replace` instead removes every drug, cancelling its
+pending prescriptions, and adds the whole stock-take (the online demo's sample drugs).
+`--user <username>` names who the changes are recorded as (default: the first active admin);
+`--file <json>` loads another stock-take.
 
 ### Updating an existing database
 
