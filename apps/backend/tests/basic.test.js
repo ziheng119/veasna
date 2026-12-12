@@ -24,6 +24,26 @@ describe('Basic API Tests', () => {
     expect(body.utc_offset_minutes).toBe(-new Date().getTimezoneOffset());
   });
 
+  test('Health check says how other devices reach this host, for the Connect page', async () => {
+    db.query.mockResolvedValueOnce({ rows: [{ '?column?': 1 }] });
+    const { body } = await request(app).get('/health');
+    // No mDNS name in tests (MDNS_NAME starts only with the real server).
+    expect(body.network.name).toBeNull();
+    expect(Array.isArray(body.network.addresses)).toBe(true);
+    for (const address of body.network.addresses) expect(address).toMatch(/^\d+\.\d+\.\d+\.\d+$/);
+  });
+
+  test('Health check leaves out network details behind a hosting proxy (the online demo)', async () => {
+    db.query.mockResolvedValueOnce({ rows: [{ '?column?': 1 }] });
+    app.set('trust proxy', 1);
+    try {
+      const { body } = await request(app).get('/health');
+      expect(body.network).toBeNull();
+    } finally {
+      app.set('trust proxy', false);
+    }
+  });
+
   test('Health check returns 503 when PostgreSQL is unreachable', async () => {
     db.query.mockRejectedValueOnce(new Error('connect ECONNREFUSED'));
     const response = await request(app).get('/health');

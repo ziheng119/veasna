@@ -43,6 +43,11 @@ than their own clock to tell that a sign-in has expired.
 Devices use it for anything dated "today" (referral dates, printing, ages, analytics),
 because a device that has been offline often has the wrong clock.
 
+**Host network.** `/health` also returns `network`: `{ "name": "veasna.local", "addresses": ["192.168.68.50"] }`,
+the host's mDNS name (`null` when `MDNS_NAME` is empty) and its IPv4 address on the asking
+device's network. The web app's `/connect` page builds its links from it. `network` is `null`
+behind a hosting proxy (`TRUST_PROXY` set, as on the online demo).
+
 **POST** `auth/register`, **POST** `users`
 Always `403`: account creation is disabled.
 

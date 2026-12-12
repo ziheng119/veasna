@@ -14,6 +14,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
@@ -110,6 +111,11 @@ export default function Login() {
           <Button type="submit" className="w-full" disabled={isSubmitting}>
             {isSubmitting ? "Signing in..." : "Sign in"}
           </Button>
+
+          <p className="text-center text-sm text-muted-foreground">
+            Connecting another device?{" "}
+            <Link href="/connect" className="font-medium text-primary hover:underline">Help</Link>
+          </p>
         </CardContent>
       </Card>
     </form>

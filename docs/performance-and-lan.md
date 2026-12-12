@@ -177,8 +177,18 @@ Tablets and other laptops only need a browser:
 1. Join the Deco Wi-Fi (the main network, not guest).
 2. Open `http://veasna.local:3001` and bookmark it. If it doesn't load on that device
    (some Android tablets), use `http://192.168.68.50:3001` instead.
+3. **Macs using Chrome:** the first time, macOS asks whether Chrome may find devices on
+   local networks. Click **Allow**. If someone clicked Don't Allow, Chrome shows
+   `ERR_ADDRESS_UNREACHABLE` for every address, while Safari still works (see
+   [Macs and Chrome](#macs-and-chrome)).
 
 Nothing needs installing or configuring on them.
+
+**Connect page.** `http://veasna.local:3001/connect` (also linked from the sign-in page
+as "Connecting another device? Help") shows the links for the clinic Wi-Fi, with the
+host's current IP, and the steps for each kind of device. It opens without signing in.
+Print it before the clinic opens with **Print this as a card** and put it up where staff
+set up devices.
 
 **Optional extra frontend laptop.** To run a copy of the web app on another laptop
 with the project installed, set its `apps/frontend/.env.production` to the **host's**
@@ -383,9 +393,28 @@ remain the same afterwards even if the host receives another IP.
 
 | Device | `.local` names |
 | --- | --- |
-| Windows, macOS, iPhone, iPad | Usually supported; test the actual OS/browser, local-network permissions and multicast path. |
+| Windows, macOS, iPhone, iPad | Usually supported; test the actual OS/browser, local-network permissions and multicast path. On a Mac, Chrome needs local network access (see below); Safari doesn't. |
 | Android | Depends on the phone and Chrome version. Test each tablet; use the IP if it doesn't load. |
 | Linux | Requires a working mDNS resolver, such as Avahi. Test the actual device. |
+
+### Macs and Chrome
+
+macOS lets an app reach devices on the local network only after it has been allowed to.
+Safari is always allowed. Chrome asks once: "Google Chrome would like to find devices on
+local networks". If someone clicks **Don't Allow**, Chrome can't reach the host by name
+or by IP and shows `ERR_ADDRESS_UNREACHABLE` (or `DNS_PROBE_FINISHED_NO_INTERNET` for
+`veasna.local`). Nothing on the host can change this, because the request never leaves
+that Mac.
+
+To fix it on that Mac:
+
+1. Open `http://veasna.local:3001/connect` in **Safari** and click **Open Privacy &
+   Security settings**, or open System Settings → Privacy & Security yourself.
+2. Click **Local Network** and turn on **Google Chrome**.
+3. Quit Chrome (Cmd+Q) and open it again.
+
+On macOS 26 the button stops at Privacy & Security; older versions may open the Local
+Network list directly.
 
 ## Keeping the connection stable
 
@@ -412,6 +441,7 @@ remain the same afterwards even if the host receives another IP.
 | The Deco app can't find the Decos at the clinic | The phone is using mobile data because the Wi-Fi has no internet | Connect to the Deco Wi-Fi, stay connected without internet, and turn off mobile data. |
 | Two devices keep dropping off | They have the same address, usually because one was typed in manually in Windows | Set both back to automatic (DHCP) and use an Address Reservation instead. |
 | `veasna.local` doesn't load, but the IP does | The device doesn't support `.local` names (some Android), UDP 5353 is blocked on the host, or `MDNS_NAME` is empty | Use the IP on that device. On the host, add the mDNS firewall rule and check the startup log shows `Name:`. |
+| On a Mac, Safari opens the app but Chrome shows `ERR_ADDRESS_UNREACHABLE` (or `DNS_PROBE_FINISHED_NO_INTERNET`) | Chrome was refused local network access on that Mac | Turn on Chrome in System Settings → Privacy & Security → Local Network, then quit and reopen Chrome ([Macs and Chrome](#macs-and-chrome)). |
 | `veasna.local` opens another clinic's laptop | Two hosts on one network use the same `MDNS_NAME` | Give each host its own name, e.g. `veasna-clinic2`. |
 | `veasna.local` opens the web app, but sign-in or data fails | `NEXT_PUBLIC_BACKEND_URL` points at an old IP, or `ALLOW_LAN_ORIGINS` is `false` | Unset `NEXT_PUBLIC_BACKEND_URL` in `apps/frontend/.env.production` and rebuild, and set `ALLOW_LAN_ORIGINS=true` in `apps/backend/.env.production`. |
 | `npm run dev` talks to the clinic IP, or a clinic build to `localhost` | `NEXT_PUBLIC_BACKEND_URL` is set in `apps/frontend/.env.local`, which wins in both modes | Move it to `.env.development` or `.env.production` ([development and clinic settings](#development-and-clinic-settings)). |
