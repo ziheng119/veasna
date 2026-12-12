@@ -3,19 +3,57 @@ import { can, isAdmin as isAdminRole } from "@/lib/permissions";
 import { Drug } from "@/lib/types/drug"
 import { StockStatusBadge } from "./StockStatusBadge"
 import { StockCountInput } from "./StockCountInput"
+import { DrugUnitSelect } from "./DrugUnitSelect"
 import { TrashIcon, EditIcon } from "@/assets/icons"
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { Check, X } from "lucide-react"
+import { DrugUnit, formatQuantity, stockPercent, unitWord } from "@/constants/drugUnits"
 
 interface DrugTableRowProps {
     drug: Drug
     onStockCountChange: (drugId: number, newCount: number) => void
     onDrugNameChange: (drugId: number, newName: string) => void
+    onUnitChange: (drugId: number, unit: DrugUnit) => void
+    onStockLevelChange: (drugId: number, level: number) => void
     onDeleteDrug: (drugId: number) => void
 }
 
-export function DrugTableRow({ drug, onStockCountChange, onDrugNameChange, onDeleteDrug }: DrugTableRowProps) {
-    // Renaming and stock counts: the "Pharmacy stock" permission. Deleting a drug: the admin only.
+const available = (drug: Drug) => drug.available_count ?? drug.stock_count ?? 0;
+
+// The total stock level, saved when the field loses focus or Enter is pressed. Only a whole
+// number above 0 is saved; anything else puts the saved value back.
+function StockLevelInput({ drug, onSave }: { drug: Drug; onSave: (level: number) => void }) {
+    const saved = drug.total_stock_level ?? null;
+    const [value, setValue] = useState(saved === null ? "" : String(saved));
+    useEffect(() => setValue(saved === null ? "" : String(saved)), [saved]);
+
+    const save = () => {
+        const level = Number(value);
+        if (value.trim() && Number.isInteger(level) && level > 0) {
+            if (level !== saved) onSave(level);
+        } else {
+            setValue(saved === null ? "" : String(saved));
+        }
+    };
+
+    return (
+        <input
+            type="number"
+            min={1}
+            step={1}
+            value={value}
+            placeholder="Not set"
+            aria-label={`Total stock level of ${drug.drug_name}`}
+            onChange={(e) => setValue(e.target.value)}
+            onBlur={save}
+            onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }}
+            className="w-24 px-2 py-1 text-center text-sm border border-border rounded-md bg-background focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+        />
+    );
+}
+
+export function DrugTableRow({ drug, onStockCountChange, onDrugNameChange, onUnitChange, onStockLevelChange, onDeleteDrug }: DrugTableRowProps) {
+    // Renaming, units, levels and stock counts: the "Pharmacy stock" permission. Deleting a drug: the admin only.
     const canManage = useUserStore(state => can(state.user, "pharmacy"));
     const isAdmin = useUserStore(state => isAdminRole(state.user?.role));
     const [isEditingName, setIsEditingName] = useState(false);
@@ -40,6 +78,11 @@ export function DrugTableRow({ drug, onStockCountChange, onDrugNameChange, onDel
         if (e.key === "Enter") handleSaveName();
         if (e.key === "Escape") handleCancelEdit();
     };
+
+    const stock = drug.stock_count ?? 0;
+    const level = drug.total_stock_level ?? null;
+    const reserved = drug.reserved_count ?? 0;
+    const percent = stockPercent(available(drug), level);
 
     return (
         <tr className="group hover:bg-accent/50 transition-colors duration-150">
@@ -74,10 +117,23 @@ export function DrugTableRow({ drug, onStockCountChange, onDrugNameChange, onDel
             )}
           </td>
           <td className="px-6 py-4">
-            <div className="flex items-center gap-3">
-              <span className="text-sm font-semibold text-foreground w-12">{drug.stock_count ?? 0}</span>
-              <StockStatusBadge count={drug.stock_count ?? 0} />
+            {canManage
+              ? <DrugUnitSelect value={drug.unit} onChange={(unit) => onUnitChange(drug.id, unit)}
+                  placeholder="Not set" aria-label={`Unit of ${drug.drug_name}`} className="w-28 py-1" />
+              : <span className="text-sm text-foreground">{drug.unit ? unitWord(2, drug.unit) : "Not set"}</span>}
+          </td>
+          <td className="px-6 py-4">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <span className="text-sm font-semibold tabular-nums text-foreground">
+                {level !== null ? `${stock} of ${formatQuantity(level, drug.unit)}` : formatQuantity(stock, drug.unit)}
+              </span>
+              <StockStatusBadge count={available(drug)} totalStockLevel={level} />
             </div>
+            <p className="mt-1 text-xs text-muted-foreground tabular-nums">
+              {percent !== null
+                ? reserved > 0 ? `${percent}% available (${reserved} reserved)` : `${percent}%`
+                : reserved > 0 ? `${reserved} reserved · no total stock level yet` : "No total stock level yet"}
+            </p>
           </td>
           <td className="px-6 py-4">
             {canManage
@@ -86,6 +142,11 @@ export function DrugTableRow({ drug, onStockCountChange, onDrugNameChange, onDel
                   onCountChange={(newCount) => onStockCountChange(drug.id, newCount)}
                 />
               : <span className="text-xs text-muted-foreground">Needs &quot;Pharmacy stock&quot;</span>}
+          </td>
+          <td className="px-6 py-4">
+            {canManage
+              ? <StockLevelInput drug={drug} onSave={(newLevel) => onStockLevelChange(drug.id, newLevel)} />
+              : <span className="text-sm tabular-nums text-foreground">{level ?? "Not set"}</span>}
           </td>
           <td className="px-6 py-4">
             {isAdmin && <button

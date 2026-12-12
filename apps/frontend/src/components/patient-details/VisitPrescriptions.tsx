@@ -1,6 +1,7 @@
 "use client";
 
 import { VisitPrescription } from "@/lib/types/visit";
+import { formatQuantity } from "@/constants/drugUnits";
 import { cn } from "@/lib/utils";
 
 const STATUS: Record<VisitPrescription["status"], { label: string; tone: string }> = {
@@ -39,7 +40,7 @@ export default function VisitPrescriptions({ prescriptions }: { prescriptions: V
             <li key={p.id} className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1 py-3 first:pt-0 last:pb-0">
               <div className="min-w-0 flex-1">
                 <p className={cn("font-medium", p.status === "cancelled" && "text-muted-foreground line-through decoration-muted-foreground/60")}>
-                  {p.drug_name} <span className="tabular-nums text-muted-foreground">× {p.quantity}</span>
+                  {p.drug_name} <span className="tabular-nums text-muted-foreground">× {formatQuantity(p.quantity, p.unit)}</span>
                 </p>
                 {p.instructions?.trim() && <p className="text-sm">{p.instructions}</p>}
                 <p className="mt-0.5 text-xs text-muted-foreground">{prescriptionTrail(p)}</p>

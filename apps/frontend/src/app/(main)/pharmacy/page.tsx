@@ -1,6 +1,7 @@
 "use client"
 
 import { StationTitle } from "@/components/shared/StationBadge";
+import { formatQuantity } from "@/constants/drugUnits"
 import React, { useEffect, useRef, useState } from "react"
 import { Drug, PharmacyStats } from "@/lib/types/drug"
 import { getDrugs, getPharmacyStats, dispenseDrug } from "@/lib/api/pharmacy/pharmacy"
@@ -80,7 +81,7 @@ export default function Pharmacy() {
           const newStats = await getPharmacyStats();
           setStats(newStats);
         }
-        toast.success(`Dispensed ${quantity}x ${drug.drug_name}. ${updatedDrug.available_count ?? updatedDrug.stock_count} available.`);
+        toast.success(`Dispensed ${formatQuantity(quantity, drug.unit)} × ${drug.drug_name}. ${formatQuantity(updatedDrug.available_count ?? updatedDrug.stock_count, drug.unit)} available.`);
       } catch (error) {
         toast.error(error instanceof Error ? error.message : "Failed to dispense medication.");
         // Stock may have changed on another device; show the current counts.

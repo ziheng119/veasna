@@ -3,6 +3,7 @@
 import { useState } from "react"
 import { Drug } from "@/lib/types/drug"
 import { StockStatusBadge } from "./StockStatusBadge"
+import { formatQuantity, unitWord } from "@/constants/drugUnits"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 
 interface DispenseFormProps {
@@ -50,7 +51,7 @@ export function DispenseForm({ drugs, onDispense }: DispenseFormProps) {
                         {drugs.map(drug => (
                             <SelectItem key={drug.id} value={String(drug.id)} disabled={available(drug) <= 0}>
                                 {drug.drug_name}
-                                <span className="text-muted-foreground tabular-nums">{available(drug)} available</span>
+                                <span className="text-muted-foreground tabular-nums">{formatQuantity(available(drug), drug.unit)} available</span>
                             </SelectItem>
                         ))}
                     </SelectContent>
@@ -60,14 +61,14 @@ export function DispenseForm({ drugs, onDispense }: DispenseFormProps) {
             {selectedDrug && (
                 <div className="flex items-center gap-3 p-3 rounded-md bg-muted/50 border border-border">
                     <span className="text-sm text-muted-foreground">Available:</span>
-                    <span className="text-sm font-semibold">{available(selectedDrug)}</span>
-                    <StockStatusBadge count={available(selectedDrug)} />
+                    <span className="text-sm font-semibold">{formatQuantity(available(selectedDrug), selectedDrug.unit)}</span>
+                    <StockStatusBadge count={available(selectedDrug)} totalStockLevel={selectedDrug.total_stock_level} />
                 </div>
             )}
 
             <div>
                 <label htmlFor="dispense-qty" className="block text-sm font-medium text-foreground mb-1">
-                    Quantity to Dispense
+                    Quantity to Dispense{selectedDrug?.unit ? ` (${unitWord(2, selectedDrug.unit)})` : ""}
                 </label>
                 <input
                     id="dispense-qty"
@@ -81,14 +82,14 @@ export function DispenseForm({ drugs, onDispense }: DispenseFormProps) {
                 />
                 {selectedDrug && quantity > maxQuantity && (
                     <p className="mt-1 text-xs text-destructive">
-                        Cannot dispense more than available stock ({maxQuantity}); the rest is reserved for prescriptions
+                        Cannot dispense more than available stock ({formatQuantity(maxQuantity, selectedDrug.unit)}); the rest is reserved for prescriptions
                     </p>
                 )}
             </div>
 
             {selectedDrug && quantity > 0 && quantity <= maxQuantity && (
                 <div className="text-sm text-muted-foreground">
-                    After dispensing: <span className="font-semibold text-foreground">{available(selectedDrug) - quantity}</span> available
+                    After dispensing: <span className="font-semibold text-foreground">{formatQuantity(available(selectedDrug) - quantity, selectedDrug.unit)}</span> available
                 </div>
             )}
 

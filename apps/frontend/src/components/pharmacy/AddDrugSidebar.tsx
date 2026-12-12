@@ -1,27 +1,32 @@
 import React, { useState } from "react";
+import type { AddDrugPayload } from "@/lib/api/pharmacy/pharmacy";
+import { DrugUnit, unitWord } from "@/constants/drugUnits";
+import { DrugUnitSelect } from "./DrugUnitSelect";
 
 interface AddDrugSidebarProps {
-  onSubmit: (newDrug: { drug_name: string; stock_count: number }) => void;
+  onSubmit: (newDrug: AddDrugPayload) => void;
 }
+
+const FIELD = "w-full px-3 py-2 border border-input text-black bg-white rounded-md focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent";
 
 export function AddDrugSidebar({ onSubmit }: AddDrugSidebarProps) {
   const [drugName, setDrugName] = useState("");
+  const [unit, setUnit] = useState<DrugUnit | null>(null);
   const [stockCount, setStockCount] = useState(0);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-
-    if (!drugName.trim()) {
-      alert("Please enter a drug name");
-      return;
-    }
+    // The browser checks both required fields first; this covers anything that skips that.
+    if (!drugName.trim() || !unit) return;
 
     onSubmit({
       drug_name: drugName.trim(),
       stock_count: Math.max(0, stockCount),
+      unit,
     });
 
     setDrugName("");
+    setUnit(null);
     setStockCount(0);
   };
 
@@ -41,15 +46,23 @@ export function AddDrugSidebar({ onSubmit }: AddDrugSidebarProps) {
             id="drugName"
             value={drugName}
             onChange={(e) => setDrugName(e.target.value)}
-            className="w-full px-3 py-2 border border-input text-black bg-white rounded-md focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent"
-            placeholder="e.g., Paracetamol"
+            className={FIELD}
+            placeholder="e.g., Paracetamol 500mg"
             required
           />
         </div>
 
         <div>
+          <label htmlFor="drugUnit" className="block text-sm font-medium text-foreground mb-1">
+            Unit *
+          </label>
+          <DrugUnitSelect id="drugUnit" value={unit} onChange={setUnit} required className="w-full" />
+          <p className="mt-1 text-xs text-muted-foreground">What the stock is counted and prescribed in.</p>
+        </div>
+
+        <div>
           <label htmlFor="stockCount" className="block text-sm font-medium text-foreground mb-1">
-            Initial Stock Count
+            Initial Stock Count{unit ? ` (${unitWord(2, unit)})` : ""}
           </label>
           <input
             type="number"
@@ -57,9 +70,10 @@ export function AddDrugSidebar({ onSubmit }: AddDrugSidebarProps) {
             min="0"
             value={stockCount}
             onChange={(e) => setStockCount(parseInt(e.target.value, 10) || 0)}
-            className="w-full px-3 py-2 border border-input text-black bg-white rounded-md focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+            className={`${FIELD} [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none`}
             placeholder="0"
           />
+          <p className="mt-1 text-xs text-muted-foreground">Also becomes the total stock level (100%), which you can change later.</p>
         </div>
 
         <div className="flex gap-3 pt-4">

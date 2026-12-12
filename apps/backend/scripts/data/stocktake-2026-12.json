@@ -1,0 +1,580 @@
+{
+  "source": "Logs Stocktaking.xlsx, sheet \"Drugs (Combined)\", December 2026",
+  "notes": [
+    "Stock is a whole number of the unit: boxes x the count per box for pills (e.g. 28 boxes x 100 = 2800 pills); 1 bottle or tube per box where the sheet gives no count.",
+    "Rows with the same name and dose are summed (sheet_rows lists them). Expiry dates are not stored.",
+    "Left out: the rows marked red (Paracetamol oral suspension SaRa, White Siang Pure Balm x2) and Gentamicin 10g (expired 09/2026).",
+    "Albendazole 400mg: the count per box is not confirmed yet, so it starts at 0 with no total stock level."
+  ],
+  "drugs": [
+    {
+      "drug_name": "Albendazole 400mg (count to be confirmed)",
+      "unit": "pills",
+      "stock_count": 0,
+      "sheet_rows": [
+        2
+      ]
+    },
+    {
+      "drug_name": "Albendazole single dose (Almex) 400mg",
+      "unit": "pills",
+      "stock_count": 125,
+      "sheet_rows": [
+        3
+      ]
+    },
+    {
+      "drug_name": "Allopurinol (Zylonic) 100mg",
+      "unit": "pills",
+      "stock_count": 140,
+      "sheet_rows": [
+        5
+      ]
+    },
+    {
+      "drug_name": "Allopurinol 100mg",
+      "unit": "pills",
+      "stock_count": 56,
+      "sheet_rows": [
+        4
+      ]
+    },
+    {
+      "drug_name": "Amlodipine (Amlo MS 10) 10mg",
+      "unit": "pills",
+      "stock_count": 900,
+      "sheet_rows": [
+        6
+      ]
+    },
+    {
+      "drug_name": "Amlodipine (Tenox) 5mg",
+      "unit": "pills",
+      "stock_count": 2020,
+      "sheet_rows": [
+        7,
+        8
+      ]
+    },
+    {
+      "drug_name": "Amoxicillin oral suspension (Amoxigran) 250mg/5ml, 60ml",
+      "unit": "bottles",
+      "stock_count": 25,
+      "sheet_rows": [
+        9
+      ]
+    },
+    {
+      "drug_name": "Amoxicillin oral suspension (Moxytro DS 250) 60ml",
+      "unit": "bottles",
+      "stock_count": 10,
+      "sheet_rows": [
+        10
+      ]
+    },
+    {
+      "drug_name": "Amoxicillin/clavulanic acid (Amoklavin-Bid) 625mg",
+      "unit": "pills",
+      "stock_count": 224,
+      "sheet_rows": [
+        11
+      ]
+    },
+    {
+      "drug_name": "Atenolol (Atenolol Denk 50) 50mg",
+      "unit": "pills",
+      "stock_count": 1800,
+      "sheet_rows": [
+        12
+      ]
+    },
+    {
+      "drug_name": "Atorvastatin 20mg",
+      "unit": "pills",
+      "stock_count": 70,
+      "sheet_rows": [
+        13,
+        14
+      ]
+    },
+    {
+      "drug_name": "Atorvastatin calcium (Apvas 20) 20mg",
+      "unit": "pills",
+      "stock_count": 120,
+      "sheet_rows": [
+        15
+      ]
+    },
+    {
+      "drug_name": "Betahistine dihydrochloride 16mg",
+      "unit": "pills",
+      "stock_count": 60,
+      "sheet_rows": [
+        16
+      ]
+    },
+    {
+      "drug_name": "Betamethasone cream (Beprosone) 0.06%",
+      "unit": "tubes",
+      "stock_count": 10,
+      "sheet_rows": [
+        17
+      ]
+    },
+    {
+      "drug_name": "Bisacodyl 5mg",
+      "unit": "pills",
+      "stock_count": 1000,
+      "sheet_rows": [
+        18
+      ]
+    },
+    {
+      "drug_name": "Bow Balm White (Analgesic balm) 12g",
+      "unit": "tubes",
+      "stock_count": 30,
+      "sheet_rows": [
+        19
+      ]
+    },
+    {
+      "drug_name": "Bromhexine 8mg",
+      "unit": "pills",
+      "stock_count": 300,
+      "sheet_rows": [
+        20
+      ]
+    },
+    {
+      "drug_name": "Bromhexine syrup 4mg, 100ml",
+      "unit": "bottles",
+      "stock_count": 10,
+      "sheet_rows": [
+        21,
+        22,
+        23
+      ]
+    },
+    {
+      "drug_name": "Calcium + Vitamin D3 C-500 D3 -200",
+      "unit": "pills",
+      "stock_count": 200,
+      "sheet_rows": [
+        24
+      ]
+    },
+    {
+      "drug_name": "Cephalexin 500mg",
+      "unit": "pills",
+      "stock_count": 200,
+      "sheet_rows": [
+        25
+      ]
+    },
+    {
+      "drug_name": "Cetirizine 10mg",
+      "unit": "pills",
+      "stock_count": 500,
+      "sheet_rows": [
+        26
+      ]
+    },
+    {
+      "drug_name": "Cetirizine syrup (Allertizine) 0.1%, 100ml",
+      "unit": "bottles",
+      "stock_count": 8,
+      "sheet_rows": [
+        28
+      ]
+    },
+    {
+      "drug_name": "Cetirizine syrup 5mg/5ml, 60ml",
+      "unit": "bottles",
+      "stock_count": 25,
+      "sheet_rows": [
+        27
+      ]
+    },
+    {
+      "drug_name": "Cetrizine hydrochloride (Nano Tec) 10mg",
+      "unit": "pills",
+      "stock_count": 300,
+      "sheet_rows": [
+        83
+      ]
+    },
+    {
+      "drug_name": "Ciprofloxacin eye drops (Ciprof) 0.3%/5ml",
+      "unit": "bottles",
+      "stock_count": 7,
+      "sheet_rows": [
+        29
+      ]
+    },
+    {
+      "drug_name": "Ciprofloxacin eye/ear drops (Beuflox) 0.30%",
+      "unit": "bottles",
+      "stock_count": 30,
+      "sheet_rows": [
+        30
+      ]
+    },
+    {
+      "drug_name": "Clarithromycin (Claritex) 500mg",
+      "unit": "pills",
+      "stock_count": 90,
+      "sheet_rows": [
+        31
+      ]
+    },
+    {
+      "drug_name": "Clarithromycin oral suspension 125mg/5mL",
+      "unit": "bottles",
+      "stock_count": 9,
+      "sheet_rows": [
+        32
+      ]
+    },
+    {
+      "drug_name": "Clotrimazole cream (Candacort) 1%",
+      "unit": "tubes",
+      "stock_count": 15,
+      "sheet_rows": [
+        33
+      ]
+    },
+    {
+      "drug_name": "Clotrimazole cream (Candid Antimycotic) 20gm",
+      "unit": "tubes",
+      "stock_count": 2,
+      "sheet_rows": [
+        34
+      ]
+    },
+    {
+      "drug_name": "Clotrimazole cream (Candid) 1%",
+      "unit": "tubes",
+      "stock_count": 40,
+      "sheet_rows": [
+        35
+      ]
+    },
+    {
+      "drug_name": "Clotrimazole cream (Dermivex) 20g",
+      "unit": "tubes",
+      "stock_count": 2,
+      "sheet_rows": [
+        36
+      ]
+    },
+    {
+      "drug_name": "Clotrimazole dusting powder (Candid) 1%",
+      "unit": "bottles",
+      "stock_count": 5,
+      "sheet_rows": [
+        37
+      ]
+    },
+    {
+      "drug_name": "Dextran 70 + hypromellose eye drops 15mL (MediTears) 0.10%",
+      "unit": "bottles",
+      "stock_count": 20,
+      "sheet_rows": [
+        38
+      ]
+    },
+    {
+      "drug_name": "Dextromethorphan/triprolidine (Caltoux) 30mg",
+      "unit": "pills",
+      "stock_count": 400,
+      "sheet_rows": [
+        39
+      ]
+    },
+    {
+      "drug_name": "Diclofenac (Clofenac) 50mg",
+      "unit": "pills",
+      "stock_count": 400,
+      "sheet_rows": [
+        41
+      ]
+    },
+    {
+      "drug_name": "Diclofenac 1% gel (Doloren) 30g",
+      "unit": "tubes",
+      "stock_count": 50,
+      "sheet_rows": [
+        42,
+        43
+      ]
+    },
+    {
+      "drug_name": "Diclofenac 50mg",
+      "unit": "pills",
+      "stock_count": 700,
+      "sheet_rows": [
+        40
+      ]
+    },
+    {
+      "drug_name": "Domperidone (Medirid) 10mg",
+      "unit": "pills",
+      "stock_count": 100,
+      "sheet_rows": [
+        44
+      ]
+    },
+    {
+      "drug_name": "Domperidone suspension (Vometa) 5mg/5ml",
+      "unit": "bottles",
+      "stock_count": 5,
+      "sheet_rows": [
+        45
+      ]
+    },
+    {
+      "drug_name": "Fusidic acid cream (Foban) 2%",
+      "unit": "tubes",
+      "stock_count": 10,
+      "sheet_rows": [
+        46
+      ]
+    },
+    {
+      "drug_name": "Glipizide (Glymaze) 5mg",
+      "unit": "pills",
+      "stock_count": 540,
+      "sheet_rows": [
+        48,
+        49
+      ]
+    },
+    {
+      "drug_name": "Glipizide 5mg",
+      "unit": "pills",
+      "stock_count": 203,
+      "sheet_rows": [
+        47
+      ]
+    },
+    {
+      "drug_name": "Hyoscine butylbromide (Aspan) 10mg",
+      "unit": "pills",
+      "stock_count": 300,
+      "sheet_rows": [
+        50
+      ]
+    },
+    {
+      "drug_name": "Isosorbide-5-mononitrate (Indur) 60mg",
+      "unit": "pills",
+      "stock_count": 180,
+      "sheet_rows": [
+        51
+      ]
+    },
+    {
+      "drug_name": "Lactulose solution (Avolac) 3.35g/5ml, 100ml",
+      "unit": "bottles",
+      "stock_count": 10,
+      "sheet_rows": [
+        52
+      ]
+    },
+    {
+      "drug_name": "Lisinopril (Glopril 5) 5mg",
+      "unit": "pills",
+      "stock_count": 200,
+      "sheet_rows": [
+        53
+      ]
+    },
+    {
+      "drug_name": "Loratadine (Loratyn 10) 10mg",
+      "unit": "pills",
+      "stock_count": 100,
+      "sheet_rows": [
+        54
+      ]
+    },
+    {
+      "drug_name": "Losartan potassium (Losavel-50) 50mg",
+      "unit": "pills",
+      "stock_count": 120,
+      "sheet_rows": [
+        55
+      ]
+    },
+    {
+      "drug_name": "Losartan Potassium (Sartocad) 100mg",
+      "unit": "pills",
+      "stock_count": 360,
+      "sheet_rows": [
+        80
+      ]
+    },
+    {
+      "drug_name": "Metformin (Comet 500) 500mg",
+      "unit": "pills",
+      "stock_count": 300,
+      "sheet_rows": [
+        56
+      ]
+    },
+    {
+      "drug_name": "Metformin (Diabetrin) 500mg",
+      "unit": "pills",
+      "stock_count": 100,
+      "sheet_rows": [
+        57
+      ]
+    },
+    {
+      "drug_name": "Metformin hydrochloride (Glucophage) 500mg",
+      "unit": "pills",
+      "stock_count": 350,
+      "sheet_rows": [
+        58
+      ]
+    },
+    {
+      "drug_name": "Metoclopramide 10mg",
+      "unit": "pills",
+      "stock_count": 40,
+      "sheet_rows": [
+        59
+      ]
+    },
+    {
+      "drug_name": "Omeprazole (Gracid) 20mg",
+      "unit": "pills",
+      "stock_count": 1700,
+      "sheet_rows": [
+        60
+      ]
+    },
+    {
+      "drug_name": "Oral rehydration salts (Timo) 5g",
+      "unit": "sachets",
+      "stock_count": 150,
+      "sheet_rows": [
+        61
+      ]
+    },
+    {
+      "drug_name": "Paracetamol 500mg",
+      "unit": "pills",
+      "stock_count": 5000,
+      "sheet_rows": [
+        62,
+        84
+      ]
+    },
+    {
+      "drug_name": "Paracetamol syrup (Panol) 125mg / 5ml",
+      "unit": "bottles",
+      "stock_count": 60,
+      "sheet_rows": [
+        64,
+        65
+      ]
+    },
+    {
+      "drug_name": "Permethrin cream (Neeper) 50mg",
+      "unit": "tubes",
+      "stock_count": 12,
+      "sheet_rows": [
+        66
+      ]
+    },
+    {
+      "drug_name": "Prednisolone 5mg",
+      "unit": "pills",
+      "stock_count": 524,
+      "sheet_rows": [
+        67,
+        68
+      ]
+    },
+    {
+      "drug_name": "Pregabalin (Neurovan) 75mg",
+      "unit": "pills",
+      "stock_count": 60,
+      "sheet_rows": [
+        69
+      ]
+    },
+    {
+      "drug_name": "Propranolol 10mg",
+      "unit": "pills",
+      "stock_count": 60,
+      "sheet_rows": [
+        70
+      ]
+    },
+    {
+      "drug_name": "Rosuvastatin (Rosuvastatin 10) 10mg",
+      "unit": "pills",
+      "stock_count": 60,
+      "sheet_rows": [
+        71
+      ]
+    },
+    {
+      "drug_name": "Rosuvastatin (Rovas 10) 10mg",
+      "unit": "pills",
+      "stock_count": 150,
+      "sheet_rows": [
+        72
+      ]
+    },
+    {
+      "drug_name": "Salbutamol inhaler (Salboget) 100mcg BP",
+      "unit": "inhalers",
+      "stock_count": 20,
+      "sheet_rows": [
+        73
+      ]
+    },
+    {
+      "drug_name": "Spironolactone (Roductone 25) 25mg",
+      "unit": "pills",
+      "stock_count": 200,
+      "sheet_rows": [
+        74
+      ]
+    },
+    {
+      "drug_name": "Telmisartan (Jubitel) 40 mg",
+      "unit": "pills",
+      "stock_count": 30,
+      "sheet_rows": [
+        81
+      ]
+    },
+    {
+      "drug_name": "Tetracycline hydrochloride ophthalmic ointment 1%/3.5g",
+      "unit": "tubes",
+      "stock_count": 10,
+      "sheet_rows": [
+        75
+      ]
+    },
+    {
+      "drug_name": "Vitamin B1, B6, B12 (Ephavit B) B1-125, B6-125, b12 125",
+      "unit": "pills",
+      "stock_count": 100,
+      "sheet_rows": [
+        76
+      ]
+    },
+    {
+      "drug_name": "Vitamin C lozenges (Nansil) Vit C 100mg + other compounds",
+      "unit": "pills",
+      "stock_count": 360,
+      "sheet_rows": [
+        77
+      ]
+    }
+  ]
+}

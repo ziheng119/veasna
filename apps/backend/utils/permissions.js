@@ -105,13 +105,14 @@ function isRecordSave(method, path) {
     /^\/tb\/\d+\/flag$/.test(path)
   );
 }
-// Pharmacy stock: add a drug, change its count or name, dispense, or settle a prescription.
+// Pharmacy stock: add a drug, change its count, name, unit or total stock level, dispense, or
+// settle a prescription.
 // Deleting a drug stays admin-only.
 function isPharmacyChange(method, path) {
   return (
     (method === "POST" && (path === "/pharmacy" || /^\/pharmacy\/\d+\/dispense$/.test(path) ||
       /^\/prescriptions\/\d+\/(dispense|cancel)$/.test(path))) ||
-    (method === "PATCH" && /^\/pharmacy\/\d+(\/name)?$/.test(path))
+    (method === "PATCH" && /^\/pharmacy\/\d+(\/(name|unit|stock-level))?$/.test(path))
   );
 }
 

@@ -14,6 +14,7 @@ import { Prescription, PRESCRIPTION_STATUS_LABELS } from "@/lib/types/prescripti
 import { useUserStore } from "@/stores/useUserStore";
 import { cn } from "@/lib/utils";
 import { can } from "@/lib/permissions";
+import { formatQuantity, unitWord } from "@/constants/drugUnits";
 
 const MAX_MATCHES = 8;
 
@@ -86,7 +87,7 @@ export default function PrescriptionPanel({ visitId, legacyPrescription, onCount
     setSaving(true);
     try {
       const result = await createPrescription({ visit_id: visitId, drug_id: selected.id, quantity: qty, instructions });
-      toast.success(`Prescribed ${qty} × ${result.drug_name}. ${result.available_count} left available.`);
+      toast.success(`Prescribed ${formatQuantity(qty, result.unit)} × ${result.drug_name}. ${formatQuantity(result.available_count ?? 0, selected.unit)} left available.`);
       setDrug(null);
       setQuery("");
       setQuantity("");
@@ -101,7 +102,7 @@ export default function PrescriptionPanel({ visitId, legacyPrescription, onCount
 
   const cancel = async (prescription: Prescription) => {
     if (!await confirm({
-      title: `Cancel ${prescription.quantity} × ${prescription.drug_name}?`,
+      title: `Cancel ${formatQuantity(prescription.quantity, prescription.unit)} × ${prescription.drug_name}?`,
       description: "The prescription is cancelled and its reserved stock goes back to the pharmacy.",
       confirmLabel: "Cancel prescription",
     })) return;
@@ -121,7 +122,7 @@ export default function PrescriptionPanel({ visitId, legacyPrescription, onCount
         <PillBottle className="size-4" aria-hidden="true" /> Prescription
       </h3>
 
-      <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_6rem]">
+      <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_9rem]">
         <div className="relative">
           <Input
             role="combobox"
@@ -153,7 +154,7 @@ export default function PrescriptionPanel({ visitId, legacyPrescription, onCount
                     >
                       <span className="truncate">{d.drug_name}</span>
                       <span className={cn("shrink-0 text-xs tabular-nums", left <= 0 ? "text-destructive" : "text-muted-foreground")}>
-                        {left <= 0 ? "None available" : `${left} available`}
+                        {left <= 0 ? "None available" : `${formatQuantity(left, d.unit)} available`}
                       </span>
                     </button>
                   </li>
@@ -162,17 +163,26 @@ export default function PrescriptionPanel({ visitId, legacyPrescription, onCount
             </ul>
           )}
         </div>
-        <Input
-          type="number"
-          inputMode="numeric"
-          min={1}
-          step={1}
-          aria-label="Quantity"
-          placeholder="Qty"
-          value={quantity}
-          onChange={(e) => setQuantity(e.target.value)}
-          aria-invalid={overStock}
-        />
+        {/* Whole numbers of the drug's unit, shown beside the number (pills, bottles, ...). */}
+        <div className="relative">
+          <Input
+            type="number"
+            inputMode="numeric"
+            min={1}
+            step={1}
+            aria-label={selected?.unit ? `Quantity in ${unitWord(2, selected.unit)}` : "Quantity"}
+            placeholder="Qty"
+            value={quantity}
+            onChange={(e) => setQuantity(e.target.value)}
+            aria-invalid={overStock}
+            className={selected?.unit ? "pr-16" : undefined}
+          />
+          {selected?.unit && (
+            <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm text-muted-foreground">
+              {unitWord(qtyValid ? qty : 2, selected.unit)}
+            </span>
+          )}
+        </div>
       </div>
       <Input
         aria-label="Instructions"
@@ -185,8 +195,8 @@ export default function PrescriptionPanel({ visitId, legacyPrescription, onCount
         <span className={overStock ? "font-medium text-destructive" : "text-muted-foreground"}>
           {selected
             ? overStock
-              ? `Only ${available(selected)} ${selected.drug_name} available. Lower the quantity.`
-              : `${available(selected)} ${selected.drug_name} available${selected.reserved_count ? ` (${selected.reserved_count} already reserved)` : ""}.`
+              ? `Only ${formatQuantity(available(selected), selected.unit)} of ${selected.drug_name} available. Lower the quantity.`
+              : `${formatQuantity(available(selected), selected.unit)} of ${selected.drug_name} available${selected.reserved_count ? ` (${selected.reserved_count} already reserved)` : ""}.`
             : "Pick a drug from the list to see its stock. Prescribing reserves the stock straight away."}
         </span>
         <Button type="button" size="sm" disabled={!selected || !qtyValid || overStock || saving} onClick={prescribe}>
@@ -199,7 +209,7 @@ export default function PrescriptionPanel({ visitId, legacyPrescription, onCount
           {prescriptions.map((p) => (
             <li key={p.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 text-sm">
               <span className="min-w-0 flex-1">
-                <span className="font-medium">{p.quantity} × {p.drug_name}</span>
+                <span className="font-medium">{formatQuantity(p.quantity, p.unit)} × {p.drug_name}</span>
                 {p.instructions && <span className="block text-xs text-muted-foreground">{p.instructions}</span>}
               </span>
               <span className={cn("rounded-full px-2 py-0.5 text-xs font-medium", STATUS_TONES[p.status])}>

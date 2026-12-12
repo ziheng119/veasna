@@ -2,6 +2,7 @@
 // changes this user's view. The default is Drug Name, A to Z.
 
 import { Drug } from "@/lib/types/drug";
+import { StockLevel, stockLevel, stockPercent } from "@/constants/drugUnits";
 
 export type DrugSortKey = "drug_name" | "stock_count" | "reserved_count" | "available_count" | "status" | "last_updated_at";
 
@@ -32,6 +33,8 @@ export function describeDrugSort(sort: DrugSort): string {
 
 export const availableCount = (drug: Drug) => drug.available_count ?? drug.stock_count;
 
+const LEVEL_RANK: Record<StockLevel, number> = { out: 0, low: 1, medium: 2, ok: 3 };
+
 const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
 
 function sortValue(drug: Drug, key: DrugSortKey): string | number {
@@ -39,9 +42,14 @@ function sortValue(drug: Drug, key: DrugSortKey): string | number {
     case "drug_name": return drug.drug_name.trim();
     case "stock_count": return drug.stock_count;
     case "reserved_count": return drug.reserved_count ?? 0;
-    // Status follows what is available (out of stock, low, in stock), so it sorts the same way.
-    case "available_count":
-    case "status": return availableCount(drug);
+    case "available_count": return availableCount(drug);
+    // Out of stock, Low, Medium, In stock; within one, by how full it is (its percentage, or the
+    // count for a drug without a total stock level).
+    case "status": {
+      const available = availableCount(drug);
+      const level = drug.total_stock_level;
+      return LEVEL_RANK[stockLevel(available, level)] * 1e7 + (stockPercent(available, level) ?? Math.min(available, 1e7 - 1));
+    }
     case "last_updated_at": return new Date(drug.last_updated_at).getTime() || 0;
   }
 }

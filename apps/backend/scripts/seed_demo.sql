@@ -206,34 +206,14 @@ JOIN visits v ON v.patient_id = p.id AND v.visit_date = CURRENT_DATE
 WHERE p.phone_number = '+85510100003'
   AND NOT EXISTS (SELECT 1 FROM referral r WHERE r.visit_id = v.id);
 
--- Pharmacy stock (mix of healthy / low / out of stock)
-DO $$
-DECLARE
-    updater_id int;
-BEGIN
-    SELECT id INTO updater_id FROM users WHERE is_active IS TRUE ORDER BY id LIMIT 1;
-    INSERT INTO pharmacy (drug_name, stock_count, last_updated_by)
-    SELECT seed.drug_name, seed.stock_count, updater_id
-    FROM (
-        VALUES
-            ('Paracetamol 500mg', 120),
-            ('Amoxicillin 250mg', 45),
-            ('Ibuprofen 400mg', 15),
-            ('Oral Rehydration Salts', 80),
-            ('Albendazole 400mg', 25),
-            ('Metronidazole 250mg', 8),
-            ('Zinc sulfate 20mg', 60),
-            ('Vitamin A 200,000 IU', 0),
-            ('Cetirizine 10mg', 40)
-    ) AS seed(drug_name, stock_count)
-    ON CONFLICT (drug_name) DO NOTHING;
-END $$;
+-- Pharmacy stock: the clinic's December 2026 stock-take (scripts/data/stocktake-2026-12.json),
+-- added by scripts/seedDemo.js before this file runs.
 
 -- Consult for the patient now waiting at Pharmacy
 INSERT INTO consultation (visit_id, notes, prescription, condition_categories, last_updated_by)
 SELECT v.id,
        'Productive cough and sore throat for 5 days, low-grade fever. Chest clear.',
-       'Amoxicillin 250mg, Paracetamol 500mg',
+       'Amoxicillin/clavulanic acid (Amoklavin-Bid) 625mg, Paracetamol 500mg',
        ARRAY[]::text[],
        (SELECT id FROM users WHERE is_active IS TRUE ORDER BY id LIMIT 1)
 FROM patients p
@@ -308,14 +288,14 @@ FROM demo_unrouted u
 WHERE v.id = u.visit_id AND u.phone_number = '+85510100008' AND v.completed_at IS NULL;
 
 -- Sreyneang's prescriptions, waiting at Pharmacy (their stock shows as reserved)
-INSERT INTO prescriptions (visit_id, drug_id, drug_name, quantity, instructions, prescribed_by, prescribed_at, last_updated_by)
-SELECT v.id, ph.id, ph.drug_name, seed.quantity, seed.instructions,
+INSERT INTO prescriptions (visit_id, drug_id, drug_name, quantity, unit, instructions, prescribed_by, prescribed_at, last_updated_by)
+SELECT v.id, ph.id, ph.drug_name, seed.quantity, ph.unit, seed.instructions,
        (SELECT id FROM users WHERE is_active IS TRUE ORDER BY id LIMIT 1),
        NOW() - make_interval(mins => 76),
        (SELECT id FROM users WHERE is_active IS TRUE ORDER BY id LIMIT 1)
 FROM (
     VALUES
-        ('Amoxicillin 250mg', 21, '1 capsule 3 times a day for 7 days'),
+        ('Amoxicillin/clavulanic acid (Amoklavin-Bid) 625mg', 14, '1 tablet twice a day for 7 days'),
         ('Paracetamol 500mg', 12, '1-2 tablets up to 4 times a day for fever or pain')
 ) AS seed(drug_name, quantity, instructions)
 JOIN pharmacy ph ON ph.drug_name = seed.drug_name

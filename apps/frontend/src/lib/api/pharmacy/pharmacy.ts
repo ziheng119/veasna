@@ -2,10 +2,12 @@ import { backend_url } from "@/constants/env_variable";
 import { useUserStore } from "@/stores/useUserStore";
 import { Drug, PharmacyStats } from "@/lib/types/drug";
 import { apiFetch, readError } from "@/lib/api/request";
+import type { DrugUnit } from "@/constants/drugUnits";
 
-type AddDrugPayload = {
+export type AddDrugPayload = {
     drug_name: string;
     stock_count: number;
+    unit: DrugUnit;
 };
 
 // The last drug list, so a dropped connection still shows it and an unchanged list is a 304.
@@ -141,6 +143,33 @@ export async function updateDrugName(drugId: number, drugName: string): Promise<
 
     clearPharmacyCache();
     return res.json();
+}
+
+// Sets one field of a drug: PATCH /pharmacy/:id/<path> with `body`.
+async function patchDrug(drugId: number, path: string, body: object, fallback: string): Promise<Drug> {
+    const token = useUserStore.getState().user?.token;
+    if (!token) throw new Error("User not authenticated");
+    const res = await apiFetch(`${backend_url}/api/pharmacy/${drugId}/${path}`, {
+        method: 'PATCH',
+        headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`,
+        },
+        body: JSON.stringify(body),
+    });
+    if (!res.ok) throw new Error(await readError(res, fallback));
+
+    clearPharmacyCache();
+    return res.json();
+}
+
+// The stock number stays as it is; prescriptions keep the unit they were made in.
+export function updateDrugUnit(drugId: number, unit: DrugUnit): Promise<Drug> {
+    return patchDrug(drugId, "unit", { unit }, "Failed to change the unit");
+}
+
+export function updateDrugStockLevel(drugId: number, totalStockLevel: number): Promise<Drug> {
+    return patchDrug(drugId, "stock-level", { total_stock_level: totalStockLevel }, "Failed to change the total stock level");
 }
 
 export async function deleteDrug(drugId: number): Promise<void> {

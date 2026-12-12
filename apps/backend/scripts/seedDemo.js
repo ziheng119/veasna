@@ -3,8 +3,14 @@ require('../config/env').loadEnv();
 const fs = require('fs');
 const path = require('path');
 const db = require('../config/db');
+const { loadStocktake, insertStocktake } = require('./importStocktake');
 
 async function seedDemoData() {
+  // Pharmacy stock first: the stock-take's drugs, which seed_demo.sql's prescriptions name.
+  const { rows: [updater] } = await db.query('SELECT id FROM users WHERE is_active IS TRUE ORDER BY id LIMIT 1');
+  if (!updater) throw new Error('No active account: create the admin sign-in first.');
+  await insertStocktake(db, loadStocktake(), updater.id);
+
   const sqlPath = path.join(__dirname, 'seed_demo.sql');
   const sql = fs.readFileSync(sqlPath, 'utf8');
   await db.query(sql);

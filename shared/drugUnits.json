@@ -1,0 +1,14 @@
+{
+  "units": [
+    { "id": "pills", "one": "pill", "many": "pills" },
+    { "id": "bottles", "one": "bottle", "many": "bottles" },
+    { "id": "tubes", "one": "tube", "many": "tubes" },
+    { "id": "inhalers", "one": "inhaler", "many": "inhalers" },
+    { "id": "sachets", "one": "sachet", "many": "sachets" }
+  ],
+  "stockLevels": {
+    "lowPercent": 25,
+    "mediumPercent": 50,
+    "lowCountWithoutLevel": 20
+  }
+}

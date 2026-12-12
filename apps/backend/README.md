@@ -104,6 +104,30 @@ spread across the stations (Triage, Dental, Consult, Physiotherapy, the partner 
 Pharmacy, with two prescriptions waiting to be dispensed), and one visit is already
 discharged. Running it again skips anything already added, and gives stations to demo
 visits added by an older version that had none.
+The pharmacy stock is the clinic's December 2026 stock-take
+(`scripts/data/stocktake-2026-12.json`).
+
+### Importing a stock-take
+
+`scripts/importStocktake.js` loads a stock-take file (by default
+`scripts/data/stocktake-2026-12.json`: 70 drugs from the "Drugs (Combined)" sheet of
+*Logs Stocktaking.xlsx*, each a whole number of pills, bottles, tubes, inhalers or sachets,
+with that count as its total stock level). It only previews unless you add `--apply`, and
+then makes every change in one transaction. Start the server once on this version first, so
+the database has the drug units (migration 039).
+
+```bash
+cd apps/backend
+node scripts/importStocktake.js --remove "panadol;antibiotics;cream"          # preview
+node scripts/importStocktake.js --remove "panadol;antibiotics;cream" --apply  # import
+```
+
+A drug already in the pharmacy (same name) takes the stock-take's count and unit, like a
+stock-take in the app. `--remove "<name>;<name>"` deletes drugs that were never prescribed
+or dispensed (e.g. placeholders). `--replace` instead removes every drug, cancelling its
+pending prescriptions, and adds the whole stock-take (the online demo's sample drugs).
+`--user <username>` names who the changes are recorded as (default: the first active admin);
+`--file <json>` loads another stock-take.
 
 ### Updating an existing database
 
@@ -307,7 +331,11 @@ These rules are enforced by the server, so they apply on every device:
   and every part of a past visit. Each section saves separately, so it doesn't
   overwrite someone else working on another section.
 - **Pharmacy stock:** each medicine has stock on the shelf, stock reserved by
-  prescriptions waiting at the pharmacy, and the available rest. Only available stock
+  prescriptions waiting at the pharmacy, and the available rest, all whole numbers of its
+  unit (pills, bottles, tubes, inhalers or sachets; `shared/drugUnits.json`, migration
+  `039_drug_units_and_stock_level.sql`). Its total stock level is the 100% mark for the stock
+  badge (Low up to 25% available, Medium up to 50%): the first stock count above 0, editable
+  by hand. Prescriptions and dispenses keep the unit they were made in. Only available stock
   can be prescribed or dispensed without a prescription. Stock-takes cannot go below
   the reserved amount, and a medicine with waiting prescriptions cannot be deleted.
   Every stock change locks the medicine first, so two devices acting at once both
