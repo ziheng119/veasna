@@ -39,7 +39,11 @@ export function DrugTable({ drugs, onStockCountChange, onDrugNameChange, onUnitC
               </div>
               <div className="rounded-lg border border-border bg-background px-3 py-2 text-sm">
                 <p className="text-xs text-muted-foreground">Total Stock</p>
-                <p className="font-semibold text-foreground">{stats.stockByUnit.length ? stats.stockByUnit.join(" · ") : "0"}</p>
+                {stats.stockByUnit.length
+                  ? <ul className="font-semibold text-foreground tabular-nums" aria-label="Total stock by unit">
+                      {stats.stockByUnit.map(part => <li key={part}>{part}</li>)}
+                    </ul>
+                  : <p className="font-semibold text-foreground">0</p>}
               </div>
               <div className="rounded-lg border border-destructive/20 bg-destructive/10 px-3 py-2 text-sm">
                 <p className="text-xs text-destructive">Out of Stock</p>
