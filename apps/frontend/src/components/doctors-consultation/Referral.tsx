@@ -7,7 +7,7 @@ import { Referral, Signature } from "@/lib/types/consultation";
 import { PatientInfo, QueuedPatient } from "@/lib/types/patient";
 import { useUserStore } from "@/stores/useUserStore";
 import { useSavedSignatureStore } from "@/stores/useSavedSignatureStore";
-import { useCallback, useId, useRef, useState } from "react";
+import { useCallback, useId, useLayoutEffect, useRef, useState, type TextareaHTMLAttributes } from "react";
 import toast from "react-hot-toast";
 import { Button } from "@/components/ui/button";
 import GlassButton from "../shared/GlassButton";
@@ -21,13 +21,15 @@ import { can, canEditSavedData, isAdmin } from "@/lib/permissions";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
 import { getConsultation } from "@/lib/api/visit/doctors-consultation/getConsultation";
 import { LiveRecordNotice, useLiveRecord } from "../shared/LiveRecord";
-import { hostToday } from "@/stores/useHostClockStore";
+import { MAX_REFERRAL_REASON, REFERRAL_DATES, formatReferralDay } from "@/constants/referral";
 
 // The form's fields for a saved referral (a new one when there is none). The signature is not one of
-// them: it belongs to whoever signs here.
+// them: it belongs to whoever signs here. No referral date is picked to start with; a saved date that
+// is not one of REFERRAL_DATES is dropped, so the doctor picks one again.
 function referralFields(referral: Referral | null) {
+  const savedDate = referral?.referralDate ?? "";
   return {
-    referralDate: referral?.referralDate || hostToday(),
+    referralDate: (REFERRAL_DATES as readonly string[]).includes(savedDate) ? savedDate : "",
     referralType: referral?.referralType ?? [],
     illness: referral?.illness ?? "",
     duration: referral?.duration ?? "",
@@ -50,6 +52,7 @@ interface Props {
 export default function ReferralForm({ patient, patientInfo, retrievedReferral, onClose, onSaved, onDeleted, prefill }: Props) {
 
   const [referralDate, setReferralDate] = useState<string>(() => referralFields(retrievedReferral).referralDate)
+  const referralDateName = useId();
   const [referralType, setReferralType] = useState<string[]>(
     retrievedReferral?.referralType ?? prefill?.referralType ?? []
   );
@@ -66,6 +69,7 @@ export default function ReferralForm({ patient, patientInfo, retrievedReferral, 
   const listedDoctors = useFormOptions("referral_doctors").map(option => option.label);
   const doctors = doctorName && !listedDoctors.includes(doctorName) ? [...listedDoctors, doctorName] : listedDoctors;
   const doctorId = useId();
+  const reasonCountId = useId();
 
   const user = useUserStore((state) => state.user)
 
@@ -102,10 +106,13 @@ export default function ReferralForm({ patient, patientInfo, retrievedReferral, 
       setShownVersion(version => version + 1);
     },
   });
-  // The letter shows the visit's HEF / NSSF answers; printed without them if they can't be loaded.
+  // The letter shows the visit's at-risk card / HEF / NSSF answers and the screening day; printed
+  // without them if they can't be loaded.
   const printReferral = async (popup: Window, referral: Referral) => {
-    const hef = (await getConsultation(patient.visit_id).catch(() => null))?.hef;
-    writeAndPrint(popup, referralDocumentHtml(referral, patientInfo, patient.visit_id, { logoUrl: letterheadLogoUrl(), hef }));
+    const consultation = await getConsultation(patient.visit_id).catch(() => null);
+    writeAndPrint(popup, referralDocumentHtml(referral, patientInfo, patient.visit_id, {
+      logoUrl: letterheadLogoUrl(), hef: consultation?.hef, visitDate: consultation?.visitDate,
+    }));
   };
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleteError, setDeleteError] = useState("");
@@ -131,6 +138,7 @@ export default function ReferralForm({ patient, patientInfo, retrievedReferral, 
   // Keep saved strokes editable; only explicit clearing removes the signature.
   const handleSave = async (print = false) => {
     if (saving || readOnly || (print && !canPrint)) return;
+    if (print && !referralDate) { toast.error("Choose the referral date before printing."); return; }
     if (print && !doctorName) { toast.error("Choose the doctor's name before printing."); return; }
     if (print && !signature) { toast.error("Please sign this referral before printing."); return; }
     const printWindow = print ? window.open("", "_blank") : null;
@@ -194,9 +202,19 @@ export default function ReferralForm({ patient, patientInfo, retrievedReferral, 
                 ))}
               </dl>
             </div>
-            <label className="font-medium">Referral date
-              <input type="date" className={inputClass} value={referralDate} onChange={event => setReferralDate(event.target.value)} />
-            </label>
+            {/* The day the patient goes to the hospital, printed beside it on the letter. */}
+            <fieldset>
+              <legend className="font-medium">Referral date</legend>
+              <div className="mt-2 grid gap-2">
+                {REFERRAL_DATES.map(date => (
+                  <label key={date} className={`flex cursor-pointer items-center gap-3 rounded-lg border p-3 transition-colors motion-reduce:transition-none ${referralDate === date ? "border-foreground/25 bg-muted/60" : "border-border hover:bg-muted/30"}`}>
+                    <input type="radio" name={referralDateName} value={date} checked={referralDate === date}
+                      className="size-4 shrink-0 accent-foreground" onChange={() => setReferralDate(date)} />
+                    <span>{formatReferralDay(date)}</span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
           </section>
 
           <fieldset>
@@ -218,15 +236,20 @@ export default function ReferralForm({ patient, patientInfo, retrievedReferral, 
             <h3 className="font-semibold">Clinical details</h3>
             <div className="grid gap-4 sm:grid-cols-2">
               <label className="font-medium">Condition / illness
-                <input className={inputClass} placeholder="Describe the condition" value={illness} onChange={event => setIllness(event.target.value)} />
+                <GrowingTextarea className={`${inputClass} resize-none overflow-hidden`} placeholder="Describe the condition" value={illness} onChange={setIllness} />
               </label>
               <label className="font-medium">Duration
                 <input className={inputClass} placeholder="e.g. 2 weeks" value={duration} onChange={event => setDuration(event.target.value)} />
               </label>
             </div>
             <label className="block font-medium">Reason for referral
-              <textarea className={`${inputClass} min-h-28 resize-y`} rows={4} value={reason} onChange={event => setReason(event.target.value)} />
+              <textarea className={`${inputClass} min-h-28 resize-y`} rows={4} value={reason} maxLength={MAX_REFERRAL_REASON}
+                aria-describedby={reasonCountId} onChange={event => setReason(event.target.value)} />
             </label>
+            {/* Longer reasons would push the letter onto a second page. */}
+            <p id={reasonCountId} className={`-mt-2 text-right text-xs ${reason.length >= MAX_REFERRAL_REASON ? "font-medium text-destructive" : "text-muted-foreground"}`}>
+              {reason.length} / {MAX_REFERRAL_REASON} characters{reason.length >= MAX_REFERRAL_REASON && ": the most that fits on one page"}
+            </p>
           </section>
 
           <section className="space-y-3 border-t border-border pt-5">
@@ -296,4 +319,17 @@ export default function ReferralForm({ patient, patientInfo, retrievedReferral, 
       </form>
     </div>
   );
+}
+
+// A text box that grows with what is typed, so the doctor can see all of it.
+function GrowingTextarea({ value, onChange, ...props }: Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, "onChange" | "value"> & { value: string; onChange: (value: string) => void }) {
+  const ref = useRef<HTMLTextAreaElement>(null);
+  useLayoutEffect(() => {
+    const box = ref.current;
+    if (!box) return;
+    box.style.height = "auto";
+    // scrollHeight leaves out the border; add it back so the last line isn't cut off.
+    box.style.height = `${box.scrollHeight + box.offsetHeight - box.clientHeight}px`;
+  }, [value]);
+  return <textarea ref={ref} rows={1} value={value} onChange={event => onChange(event.target.value)} {...props} />;
 }

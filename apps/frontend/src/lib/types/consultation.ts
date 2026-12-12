@@ -14,7 +14,8 @@ export interface Referral {
     signedAt?: string | null;
     // Doctor named under the signature on the printed letter (referral_doctors list); null if none.
     doctorName?: string | null;
-    referralDate: string; // Should be in "YYYY-MM-DD" format
+    // The day the patient goes to the hospital (REFERRAL_DATES), "YYYY-MM-DD"; "" when not chosen.
+    referralDate: string;
     referralType: string[];
     illness: string;
     duration: string;
@@ -30,9 +31,12 @@ export interface Consultation {
     referral: Referral | null
     // The visit's registration answers, printed on the referral letter; null when not recorded.
     hef?: HefStatus;
+    // The screening day (the visit's date), "YYYY-MM-DD": the letter's date.
+    visitDate?: string | null;
 }
 
 export interface HefStatus {
+    hasAtRiskCard?: boolean | null;
     hasHef: boolean | null;
     hasNssf: boolean | null;
 }

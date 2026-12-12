@@ -1,5 +1,5 @@
-// Which saved referrals to print (GET /api/visits/referrals). A referral counts on its referral date,
-// or its visit's date when it has none.
+// Which saved referrals to print (GET /api/visits/referrals). A referral counts on its visit's date
+// (the screening day), not its referral date (the day the patient goes to the hospital).
 //   date=YYYY-MM-DD for one day, from=...&to=... for a period (both days included), or all=true for
 //   every date. Or visit_ids=1,2,3 alone for those visits' referrals on any date (Analytics prints
 //   one destination's list this way). A location_id sent by an older client is ignored.
