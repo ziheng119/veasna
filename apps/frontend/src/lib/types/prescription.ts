@@ -1,3 +1,5 @@
+import type { DrugUnit } from "@/constants/drugUnits";
+
 export type PrescriptionStatus = "pending" | "dispensed" | "cancelled";
 
 export const PRESCRIPTION_STATUS_LABELS: Record<PrescriptionStatus, string> = {
@@ -12,6 +14,8 @@ export interface Prescription {
   drug_id: number | null;
   drug_name: string;
   quantity: number;
+  // The drug's unit when it was prescribed (null for drugs without one, and older prescriptions).
+  unit?: DrugUnit | null;
   instructions: string;
   status: PrescriptionStatus;
   prescribed_at: string;

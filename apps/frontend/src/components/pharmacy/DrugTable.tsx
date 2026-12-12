@@ -3,22 +3,27 @@ import { Drug } from "@/lib/types/drug"
 import { DrugTableRow } from "./DrugTableRow"
 import { useMemo } from "react"
 import { PageCard } from "../shared/PageCard"
+import { DrugUnit, stockByUnitParts, stockLevel } from "@/constants/drugUnits"
 
 interface DrugTableProps {
     drugs: Drug[]
     onStockCountChange: (drugId: number, newCount: number) => void
     onDrugNameChange: (drugId: number, newName: string) => void
+    onUnitChange: (drugId: number, unit: DrugUnit) => void
+    onStockLevelChange: (drugId: number, level: number) => void
     onDeleteDrug: (drugId: number) => void
 }
 
+const HEAD = "px-6 py-4 text-left text-xs font-bold text-muted-foreground uppercase tracking-wider";
 
-export function DrugTable({ drugs, onStockCountChange, onDrugNameChange, onDeleteDrug }: DrugTableProps) {
+export function DrugTable({ drugs, onStockCountChange, onDrugNameChange, onUnitChange, onStockLevelChange, onDeleteDrug }: DrugTableProps) {
 
+    // The same bands as the badges, on available stock (stock not reserved by prescriptions).
     const stats = useMemo(() => {
-        const outOfStock = drugs.filter(d => d.stock_count === 0).length;
-        const lowStock = drugs.filter(d => d.stock_count > 0 && d.stock_count <= 20).length;
-        const totalStock = drugs.reduce((sum, d) => sum + d.stock_count, 0);
-        return { outOfStock, lowStock, totalStock };
+        const levels = drugs.map(d => stockLevel(d.available_count ?? d.stock_count, d.total_stock_level));
+        const count = (level: string) => levels.filter(l => l === level).length;
+        const stockByUnit = stockByUnitParts(drugs.map(d => ({ unit: d.unit ?? null, total: d.stock_count })));
+        return { outOfStock: count("out"), lowStock: count("low"), mediumStock: count("medium"), stockByUnit };
     }, [drugs]);
 
     return (
@@ -27,22 +32,26 @@ export function DrugTable({ drugs, onStockCountChange, onDrugNameChange, onDelet
           className="overflow-hidden"
           contentClassName="px-0"
           headerExtra={
-            <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+            <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
               <div className="rounded-lg border border-border bg-background px-3 py-2 text-sm">
                 <p className="text-xs text-muted-foreground">Total Items</p>
                 <p className="font-semibold text-foreground">{drugs.length}</p>
               </div>
               <div className="rounded-lg border border-border bg-background px-3 py-2 text-sm">
                 <p className="text-xs text-muted-foreground">Total Stock</p>
-                <p className="font-semibold text-foreground">{stats.totalStock}</p>
+                <p className="font-semibold text-foreground">{stats.stockByUnit.length ? stats.stockByUnit.join(" · ") : "0"}</p>
               </div>
               <div className="rounded-lg border border-destructive/20 bg-destructive/10 px-3 py-2 text-sm">
                 <p className="text-xs text-destructive">Out of Stock</p>
                 <p className="font-semibold text-destructive">{stats.outOfStock}</p>
               </div>
+              <div className="rounded-lg border border-destructive/20 bg-destructive/10 px-3 py-2 text-sm">
+                <p className="text-xs text-destructive">Low Stock</p>
+                <p className="font-semibold text-destructive">{stats.lowStock}</p>
+              </div>
               <div className="rounded-lg border border-warning-line bg-warning-soft px-3 py-2 text-sm">
-                <p className="text-xs text-warning-ink">Low Stock</p>
-                <p className="font-semibold text-warning-ink">{stats.lowStock}</p>
+                <p className="text-xs text-warning-ink">Medium Stock</p>
+                <p className="font-semibold text-warning-ink">{stats.mediumStock}</p>
               </div>
             </div>
           }
@@ -51,18 +60,12 @@ export function DrugTable({ drugs, onStockCountChange, onDrugNameChange, onDelet
             <table className="w-full table-fixed">
               <thead className="bg-muted">
                 <tr>
-                  <th className="w-1/4 px-6 py-4 text-left text-xs font-bold text-muted-foreground uppercase tracking-wider">
-                    Drug Name
-                  </th>
-                  <th className="w-1/4 px-6 py-4 text-left text-xs font-bold text-muted-foreground uppercase tracking-wider">
-                    Stock
-                  </th>
-                  <th className="w-1/4 px-6 py-4 text-left text-xs font-bold text-muted-foreground uppercase tracking-wider">
-                    Edit Count
-                  </th>
-                  <th className="w-[100px] px-6 py-4 text-left text-xs font-bold text-muted-foreground uppercase tracking-wider">
-                    Actions
-                  </th>
+                  <th className={`w-1/4 ${HEAD}`}>Drug Name</th>
+                  <th className={`w-40 ${HEAD}`}>Unit</th>
+                  <th className={`w-1/4 ${HEAD}`}>Stock</th>
+                  <th className={`w-48 ${HEAD}`}>Edit Count</th>
+                  <th className={`w-40 ${HEAD}`} title="The 100% mark: Low up to 25% of it, Medium up to 50%">Total Stock Level</th>
+                  <th className={`w-[100px] ${HEAD}`}>Actions</th>
                 </tr>
               </thead>
               <tbody className="bg-card divide-y divide-border">
@@ -72,6 +75,8 @@ export function DrugTable({ drugs, onStockCountChange, onDrugNameChange, onDelet
                     drug={drug}
                     onStockCountChange={onStockCountChange}
                     onDrugNameChange={onDrugNameChange}
+                    onUnitChange={onUnitChange}
+                    onStockLevelChange={onStockLevelChange}
                     onDeleteDrug={onDeleteDrug}
                   />
                 ))}

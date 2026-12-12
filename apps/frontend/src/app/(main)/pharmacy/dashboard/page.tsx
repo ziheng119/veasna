@@ -9,7 +9,8 @@ import { LayoutDashboard } from "lucide-react"
 import { PlusIcon } from "@/assets/icons"
 import { AddDrugSidebar } from "@/components/pharmacy/AddDrugSidebar"
 import { FullSearchBar } from "@/components/patient-list/FullSearchBar"
-import { getDrugs, addDrug, updateDrugCount, updateDrugName, deleteDrug } from "@/lib/api/pharmacy/pharmacy"
+import { getDrugs, addDrug, updateDrugCount, updateDrugName, updateDrugUnit, updateDrugStockLevel, deleteDrug, AddDrugPayload } from "@/lib/api/pharmacy/pharmacy"
+import { DrugUnit, unitWord } from "@/constants/drugUnits"
 import { useUserStore } from "@/stores/useUserStore"
 import { can } from "@/lib/permissions"
 import toast from "react-hot-toast"
@@ -80,6 +81,28 @@ export default function PharmacyDashboard() {
       }
     }
 
+    const replaceDrug = (updated: Drug) =>
+      setDrugs(prevDrugs => prevDrugs.map((drug) => drug.id === updated.id ? updated : drug));
+
+    // The stock number stays as it is: correct it with a stock-take if it was counted differently.
+    const handleUnitChange = async (drugId: number, unit: DrugUnit) => {
+      try {
+        const updatedDrug = await updateDrugUnit(drugId, unit);
+        replaceDrug(updatedDrug);
+        toast.success(`${updatedDrug.drug_name} is now counted in ${unitWord(2, unit)}.`);
+      } catch (error) {
+        toast.error(error instanceof Error ? error.message : "Failed to change the unit.");
+      }
+    }
+
+    const handleStockLevelChange = async (drugId: number, level: number) => {
+      try {
+        replaceDrug(await updateDrugStockLevel(drugId, level));
+      } catch (error) {
+        toast.error(error instanceof Error ? error.message : "Failed to change the total stock level.");
+      }
+    }
+
     const handleDeleteDrug = async (drugId: number) => {
         const name = drugs.find(drug => drug.id === drugId)?.drug_name ?? "this medicine";
         if (await confirm({
@@ -97,7 +120,7 @@ export default function PharmacyDashboard() {
         }
     }
 
-    const handleAddDrug = async (newDrugData: { drug_name: string; stock_count: number }) => {
+    const handleAddDrug = async (newDrugData: AddDrugPayload) => {
       try {
         const newDrug = await addDrug(newDrugData);
         setDrugs(prevDrugs => [...prevDrugs, newDrug]);
@@ -140,6 +163,8 @@ export default function PharmacyDashboard() {
                 drugs={filteredDrugs}
                 onStockCountChange={handleStockCountChange}
                 onDrugNameChange={handleDrugNameChange}
+                onUnitChange={handleUnitChange}
+                onStockLevelChange={handleStockLevelChange}
                 onDeleteDrug={handleDeleteDrug}
               />
             </div>
