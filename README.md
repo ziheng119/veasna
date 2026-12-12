@@ -81,6 +81,17 @@ npm run clinic
 This starts the database (or keeps it running), builds the production frontend, then
 starts the app. Each step runs only if the previous one succeeds.
 
+If `npm run clinic` stops with `EADDRINUSE` or `Port 3000 is already in use`, an older copy
+is still running, for example from another terminal or one started in the background:
+
+```bash
+npm run clinic-status   # shows any VEASNA server or web app running on this host
+npm run clinic-stop     # stops them all, then run npm run clinic again
+```
+
+Stopping loses no data: saved records are already in PostgreSQL, which keeps running, and the
+server is asked to close its database connections cleanly first.
+
 Then, on each staff device connected to the clinic Wi-Fi, open
 **<http://veasna.local:3001>**. The current setup uses **HTTP**; HTTPS is not
 configured. Keep the port `:3001` in the address.
