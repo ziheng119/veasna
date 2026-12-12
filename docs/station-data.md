@@ -12,7 +12,7 @@ Snellen readings (20/20, 20/40, ...) for each eye at Partner NGO. Open it from t
 | Conditions addressed | Consult notes, and the condition charts on Analytics |
 | Referral destinations | Consult referrals (printed on the letter): places patients go outside the screening on referral days |
 | Doctors on referral letters | Consult referrals: **Doctor's name**, printed under the signature |
-| Referral types | Partner NGO form (**Referral needed**), its **Referral list** pop-up, and **Partner NGO referrals** on Analytics. Built in: Cataract surgery, Partner NGO (general) |
+| Referral types | Partner NGO form (**Referral needed**), its **Referral list** pop-up, and **Partner NGO referrals** on Analytics. Built in: Cataract surgery, Partner NGO: CARIS Foundation (general) |
 
 For each list you can rename a choice, drag it by its grip (⋮⋮) to a new place (or focus
 the grip and use the arrow keys), remove it (after confirming) or add one, then

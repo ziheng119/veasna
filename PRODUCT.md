@@ -59,7 +59,7 @@ day's records.
 ## Capabilities and Constraints
 
 - Pages: Patient List, Registration with Today's Queue, Patient Details, Triage, Dental,
-  Consultation, Physiotherapy, Partner NGO (internally `seva`; the display name is set in
+  Consultation, Physiotherapy, Partner NGO (shown as "Partner NGO: CARIS Foundation"; internally `seva`; the display name is set in
   `apps/frontend/src/constants/partnerNgo.ts`), Pharmacy and its Dashboard, Analytics, Station
   data, Accounts.
 - Core workflows must work with no internet: no CDNs, cloud services or external sign-in.

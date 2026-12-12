@@ -1,5 +1,6 @@
 import { backend_url } from "@/constants/env_variable";
 import { apiFetch, readError } from "@/lib/api/request";
+import { PARTNER_NGO_NAME } from "@/constants/partnerNgo";
 
 // trip: the run of clinic dates (a few days apart at most) ending at the selected date.
 export type AnalyticsPeriod = "day" | "week" | "month" | "trip" | "all";
@@ -171,7 +172,7 @@ export interface AnalyticsPartnerNgo {
 
 // `from` (optional) replaces the period's start, for a chosen range ending on `date`.
 export function getAnalyticsPartnerNgo(date: string, period: AnalyticsPeriod, token: string, signal: AbortSignal, from?: string): Promise<AnalyticsPartnerNgo> {
-  return request("/partner-ngo", { date, period, ...(from && { from }) }, token, signal, "Unable to load the Partner NGO referrals. Please try again.");
+  return request("/partner-ngo", { date, period, ...(from && { from }) }, token, signal, `Unable to load the ${PARTNER_NGO_NAME} referrals. Please try again.`);
 }
 
 /** A patient ticked "Send to optician" for (at Partner NGO, or Triage on earlier visits): one visit, with the Snellen readings taken there (null if not taken). */

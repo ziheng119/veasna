@@ -216,7 +216,7 @@ test('a family member only going along here is marked so; Next is off, Send to a
   await act(async () => { renderer = create(React.createElement(QueuePatientPicker, { station: 'consultation', onSelectPatient: jest.fn() })); });
   expect(label(renderer.root)).toMatch(/Accompanying family member/);
   // Their own next station is still shown.
-  expect(label(renderer.root)).toMatch(/Next: Partner NGO/);
+  expect(label(renderer.root)).toMatch(/Next: Partner NGO: CARIS Foundation/);
   const next = renderer.root.findAllByType('button').find(node => label(node) === 'Next');
   expect(next.props.disabled).toBe(true);
   for (const text of ['Send to', 'Discharge']) expect(button(renderer, text).props.disabled).toBeFalsy();

@@ -54,25 +54,25 @@ describe('Station route controls', () => {
     expect(route).toEqual(['seva', 'consultation', 'triage']);
     await key('Triage', 'ArrowUp');
     expect(route).toEqual(['seva', 'triage', 'consultation']);
-    await key('Partner NGO', 'ArrowDown');
+    await key('Partner NGO: CARIS Foundation', 'ArrowDown');
     expect(route).toEqual(['triage', 'seva', 'consultation']);
   });
   test('returning to a completed station makes it the next stop; removing differs from deferring', async () => {
     await mount({ initial: ['seva', 'consultation'], completed: ['triage'] });
     await act(async () => control('Return to Triage').props.onClick());
     expect(route[0]).toBe('triage');
-    await removeStop('Partner NGO');
+    await removeStop('Partner NGO: CARIS Foundation');
     expect(route).toEqual(['triage', 'consultation']);
   });
   test('removing the last stop explains what to do next', async () => {
     await mount({ initial: ['seva'] });
     let pending;
-    await act(async () => { pending = control('Remove Partner NGO').props.onClick(); });
+    await act(async () => { pending = control('Remove Partner NGO: CARIS Foundation').props.onClick(); });
     expect(route).toEqual(['seva']); // not until confirmed
     const cancel = renderer.root.find(node => node.props.role === 'dialog').findAllByType('button').find(b => b.children.join('') === 'Cancel');
     await act(async () => { cancel.props.onClick(); await pending; });
     expect(route).toEqual(['seva']);
-    await removeStop('Partner NGO');
+    await removeStop('Partner NGO: CARIS Foundation');
     expect(route).toEqual([]);
     const text = renderer.root.findAllByType('p').map(p => p.children.join('')).join(' ');
     expect(text).toContain('discharge the patient instead');
