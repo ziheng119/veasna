@@ -9,6 +9,7 @@ import { StockStatusBadge } from "@/components/pharmacy/StockStatusBadge";
 import { availableCount, DEFAULT_DRUG_SORT, describeDrugSort, DrugSort, DrugSortKey, nextDrugSort, sortDrugs } from "@/lib/drugSort";
 import { STABLE_SCROLLBAR } from "@/lib/pageLayout";
 import { cn } from "@/lib/utils";
+import { formatQuantity } from "@/constants/drugUnits";
 
 // Fixed widths that fit each label and its arrow; Drug Name takes the rest.
 const COLUMNS: SortableColumn<DrugSortKey>[] = [
@@ -16,7 +17,7 @@ const COLUMNS: SortableColumn<DrugSortKey>[] = [
   { key: "stock_count", label: "In Stock", width: "w-[128px]" },
   { key: "reserved_count", label: "Reserved", width: "w-[140px]", hint: "held for waiting prescriptions" },
   { key: "available_count", label: "Available", width: "w-[140px]", hint: "left to prescribe" },
-  { key: "status", label: "Status", width: "w-[116px]" },
+  { key: "status", label: "Status", width: "w-[136px]" },
   { key: "last_updated_at", label: "Last Updated", width: "w-[168px]" },
 ];
 
@@ -52,10 +53,10 @@ export function MedicationTable({ drugs, isLoading }: { drugs: Drug[]; isLoading
             {rows.map((drug) => (
               <tr key={drug.id} className="hover:bg-accent/50 transition-colors">
                 <td className={cn(FIRST_CELL, "text-sm font-medium text-foreground break-words")}>{drug.drug_name}</td>
-                <td className={cn(CELL, "text-sm text-foreground tabular-nums")}>{drug.stock_count}</td>
-                <td className={cn(CELL, "text-sm text-muted-foreground tabular-nums")}>{drug.reserved_count ?? 0}</td>
-                <td className={cn(CELL, "text-sm font-semibold text-foreground tabular-nums")}>{availableCount(drug)}</td>
-                <td className={CELL}><StockStatusBadge count={availableCount(drug)} /></td>
+                <td className={cn(CELL, "text-sm text-foreground tabular-nums")}>{formatQuantity(drug.stock_count, drug.unit)}</td>
+                <td className={cn(CELL, "text-sm text-muted-foreground tabular-nums")}>{formatQuantity(drug.reserved_count ?? 0, drug.unit)}</td>
+                <td className={cn(CELL, "text-sm font-semibold text-foreground tabular-nums")}>{formatQuantity(availableCount(drug), drug.unit)}</td>
+                <td className={CELL}><StockStatusBadge count={availableCount(drug)} totalStockLevel={drug.total_stock_level} /></td>
                 <td className={cn(CELL, "text-sm text-muted-foreground")}>{formatDate(drug.last_updated_at)}</td>
               </tr>
             ))}
