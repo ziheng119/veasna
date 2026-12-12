@@ -11,7 +11,7 @@ const { integerParams, toPositiveInt } = require('../utils/validation');
 integerParams(router, ['prescriptionId', 'patientId']);
 const db = require('../config/db');
 const { authenticateToken, requireRole } = require('../routes/auth');
-const { ensurePrescriptions } = require('../utils/ensureSchema');
+const { ensurePrescriptions, ensureDrugUnits } = require('../utils/ensureSchema');
 const { lockDrug } = require('../utils/pharmacyStock');
 const { textOrEmpty } = require('../utils/partialFields');
 const { setStationNeeded } = require('../utils/stationRoute');
@@ -23,6 +23,7 @@ const MAX_INSTRUCTIONS = 500;
 router.use(async (req, res, next) => {
     try {
         await ensurePrescriptions();
+        await ensureDrugUnits();
         next();
     } catch (err) {
         console.error('Prescriptions schema migration failed:', err);
@@ -32,7 +33,7 @@ router.use(async (req, res, next) => {
 
 // Every listing returns the same shape: the prescription, who acted on it, and the patient/visit.
 const SELECT_PRESCRIPTIONS = `
-    SELECT pr.id, pr.visit_id, pr.drug_id, pr.drug_name, pr.quantity, pr.instructions, pr.status,
+    SELECT pr.id, pr.visit_id, pr.drug_id, pr.drug_name, pr.quantity, pr.unit, pr.instructions, pr.status,
            pr.prescribed_at, pu.username AS prescribed_by,
            pr.dispensed_at, du.username AS dispensed_by,
            pr.cancelled_at, cu.username AS cancelled_by,
@@ -145,6 +146,7 @@ router.get('/patient/:patientId', authenticateToken, requireRole(['any']), async
 });
 
 // POST /api/prescriptions - Body: { visit_id, drug_id, quantity, instructions? }
+// quantity is a whole number of the drug's unit, which is kept on the prescription.
 // Reserves the quantity straight away. Refused (409) when more than the available stock is asked for.
 router.post('/', authenticateToken, requireRole(['any']), async (req, res) => {
     const visitId = toPositiveInt(req.body.visit_id);
@@ -181,9 +183,9 @@ router.post('/', authenticateToken, requireRole(['any']), async (req, res) => {
         }
 
         const { rows } = await client.query(
-            `INSERT INTO prescriptions (visit_id, drug_id, drug_name, quantity, instructions, prescribed_by, last_updated_by)
-             VALUES ($1, $2, $3, $4, $5, $6, $6) RETURNING id`,
-            [visitId, drugId, drug.drug_name, quantity, instructions, req.user.id]
+            `INSERT INTO prescriptions (visit_id, drug_id, drug_name, quantity, unit, instructions, prescribed_by, last_updated_by)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $7) RETURNING id`,
+            [visitId, drugId, drug.drug_name, quantity, drug.unit, instructions, req.user.id]
         );
         // The patient now queues at Pharmacy after their other stations, TB patients included, and
         // goes back there if they have already been. A visit that is already finished keeps its

@@ -45,7 +45,7 @@ router.get('/patients', authenticateToken, async (req, res) => {
       s.left_with_glasses_new AS partner_ngo_left_with_glasses,
       s.right_without_pinhole_new AS partner_ngo_right_without_pinhole, s.right_with_pinhole_new AS partner_ngo_right_with_pinhole,
       s.right_with_glasses_new AS partner_ngo_right_with_glasses,
-      (SELECT string_agg(pr.drug_name || ' x' || pr.quantity || ' (' || pr.status || ')', '; ' ORDER BY pr.id)
+      (SELECT string_agg(pr.drug_name || ' x' || pr.quantity || COALESCE(' ' || CASE WHEN pr.quantity = 1 THEN rtrim(pr.unit, 's') ELSE pr.unit END, '') || ' (' || pr.status || ')', '; ' ORDER BY pr.id)
          FROM prescriptions pr WHERE pr.visit_id = v.id) AS prescriptions,
       TO_CHAR(GREATEST(p.last_updated_at, v.last_updated_at), 'YYYY-MM-DD HH24:MI') AS last_updated_at
     FROM patients p

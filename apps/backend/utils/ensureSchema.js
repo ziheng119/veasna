@@ -395,7 +395,19 @@ function ensureWithFamily() {
   return withFamilyPromise;
 }
 
+// pharmacy.unit / total_stock_level, and the unit kept on each prescription and walk-in dispense.
+let drugUnitsPromise;
+function ensureDrugUnits() {
+  if (!drugUnitsPromise) {
+    drugUnitsPromise = Promise.all([ensurePrescriptions(), ensurePharmacyDispenses()])
+      .then(() => runMigration('039_drug_units_and_stock_level.sql'))
+      .catch(err => { drugUnitsPromise = null; throw err; });
+  }
+  return drugUnitsPromise;
+}
+
 module.exports = {
+  ensureDrugUnits,
   ensureWithFamily,
   ensureReopenedVisits,
   ensureEyeCheckAtPartnerNgo,

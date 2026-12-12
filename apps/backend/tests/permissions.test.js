@@ -95,7 +95,8 @@ test.each([
 test('prescribing is part of the queue; stock, dispensing and cancelling need the pharmacy permission', () => {
   expect(user('POST', '/prescriptions')).toBe(true);
   for (const [method, path] of [['POST', '/prescriptions/1/dispense'], ['POST', '/prescriptions/1/cancel'], ['POST', '/pharmacy'],
-    ['POST', '/pharmacy/1/dispense'], ['PATCH', '/pharmacy/1'], ['PATCH', '/pharmacy/1/name']]) {
+    ['POST', '/pharmacy/1/dispense'], ['PATCH', '/pharmacy/1'], ['PATCH', '/pharmacy/1/name'],
+    ['PATCH', '/pharmacy/1/unit'], ['PATCH', '/pharmacy/1/stock-level']]) {
     expect(user(method, path)).toBe(false);
     expect(missingPermission('user', DEFAULT_PERMISSIONS, method, path)).toBe('pharmacy');
     expect(user(method, path, ['pharmacy'])).toBe(true);

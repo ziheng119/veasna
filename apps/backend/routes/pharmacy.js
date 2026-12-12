@@ -5,8 +5,9 @@ const { integerParams, toPositiveInt, toCount, isRequestId } = require('../utils
 integerParams(router, ['drugId']);
 const db = require('../config/db');
 const { authenticateToken } = require('../routes/auth');
-const { ensurePharmacyNumericStock, ensurePrescriptions } = require('../utils/ensureSchema');
+const { ensurePharmacyNumericStock, ensurePrescriptions, ensureDrugUnits } = require('../utils/ensureSchema');
 const { RESERVED_SQL, lockDrug } = require('../utils/pharmacyStock');
+const { isUnit, UNIT_ERROR, stockBandSql } = require('../utils/drugUnits');
 
 // Runs `work(client)` in a transaction; `work` returns { status, body } and anything other than
 // 2xx rolls back.
@@ -37,6 +38,7 @@ router.use(async (req, res, next) => {
     try {
         await ensurePharmacyNumericStock();
         await ensurePrescriptions();
+        await ensureDrugUnits();
         next();
     } catch (err) {
         console.error('Pharmacy schema migration failed:', err);
@@ -59,29 +61,36 @@ router.get('/', authenticateToken, async (req, res) => {
     }
 });
 
-// GET pharmacy stats
+// GET pharmacy stats. Stock bands use available stock against the total stock level
+// (utils/drugUnits.js). stock_by_unit splits total_stock by what it is counted in (unit null:
+// drugs without a unit).
 router.get('/stats', authenticateToken, async (req, res) => {
     try {
+        const band = stockBandSql('stock_count - reserved', 'total_stock_level');
         const query = `
             SELECT
                 COUNT(*)::int AS total_medications,
                 COALESCE(SUM(stock_count), 0)::int AS total_stock,
                 COALESCE(SUM(reserved), 0)::int AS total_reserved,
-                COUNT(*) FILTER (WHERE stock_count - reserved <= 0)::int AS out_of_stock,
-                COUNT(*) FILTER (WHERE stock_count - reserved > 0 AND stock_count - reserved <= 20)::int AS low_stock
-            FROM (SELECT p.stock_count, ${RESERVED_SQL} AS reserved FROM pharmacy p) s;
+                COUNT(*) FILTER (WHERE ${band.out})::int AS out_of_stock,
+                COUNT(*) FILTER (WHERE ${band.low})::int AS low_stock,
+                COUNT(*) FILTER (WHERE ${band.medium})::int AS medium_stock
+            FROM (SELECT p.stock_count, p.total_stock_level, ${RESERVED_SQL} AS reserved FROM pharmacy p) s;
         `;
+        const byUnit = await db.query(
+            `SELECT unit, SUM(stock_count)::int AS total FROM pharmacy GROUP BY unit ORDER BY unit NULLS LAST`);
         const { rows } = await db.query(query);
-        res.status(200).json(rows[0]);
+        res.status(200).json({ ...rows[0], stock_by_unit: byUnit.rows });
     } catch (err) {
         console.error('Error fetching pharmacy stats:', err);
         res.status(500).json({ error: 'Internal Server Error' });
     }
 });
 
-// POST a new drug to the pharmacy
+// POST a new drug to the pharmacy. unit is required; a starting stock above 0 becomes its total
+// stock level (the 100% mark), otherwise the first stock-take above 0 sets it.
 router.post('/', authenticateToken, async (req, res) => {
-    const { drug_name, stock_count } = req.body;
+    const { drug_name, stock_count, unit } = req.body;
     const last_updated_by = req.user.id;
 
     if (typeof drug_name !== 'string' || !drug_name.trim() || stock_count === undefined || stock_count === null) {
@@ -92,14 +101,17 @@ router.post('/', authenticateToken, async (req, res) => {
     if (count === null) {
         return res.status(400).json({ error: 'stock_count must be a non-negative integer' });
     }
+    if (!isUnit(unit)) {
+        return res.status(400).json({ error: UNIT_ERROR });
+    }
 
     try {
         const query = `
-            INSERT INTO pharmacy (drug_name, stock_count, last_updated_by)
-            VALUES ($1, $2, $3)
+            INSERT INTO pharmacy (drug_name, stock_count, unit, total_stock_level, last_updated_by)
+            VALUES ($1, $2, $3, $4, $5)
             RETURNING *;
         `;
-        const { rows } = await db.query(query, [drug_name.trim(), count, last_updated_by]);
+        const { rows } = await db.query(query, [drug_name.trim(), count, unit, count > 0 ? count : null, last_updated_by]);
         res.status(201).json(rows[0]);
     } catch (err) {
         if (err.code === '23505') {
@@ -111,7 +123,8 @@ router.post('/', authenticateToken, async (req, res) => {
 });
 
 // PATCH an existing drug's stock count (a stock-take). It cannot go below what pending
-// prescriptions have reserved.
+// prescriptions have reserved. A drug without a total stock level gets this count as its level
+// when it is above 0; a level already set is kept.
 router.patch('/:drugId', authenticateToken, async (req, res) => {
     const { drugId } = req.params;
     const { stock_count } = req.body;
@@ -139,7 +152,9 @@ router.patch('/:drugId', authenticateToken, async (req, res) => {
             };
         }
         const { rows } = await client.query(
-            `UPDATE pharmacy SET stock_count = $1, last_updated_at = NOW(), last_updated_by = $2
+            `UPDATE pharmacy SET stock_count = $1,
+                    total_stock_level = COALESCE(total_stock_level, NULLIF($1, 0)),
+                    last_updated_at = NOW(), last_updated_by = $2
              WHERE id = $3 RETURNING *`,
             [count, last_updated_by, drugId]
         );
@@ -187,8 +202,8 @@ router.post('/:drugId/dispense', authenticateToken, async (req, res) => {
             [quantity, req.user.id, req.params.drugId]
         );
         await client.query(
-            'INSERT INTO pharmacy_dispenses (request_id, drug_id, drug_name, quantity, dispensed_by) VALUES ($1, $2, $3, $4, $5)',
-            [requestId, drug.id, drug.drug_name, quantity, req.user.id]
+            'INSERT INTO pharmacy_dispenses (request_id, drug_id, drug_name, quantity, unit, dispensed_by) VALUES ($1, $2, $3, $4, $5, $6)',
+            [requestId, drug.id, drug.drug_name, quantity, drug.unit, req.user.id]
         );
         return {
             status: 200,
@@ -228,6 +243,37 @@ router.patch('/:drugId/name', authenticateToken, async (req, res) => {
         console.error('Error updating drug name:', err);
         res.status(500).json({ error: 'Internal Server Error' });
     }
+});
+
+// Sets one column of a drug from a validated value and answers with the drug and its counts.
+async function updateDrugField(req, res, column, value, label) {
+    try {
+        const { rows } = await db.query(
+            `UPDATE pharmacy p SET ${column} = $1, last_updated_at = NOW(), last_updated_by = $2
+             WHERE p.id = $3
+             RETURNING p.*, ${RESERVED_SQL} AS reserved_count, p.stock_count - ${RESERVED_SQL} AS available_count`,
+            [value, req.user.id, req.params.drugId]
+        );
+        if (!rows.length) return res.status(404).json({ error: 'Drug not found' });
+        res.status(200).json(rows[0]);
+    } catch (err) {
+        console.error(`Error updating drug ${label}:`, err);
+        res.status(500).json({ error: 'Internal Server Error' });
+    }
+}
+
+// PATCH a drug's unit. Its stock number stays as it is; prescriptions and dispenses keep the unit
+// they were made in.
+router.patch('/:drugId/unit', authenticateToken, async (req, res) => {
+    if (!isUnit(req.body.unit)) return res.status(400).json({ error: UNIT_ERROR });
+    await updateDrugField(req, res, 'unit', req.body.unit, 'unit');
+});
+
+// PATCH a drug's total stock level (the 100% mark for the stock badge), by hand.
+router.patch('/:drugId/stock-level', authenticateToken, async (req, res) => {
+    const level = toPositiveInt(req.body.total_stock_level);
+    if (!level) return res.status(400).json({ error: 'total_stock_level must be a positive whole number' });
+    await updateDrugField(req, res, 'total_stock_level', level, 'stock level');
 });
 
 const { requireRole } = require('../routes/auth');

@@ -353,6 +353,12 @@ CREATE TABLE pharmacy (
     id SERIAL PRIMARY KEY,
     drug_name VARCHAR(255) NOT NULL CONSTRAINT pharmacy_drug_name_key UNIQUE,
     stock_count INT NOT NULL DEFAULT 0 CHECK (stock_count >= 0),
+    -- What the stock is counted in (shared/drugUnits.json); NULL for drugs added before units.
+    unit VARCHAR(20) CONSTRAINT pharmacy_unit_check
+        CHECK (unit IS NULL OR unit IN ('pills', 'bottles', 'tubes', 'inhalers', 'sachets')),
+    -- The 100% mark for the stock badge: the first stock count above 0, editable by hand.
+    total_stock_level INT CONSTRAINT pharmacy_total_stock_level_check
+        CHECK (total_stock_level IS NULL OR total_stock_level > 0),
     last_updated_at TIMESTAMP NOT NULL DEFAULT NOW(),
     last_updated_by INT NOT NULL REFERENCES users(id) ON UPDATE CASCADE,
     created_at TIMESTAMP DEFAULT NOW()
@@ -365,6 +371,8 @@ CREATE TABLE pharmacy_dispenses (
     drug_id INT REFERENCES pharmacy(id) ON DELETE SET NULL ON UPDATE CASCADE,
     drug_name VARCHAR(255) NOT NULL,
     quantity INT NOT NULL CHECK (quantity > 0),
+    unit VARCHAR(20) CONSTRAINT pharmacy_dispenses_unit_check
+        CHECK (unit IS NULL OR unit IN ('pills', 'bottles', 'tubes', 'inhalers', 'sachets')), -- the drug's unit then
     dispensed_by INT NOT NULL REFERENCES users(id) ON UPDATE CASCADE,
     dispensed_at TIMESTAMP NOT NULL DEFAULT NOW()
 );
@@ -379,6 +387,8 @@ CREATE TABLE prescriptions (
     drug_id INT NULL REFERENCES pharmacy(id) ON DELETE SET NULL ON UPDATE CASCADE,
     drug_name VARCHAR(255) NOT NULL,       -- as prescribed, kept if the drug is later removed
     quantity INT NOT NULL CHECK (quantity > 0),
+    unit VARCHAR(20) CONSTRAINT prescriptions_unit_check
+        CHECK (unit IS NULL OR unit IN ('pills', 'bottles', 'tubes', 'inhalers', 'sachets')), -- the drug's unit then
     instructions TEXT NOT NULL DEFAULT '',
     status VARCHAR(20) NOT NULL DEFAULT 'pending'
         CHECK (status IN ('pending', 'dispensed', 'cancelled')),

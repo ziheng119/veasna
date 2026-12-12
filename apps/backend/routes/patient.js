@@ -383,7 +383,7 @@ router.get(
       // Medicines prescribed at Consult (linked to the pharmacy), with who prescribed, dispensed or
       // cancelled each one and when.
       const { rows: prescriptions } = await db.query(`
-        SELECT pr.id, pr.drug_name, pr.quantity, pr.instructions, pr.status,
+        SELECT pr.id, pr.drug_name, pr.quantity, pr.unit, pr.instructions, pr.status,
                pr.prescribed_at, pu.username AS prescribed_by,
                pr.dispensed_at, du.username AS dispensed_by,
                pr.cancelled_at, cu.username AS cancelled_by
