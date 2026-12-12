@@ -77,7 +77,7 @@ describe('Triage Visual Acuity', () => {
     expect(root.findAll((node) => node.props['data-snellen'])).toHaveLength(0);
     expect(root.findAll((node) => node.type === 'input' && /cataract|myopia|optician/.test(node.props.id ?? ''))).toHaveLength(0);
     expect(text(root)).toContain('Suspected eye problems');
-    expect(text(root)).toContain('Patients with suspected eye problems will be sent to Partner NGO to check their eyes.');
+    expect(text(root)).toContain('Patients with suspected eye problems will be sent to Partner NGO: CARIS Foundation to check their eyes.');
     expect(root.find((node) => node.type === 'textarea' && node.props.id === 'triage-visualAcuity-notes')).toBeTruthy();
     act(() => renderer.unmount());
   });

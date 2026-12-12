@@ -45,7 +45,7 @@ describe('Station page opened from the clinic search', () => {
     const onSelectPatient = jest.fn();
     await render(onSelectPatient);
     expect(onSelectPatient).not.toHaveBeenCalled();
-    expect(toast).toHaveBeenCalledWith('That patient is no longer waiting at Partner NGO.');
+    expect(toast).toHaveBeenCalledWith('That patient is no longer waiting at Partner NGO: CARIS Foundation.');
     expect(replace).toHaveBeenCalled();
   });
 });

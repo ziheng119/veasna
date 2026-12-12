@@ -294,7 +294,7 @@ These rules are enforced by the server, so they apply on every device:
 - **Partner NGO** (formerly Seva): patients are added at Triage (**Next stations**, under the registration details),
   e.g. when Triage ticks **Suspected eye problems** (which ticks Partner NGO). Partner NGO takes the
   eye readings; Triage only asks about the eyes. The station is still `seva` in the database and API; its
-  display name is `PARTNER_NGO_NAME` in `apps/frontend/src/constants/partnerNgo.ts`.
+  display name, "Partner NGO: CARIS Foundation", is `PARTNER_NGO_NAME` in `apps/frontend/src/constants/partnerNgo.ts`.
 - **Prescriptions** are chosen from the pharmacy. Prescribing reserves stock
   at once; the pharmacy dispenses (stock goes down) or cancels (stock is released).
 - **Visual acuity** is recorded as a Snellen fraction such as `20/20` or `20/40`.

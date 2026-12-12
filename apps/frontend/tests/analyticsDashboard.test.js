@@ -11,7 +11,7 @@ jest.mock('../src/lib/api/analytics', () => ({ getAnalytics: jest.fn(), getAnaly
     { id: 'cataract_surgery', label: 'Cataract surgery', listed: true, patients: [{ visitId: 7, patientId: 3, queueNo: '4', visitDate: date,
       referral: 'cataract_surgery', referralDate: '2026-11-02', diagnosis: 'Cataract, left eye', englishName: 'Chan Mony', khmerName: null,
       sex: 'F', dateOfBirth: '1960-01-05', phone: null, stickerColour: null, family: null, tbStatus: null }] },
-    { id: 'seva_general', label: 'Partner NGO (general)', listed: true, patients: [] },
+    { id: 'seva_general', label: 'Partner NGO: CARIS Foundation (general)', listed: true, patients: [] },
   ] })),
   getAnalyticsOptician: jest.fn((date, period) => Promise.resolve({ date, period, generatedAt: '2026-10-21T01:00:00Z', more: false, patients: [
     { visitId: 8, patientId: 5, queueNo: '6', visitDate: date, englishName: 'Keo Sophea', khmerName: null, sex: 'F', dateOfBirth: null,

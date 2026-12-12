@@ -10,6 +10,7 @@ import { useRealtimeStore } from "@/stores/useRealtimeStore";
 import { getAnalytics, Analytics, AnalyticsPeriod, AnalyticsTrend } from "@/lib/api/analytics";
 import { can } from "@/lib/permissions";
 import { STATIONS } from "@/constants/stations";
+import { PARTNER_NGO_NAME } from "@/constants/partnerNgo";
 import { letterheadLogoUrl } from "@/constants/letterhead";
 import { writeAndPrint } from "@/lib/printDocument";
 import { cn } from "@/lib/utils";
@@ -45,7 +46,7 @@ const SECTIONS = [
   { id: "trends", label: "Trends" },
   { id: "conditions", label: "Conditions" },
   { id: "referrals", label: "Referrals" },
-  { id: "partner-ngo", label: "Partner NGO" },
+  { id: "partner-ngo", label: PARTNER_NGO_NAME },
   { id: "optician", label: "Optician" },
   { id: "operations", label: "Clinic operations" },
 ];

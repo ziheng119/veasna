@@ -49,6 +49,6 @@
   ],
   "seva_referrals": [
     { "id": "cataract_surgery", "label": "Cataract surgery" },
-    { "id": "seva_general", "label": "Partner NGO (general)" }
+    { "id": "seva_general", "label": "Partner NGO: CARIS Foundation (general)" }
   ]
 }
