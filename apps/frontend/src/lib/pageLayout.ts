@@ -5,8 +5,8 @@
 // Root of a page. Fixed-height rows (headers, search bars) go directly inside it.
 export const PAGE_SHELL = "flex flex-col gap-5 xl:h-full xl:min-h-[520px]";
 
-// A station's queue (the first 4 of 12 columns) folds to a narrow strip while a patient is open
-// (QueuePatientPicker marks its card data-queue-compact): its columns narrow and the rest widen,
+// A station's queue (the first 4 of 12 columns) folds to a narrow strip when << is pressed with a
+// patient open (QueuePatientPicker marks its card data-queue-compact): its columns narrow and the rest widen,
 // gliding, with the same 12 columns. Add to a 12-column row that holds the queue.
 // The 12 columns are written as 4 + 8 on both sides, so browsers can glide between them; the panels
 // beside the queue (and the forms in them) widen and narrow with it, frame by frame.

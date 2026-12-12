@@ -76,7 +76,6 @@ export default function StationSurface({ station, selectedPatient, onSelectPatie
         "lg:transition-[grid-template-columns] lg:duration-250 lg:ease-out lg:data-resizing:transition-none motion-reduce:transition-none")}>
         <QueuePatientPicker
           embedded
-          autoFold={false}
           station={station}
           onSelectPatient={onSelectPatient}
           selectedVisitId={visitId}
