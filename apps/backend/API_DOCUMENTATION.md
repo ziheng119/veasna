@@ -192,29 +192,35 @@ Body `{ "flagged": true, "red_flags": ["cough_2_weeks", "fever", "night_sweats"]
 
 ### Pharmacy
 
-**GET** `pharmacy` lists medicines with `stock_count` (on the shelf), `reserved_count` (held by pending prescriptions) and `available_count` (`stock_count - reserved_count`, what can still be prescribed or dispensed). **GET** `pharmacy/stats` gives stock totals, including `total_reserved`; out-of-stock and low-stock counts use available stock.
+**GET** `pharmacy` lists medicines with `stock_count` (on the shelf), `reserved_count` (held by pending prescriptions), `available_count` (`stock_count - reserved_count`, what can still be prescribed or dispensed), `unit` and `total_stock_level`. Stock, prescriptions and dispenses are whole numbers of the medicine's `unit`: `pills`, `bottles`, `tubes`, `inhalers` or `sachets` (`shared/drugUnits.json`; `null` for medicines added before units). `total_stock_level` is the 100% mark for the stock level: **Low** up to 25% of it available, **Medium** up to 50%, out of stock at 0. It is `null` until the first stock count above 0; without it, 20 or fewer available is Low. **GET** `pharmacy/stats` gives stock totals, including `total_reserved` and `stock_by_unit` (`[{ "unit": "pills", "total": 5000 }, ...]`, since different units can't be added up), and the `out_of_stock`, `low_stock` and `medium_stock` counts, on available stock.
 
 **POST** `pharmacy`
-Body `{ "drug_name": "Paracetamol", "stock_count": 100 }`. Adds a medicine (needs `pharmacy`). `409` if it is already in the pharmacy.
+Body `{ "drug_name": "Paracetamol 500mg", "stock_count": 2800, "unit": "pills" }`. Adds a medicine (needs `pharmacy`); `unit` is required (`400` otherwise). A `stock_count` above 0 also becomes its `total_stock_level`. `409` if it is already in the pharmacy.
 
-**PATCH** `pharmacy/{drugId}` (admin)
-Body `{ "stock_count": 80 }`. Sets the stock to an exact number (for stock-taking). `409` if it is below what pending prescriptions have reserved.
+**PATCH** `pharmacy/{drugId}` (needs `pharmacy`)
+Body `{ "stock_count": 80 }`. Sets the stock to an exact number (for stock-taking). A medicine without a `total_stock_level` gets this count as its level when it is above 0; one already set is kept. `409` if it is below what pending prescriptions have reserved.
 
-**PATCH** `pharmacy/{drugId}/name` (admin) renames a medicine. **DELETE** `pharmacy/{drugId}` (admin) removes it; `409` while it has pending prescriptions.
+**PATCH** `pharmacy/{drugId}/unit` (needs `pharmacy`)
+Body `{ "unit": "bottles" }`. Changes what the stock is counted in. The stock number stays as it is; prescriptions and dispenses keep the unit they were made in.
+
+**PATCH** `pharmacy/{drugId}/stock-level` (needs `pharmacy`)
+Body `{ "total_stock_level": 500 }`. Sets the 100% mark by hand (a whole number above 0).
+
+**PATCH** `pharmacy/{drugId}/name` (needs `pharmacy`) renames a medicine. **DELETE** `pharmacy/{drugId}` (admin) removes it; `409` while it has pending prescriptions.
 
 **POST** `pharmacy/{drugId}/dispense` (admin)
-Body: `{ "quantity": 3, "request_id": "..." }`. Dispensing without a prescription (e.g. a walk-in). Only available stock can be used: reserved stock is kept for its prescriptions. The medicine row is locked, so dispensing on several devices at once is never lost. Each dispense is recorded in `pharmacy_dispenses` (medicine, quantity, who, when). `request_id` is optional, as for `POST visits`: sent again, it returns the medicine with `"repeated": true` without taking the stock a second time. Returns the updated medicine, `409` with `stock_count` and `available_count` when there is not enough, or `404` for an unknown medicine.
+Body: `{ "quantity": 3, "request_id": "..." }`. Dispensing without a prescription (e.g. a walk-in). Only available stock can be used: reserved stock is kept for its prescriptions. The medicine row is locked, so dispensing on several devices at once is never lost. Each dispense is recorded in `pharmacy_dispenses` (medicine, quantity and its unit, who, when). `request_id` is optional, as for `POST visits`: sent again, it returns the medicine with `"repeated": true` without taking the stock a second time. Returns the updated medicine, `409` with `stock_count` and `available_count` when there is not enough, or `404` for an unknown medicine.
 
 ### Prescriptions
 
 Prescriptions are linked to the pharmacy. Prescribing **reserves** the quantity at once, so available stock goes down before anything is handed over. Dispensing takes it off `stock_count`; cancelling releases the reservation. Reserved stock is the sum of pending prescriptions, never a separate counter.
 
 **POST** `prescriptions` (both roles)
-Body `{ "visit_id": 61, "drug_id": 3, "quantity": 8, "instructions": "1 capsule three times a day" }`. Returns the prescription (`status: "pending"`) with the drug's new `available_count`. `409` with `available_count` when more than is available is asked for; `404` for an unknown visit or drug.
+Body `{ "visit_id": 61, "drug_id": 3, "quantity": 8, "instructions": "1 capsule three times a day" }`. `quantity` is a whole number of the drug's unit, which is kept on the prescription as `unit`. Returns the prescription (`status: "pending"`) with the drug's new `available_count`. `409` with `available_count` when more than is available is asked for; `404` for an unknown visit or drug.
 
 **POST** `prescriptions/{id}/dispense` (admin) marks it dispensed and lowers `stock_count`. **POST** `prescriptions/{id}/cancel` (admin) releases the reserved stock. Both return `409` if the prescription is no longer pending.
 
-**GET** `prescriptions?visit_id={id}` lists a visit's prescriptions. **GET** `prescriptions?status=pending` lists prescriptions waiting at the pharmacy (`prescriptions` alone lists every one). Each row has the drug, `quantity`, `instructions`, `status`, who prescribed/dispensed/cancelled it and when, and the patient's name, `queue_no` and `visit_date`.
+**GET** `prescriptions?visit_id={id}` lists a visit's prescriptions. **GET** `prescriptions?status=pending` lists prescriptions waiting at the pharmacy (`prescriptions` alone lists every one). Each row has the drug, `quantity`, `unit` (the drug's unit when prescribed; `null` for older prescriptions), `instructions`, `status`, who prescribed/dispensed/cancelled it and when, and the patient's name, `queue_no` and `visit_date`.
 
 **GET** `prescriptions/patients` lists patients with prescriptions, with `pending_count`, `dispensed_count`, `cancelled_count` and `last_prescribed_at`. **GET** `prescriptions/patient/{patientId}` returns everything the patient was prescribed, newest first.
 

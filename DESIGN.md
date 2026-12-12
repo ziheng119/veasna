@@ -182,6 +182,8 @@ order, **Next** on a queue card), and the wash for what you could press.
 - **Done Green** (`done-green`): the success button ("Save & next" once a form is complete) and live/positive dots.
 - **Caution Amber** (`caution-amber` with `caution-amber-ink`): the clock warning bar and
   warning badges. The offline bar also uses amber.
+- **Stock levels** (`StockStatusBadge`, the Pharmacy cards): Out of stock and Low use Alarm Red,
+  Medium uses Caution Amber, In stock uses Done Green.
 - **Station tones** (Tailwind 100 fill with 700/800 text): Triage blue, Consult emerald,
   Dental cyan, Physiotherapy amber, Partner NGO violet, Pharmacy rose. Each station has one
   icon too (heart pulse, stethoscope, smile, activity, eye, pill).

@@ -307,7 +307,11 @@ These rules are enforced by the server, so they apply on every device:
   and every part of a past visit. Each section saves separately, so it doesn't
   overwrite someone else working on another section.
 - **Pharmacy stock:** each medicine has stock on the shelf, stock reserved by
-  prescriptions waiting at the pharmacy, and the available rest. Only available stock
+  prescriptions waiting at the pharmacy, and the available rest, all whole numbers of its
+  unit (pills, bottles, tubes, inhalers or sachets; `shared/drugUnits.json`, migration
+  `039_drug_units_and_stock_level.sql`). Its total stock level is the 100% mark for the stock
+  badge (Low up to 25% available, Medium up to 50%): the first stock count above 0, editable
+  by hand. Prescriptions and dispenses keep the unit they were made in. Only available stock
   can be prescribed or dispensed without a prescription. Stock-takes cannot go below
   the reserved amount, and a medicine with waiting prescriptions cannot be deleted.
   Every stock change locks the medicine first, so two devices acting at once both
