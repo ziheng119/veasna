@@ -101,7 +101,10 @@ export interface VisitVitals {
 }
 
 export interface VisitHef {
-    know_of_hef: boolean;
+    // "Does patient have at-risk card?"; null when not asked (registered before it was added).
+    has_at_risk_card?: boolean | null;
+    // "Does patient know about HEF?": no longer asked, so null on later visits.
+    know_of_hef?: boolean | null;
     has_hef: boolean;
     // NSSF answers; null when not asked (registered before the questions were added).
     has_nssf?: boolean | null;

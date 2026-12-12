@@ -406,7 +406,19 @@ function ensureDrugUnits() {
   return drugUnitsPromise;
 }
 
+// hef.has_at_risk_card ("Does patient have at-risk card?"); know_of_hef is no longer asked.
+let atRiskCardPromise;
+function ensureAtRiskCard() {
+  if (!atRiskCardPromise) {
+    atRiskCardPromise = ensureNssf()
+      .then(() => runMigration('040_at_risk_card.sql'))
+      .catch(err => { atRiskCardPromise = null; throw err; });
+  }
+  return atRiskCardPromise;
+}
+
 module.exports = {
+  ensureAtRiskCard,
   ensureDrugUnits,
   ensureWithFamily,
   ensureReopenedVisits,

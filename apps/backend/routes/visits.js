@@ -131,9 +131,10 @@ router.post('/', authenticateToken, requireRole(['any']), async (req, res) => {
     if (!hef || typeof hef !== 'object') {
         return res.status(400).json({ error: 'hef is required.' });
     }
-    // The NSSF questions: 'yes' or 'no'. Left out (an older app), they are saved as not asked.
+    // The NSSF and at-risk card questions, and "knows about HEF" from an older app: 'yes' or 'no'.
+    // Left out, they are saved as not asked.
     const nssf = {};
-    for (const field of ['has_nssf', 'uses_hef_nssf']) {
+    for (const field of ['has_nssf', 'uses_hef_nssf', 'has_at_risk_card', 'know_of_hef']) {
         const answer = hef[field];
         if (answer === undefined || answer === null || answer === '') nssf[field] = null;
         else if (answer === 'yes' || answer === 'no') nssf[field] = answer === 'yes';
@@ -321,17 +322,18 @@ router.post('/', authenticateToken, requireRole(['any']), async (req, res) => {
 
         // Step 4: Insert into HEF table
         const hefQuery = `
-            INSERT INTO hef (visit_id, know_of_hef, has_hef, has_nssf, uses_hef_nssf, notes, last_updated_by)
-            VALUES ($1, $2, $3, $4, $5, $6, $7);
+            INSERT INTO hef (visit_id, know_of_hef, has_hef, has_nssf, uses_hef_nssf, notes, last_updated_by, has_at_risk_card)
+            VALUES ($1, $2, $3, $4, $5, $6, $7, $8);
         `;
         const hefValues = [
             visitId,
-            hef.know_of_hef === 'yes',
+            nssf.know_of_hef,
             hef.has_hef === 'yes',
             nssf.has_nssf,
             nssf.uses_hef_nssf,
             hef.notes,
-            last_updated_by
+            last_updated_by,
+            nssf.has_at_risk_card,
         ];
         await client.query(hefQuery, hefValues);
 

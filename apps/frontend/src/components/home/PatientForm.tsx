@@ -52,7 +52,7 @@ const inRange = (value: number, min: number, max: number) => Number.isFinite(val
 const FIELD_FOCUS: Record<string, string> = {
   english_name: "#englishName", sex: "#sex", height: "#height", weight: "#weight", bmi: "#height",
   bp_systolic: "#systolic", bp_diastolic: "#diastolic", temperature: "#temperature",
-  know_of_hef: "#knows-yes", has_hef: "#has-yes", has_nssf: "#nssf-yes",
+  has_at_risk_card: "#at-risk-yes", has_hef: "#has-yes", has_nssf: "#nssf-yes",
 };
 
 // A Yes/No or checkbox option: the label fills a row at least 40px tall, so the whole row is
@@ -91,7 +91,7 @@ type FormErrors = {
     bp_systolic?: string;
     bp_diastolic?: string;
     temperature?: string;
-    know_of_hef?: string;
+    has_at_risk_card?: string;
     has_hef?: string;
     has_nssf?: string;
 };
@@ -120,7 +120,7 @@ const emptyVitals: Vitals = {
     notes: ""
 };
 
-const emptyHef: HEF = { know_of_hef: "", has_hef: "", has_nssf: "", notes: "" };
+const emptyHef: HEF = { has_at_risk_card: "", has_hef: "", has_nssf: "", notes: "" };
 
 const MAX_SUGGESTIONS = 8;
 const MAX_AGE = 130;
@@ -285,7 +285,7 @@ export function PatientForm({ existingPatients, onSubmit }: PatientFormProps) {
     const TAB_FIELDS: Record<string, (keyof FormErrors)[]> = {
       "patient-info": ["english_name", "sex"],
       vitals: ["height", "weight", "bmi", "bp_systolic", "bp_diastolic", "temperature"],
-      hef: ["know_of_hef", "has_hef", "has_nssf"],
+      hef: ["has_at_risk_card", "has_hef", "has_nssf"],
     };
     const tabHasErrors = (tab: string) => TAB_FIELDS[tab].some((field) => errors[field]);
 
@@ -310,7 +310,7 @@ export function PatientForm({ existingPatients, onSubmit }: PatientFormProps) {
       if (!Number.isInteger(bpDiastolic) || !inRange(bpDiastolic, ...VITAL_LIMITS.bp_diastolic)) nextErrors.bp_diastolic = "Enter a diastolic pressure between 20 and 200.";
       if (!inRange(temperature, ...VITAL_LIMITS.temperature)) nextErrors.temperature = "Enter a temperature between 30 and 45 °C.";
 
-      if (!hef.know_of_hef) nextErrors.know_of_hef = "Please select Yes or No.";
+      if (!hef.has_at_risk_card) nextErrors.has_at_risk_card = "Please select Yes or No.";
       if (!hef.has_hef) nextErrors.has_hef = "Please select Yes or No.";
       if (!hef.has_nssf) nextErrors.has_nssf = "Please select Yes or No.";
       return nextErrors;
@@ -890,27 +890,27 @@ export function PatientForm({ existingPatients, onSubmit }: PatientFormProps) {
                 <div className="space-y-4">
                   <p className="text-sm font-semibold">Health coverage (HEF, NSSF)</p>
                   <div>
-                    <Label className="block mb-2">Does patient know about HEF? *</Label>
+                    <Label className="block mb-2">Does patient have at-risk card? *</Label>
                     <RadioGroup 
-                      value={hef.know_of_hef}
-                      aria-invalid={!!errors.know_of_hef}
-                      aria-describedby={errors.know_of_hef ? errorId("know_of_hef") : undefined} 
+                      value={hef.has_at_risk_card}
+                      aria-invalid={!!errors.has_at_risk_card}
+                      aria-describedby={errors.has_at_risk_card ? errorId("has_at_risk_card") : undefined} 
                       onValueChange={(value) => {
-                        setHEF(prev => ({ ...prev, know_of_hef: value as "yes" | "no" }));
-                        clearFieldError("know_of_hef");
+                        setHEF(prev => ({ ...prev, has_at_risk_card: value as "yes" | "no" }));
+                        clearFieldError("has_at_risk_card");
                       }}
                       className="flex gap-6"
                     >
                       <div className={OPTION_ROW}>
-                        <RadioGroupItem value="yes" id="knows-yes" className="text-primary bg-background" />
-                        <Label htmlFor="knows-yes" className={OPTION_LABEL}>Yes</Label>
+                        <RadioGroupItem value="yes" id="at-risk-yes" className="text-primary bg-background" />
+                        <Label htmlFor="at-risk-yes" className={OPTION_LABEL}>Yes</Label>
                       </div>
                       <div className={OPTION_ROW}>
-                        <RadioGroupItem value="no" id="knows-no" className="text-primary bg-background" />
-                        <Label htmlFor="knows-no" className={OPTION_LABEL}>No</Label>
+                        <RadioGroupItem value="no" id="at-risk-no" className="text-primary bg-background" />
+                        <Label htmlFor="at-risk-no" className={OPTION_LABEL}>No</Label>
                       </div>
                     </RadioGroup>
-                    <FieldError field="know_of_hef" message={errors.know_of_hef} className="mt-2" />
+                    <FieldError field="has_at_risk_card" message={errors.has_at_risk_card} className="mt-2" />
                   </div>
     
                   <div>

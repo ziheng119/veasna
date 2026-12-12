@@ -196,8 +196,9 @@ CREATE TABLE hef (
     id SERIAL PRIMARY KEY,
     visit_id INT UNIQUE NOT NULL REFERENCES visits(id)
         ON DELETE CASCADE ON UPDATE CASCADE,
-    know_of_hef BOOLEAN NOT NULL,
+    know_of_hef BOOLEAN, -- no longer asked (migration 040); NULL for visits since
     has_hef BOOLEAN NOT NULL,
+    has_at_risk_card BOOLEAN, -- NULL: not asked (registered by an older app)
     has_nssf BOOLEAN, -- NULL: not asked (registered by an older app)
     uses_hef_nssf BOOLEAN, -- notes says why or why not
     notes TEXT DEFAULT '',

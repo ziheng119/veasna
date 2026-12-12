@@ -185,6 +185,17 @@ const USER_ID = 2;
       expect((await put("/visits/1/vitals", { hef: { ...hef, has_nssf: "yes" } })).status).toBe(400);
     });
 
+    test("the at-risk card answer can be corrected; the earlier HEF question is kept when left out", async () => {
+      const row = async () => (await client.query("SELECT has_at_risk_card, know_of_hef FROM hef WHERE visit_id = 1")).rows[0];
+      expect((await put("/visits/1/vitals", { hef: { has_at_risk_card: true, has_hef: false, notes: "" } })).status).toBe(200);
+      expect(await row()).toEqual({ has_at_risk_card: true, know_of_hef: null });
+      await put("/visits/1/vitals", { hef: { know_of_hef: true, has_hef: false, notes: "" } });
+      expect(await row()).toEqual({ has_at_risk_card: true, know_of_hef: true });
+      await put("/visits/1/vitals", { hef: { has_at_risk_card: null, has_hef: false, notes: "" } });
+      expect(await row()).toEqual({ has_at_risk_card: null, know_of_hef: true });
+      expect((await put("/visits/1/vitals", { hef: { has_at_risk_card: "yes", has_hef: false } })).status).toBe(400);
+    });
+
     test("invalid vitals leave the record unchanged", async () => {
       expect((await put("/visits/1/vitals", { vitals: { ...vitals, height: -1 } })).status).toBe(400);
       expect((await put("/visits/1/vitals", { hef: { know_of_hef: "yes", has_hef: true } })).status).toBe(400);
