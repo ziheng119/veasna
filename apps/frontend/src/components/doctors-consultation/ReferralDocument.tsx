@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { HefStatus, Referral } from "@/lib/types/consultation";
 import { PatientInfo } from "@/lib/types/patient";
 import { LETTERHEAD } from "@/constants/letterhead";
+import { formatReferralDay } from "@/constants/referral";
 import { SignatureImage } from "./SignaturePad";
 
 export interface PrintOptions {
@@ -11,8 +12,8 @@ export interface PrintOptions {
 }
 
 /** Separate printable document: React escapes all patient/user-entered text. */
-export function referralDocumentHtml(referral: Referral, patient: PatientInfo, visitId: number, { hef, ...options }: PrintOptions & { hef?: HefStatus } = {}) {
-  return referralBatchDocumentHtml([{ referral, patient, visitId, hef }], options);
+export function referralDocumentHtml(referral: Referral, patient: PatientInfo, visitId: number, { hef, visitDate, ...options }: PrintOptions & { hef?: HefStatus; visitDate?: string | null } = {}) {
+  return referralBatchDocumentHtml([{ referral, patient, visitId, hef, visitDate }], options);
 }
 
 export interface PrintableReferral {
@@ -20,17 +21,21 @@ export interface PrintableReferral {
   patient: PatientInfo;
   visitId: number;
   hef?: HefStatus;
+  // The screening day, "YYYY-MM-DD": the letter's date and the day the patient was assessed.
+  visitDate?: string | null;
 }
 
 const yesNo = (value?: boolean | null) => value == null ? "Not recorded" : value ? "Yes" : "No";
 
 const BLANK = " "; // keeps an empty signature-block row its height, for writing by hand
 
-function ReferralPage({ referral, patient, visitId, hef, logoUrl }: PrintableReferral & PrintOptions) {
-  const field = (label: string, value?: string | null) => value?.trim() ? <div className="field"><strong>{label}</strong><span>{value}</span></div> : null;
+function ReferralPage({ referral, patient, visitId, hef, visitDate, logoUrl }: PrintableReferral & PrintOptions) {
+  const field = (label: string, value?: string | null, className = "field") => value?.trim() ? <div className={className}><strong>{label}</strong><span>{value}</span></div> : null;
   const destinations = referral.referralType.filter(type => type.trim()).join(", ");
   const signedDate = referral.signedAt?.slice(0, 10);
-  const letterDate = referral.referralDate || signedDate;
+  // The letter is dated the screening day; the referral date is the day to go to the hospital.
+  const letterDate = visitDate?.slice(0, 10) || signedDate;
+  const referredTo = destinations && referral.referralDate ? `${destinations} on ${formatReferralDay(referral.referralDate)}` : destinations;
   return (<article>
     <header className="letterhead">
       {logoUrl && <img className="logo" src={logoUrl} alt={`${LETTERHEAD.organisation} logo`} />}
@@ -45,14 +50,16 @@ function ReferralPage({ referral, patient, visitId, hef, logoUrl }: PrintableRef
     </header>
 
     <h2>REFERRAL LETTER</h2>
-    {field("Referred to", destinations)}
+    {field("Referred to", referredTo)}
 
+    {/* Two columns, to keep the letter on one page; the address takes the full width. */}
     <section className="patient">
       {field("Patient name", patient.english_name)}
       {field("Khmer name", patient.khmer_name)}
       {field("Date of birth", patient.date_of_birth?.slice(0, 10))}
       {field("Sex", patient.sex)}
-      {field("Address", patient.address)}
+      {field("Address", patient.address, "field wide")}
+      {field("At-risk card", yesNo(hef?.hasAtRiskCard))}
       {field("HEF", yesNo(hef?.hasHef))}
       {field("NSSF", yesNo(hef?.hasNssf))}
     </section>
@@ -88,32 +95,35 @@ export function referralBatchDocumentHtml(referrals: PrintableReferral[], { logo
   return "<!doctype html>" + renderToStaticMarkup(<html lang="en"><head>
     <meta charSet="utf-8" /><title>{`${LETTERHEAD.organisation} — Referral`}</title>
     <style>{`
-      @page { size: A4; margin: 16mm; }
+      @page { size: A4; margin: 12mm 16mm; }
       * { box-sizing: border-box; }
       body { margin: 0; color: #222; font: 11.5pt Georgia, serif; }
       article { max-width: 180mm; margin: auto; }
       article + article { break-before: page; page-break-before: always; }
-      .letterhead { display: flex; align-items: center; gap: 6mm; padding-bottom: 5mm; border-bottom: 2px solid #333; }
-      .logo { height: 22mm; width: auto; object-fit: contain; }
+      .letterhead { display: flex; align-items: center; gap: 6mm; padding-bottom: 3mm; border-bottom: 2px solid #333; }
+      .logo { height: 18mm; width: auto; object-fit: contain; }
       .organisation { flex: 1; }
       .organisation div, .meta { font-size: 9.5pt; color: #444; }
       .meta { text-align: right; line-height: 1.6; }
       h1 { font-size: 20pt; margin: 0 0 1mm; }
-      h2 { text-align: center; font-size: 17pt; letter-spacing: 0.08em; margin: 8mm 0 6mm; }
-      .field { display: flex; gap: 5mm; margin: 2mm 0; white-space: pre-wrap; overflow-wrap: anywhere; }
-      .field strong { flex: 0 0 38mm; } .field span { min-width: 0; }
-      .patient { margin: 4mm 0 6mm; padding: 3mm 4mm; border: 1px solid #bbb; border-radius: 2mm; }
-      section { margin-top: 5mm; } section h3 { font-size: 11.5pt; margin-bottom: 2mm; }
-      p { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.5; }
-      .signature { width: 75mm; margin: 6mm 0 8mm auto; break-inside: avoid; }
-      .sign-space { height: 22mm; color: #222; }
-      .sign-space svg { width: 70mm; height: 21mm; }
-      .sign-line { border-top: 1px solid #333; padding-top: 1.5mm; font-size: 9pt; color: #555; margin-bottom: 3mm; }
-      .sign-row { display: flex; gap: 3mm; margin: 2mm 0; }
-      .sign-row strong { flex: 0 0 30mm; }
+      h2 { text-align: center; font-size: 17pt; letter-spacing: 0.08em; margin: 5mm 0 3mm; }
+      .field { display: flex; gap: 5mm; margin: 1.2mm 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+      .field strong { flex: 0 0 38mm; white-space: nowrap; } .field span { min-width: 0; }
+      .patient { display: grid; grid-template-columns: 1fr 1fr; column-gap: 6mm; margin: 3mm 0 4mm; padding: 1.5mm 4mm; border: 1px solid #bbb; border-radius: 2mm; }
+      .patient .field { margin: 0.5mm 0; line-height: 1.25; }
+      .patient .field strong { flex-basis: 28mm; }
+      .patient .wide { grid-column: 1 / -1; line-height: 1.5; }
+      section { margin-top: 3mm; } section h3 { font-size: 11.5pt; margin: 3mm 0 1.5mm; }
+      p { margin: 2.5mm 0; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.45; }
+      .signature { width: 75mm; margin: 3mm 0 4mm; break-inside: avoid; }
+      .sign-space { height: 18mm; color: #222; }
+      .sign-space svg { width: 70mm; height: 17mm; }
+      .sign-line { border-top: 1px solid #333; padding-top: 1.5mm; font-size: 9pt; color: #555; margin-bottom: 1.5mm; }
+      .sign-row { display: flex; gap: 3mm; margin: 1.2mm 0; }
+      .sign-row strong { flex: 0 0 30mm; white-space: nowrap; }
       .sign-row span { flex: 1; border-bottom: 1px dotted #999; min-height: 5mm; }
       .unsigned { font-weight: bold; margin-top: 3mm; font-size: 10pt; }
-      footer { border-top: 1px solid #aaa; padding: 3mm 0; font-size: 8.5pt; color: #555; }
+      footer { border-top: 1px solid #aaa; padding: 2mm 0; font-size: 8.5pt; color: #555; }
     `}</style>
   </head><body>{referrals.map(item => <ReferralPage key={item.visitId} {...item} logoUrl={logoUrl} />)}</body></html>);
 }

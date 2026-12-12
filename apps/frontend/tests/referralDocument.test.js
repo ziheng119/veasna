@@ -47,3 +47,31 @@ test('letterhead logo and a handwritten signature block are print-ready', () => 
   expect(unsigned).not.toContain('Doctor &lt;One&gt;');
   expect(unsigned).toMatch(/<strong>Name<\/strong><span>\s*<\/span>/);
 });
+
+test('the letter names the hospital day, is dated the screening day, and lists at-risk card above HEF and NSSF', () => {
+  const html = referralDocumentHtml(
+    { ...referral, referralDate: '2026-12-16', referralType: ['Preah Ang Duong Hospital'] },
+    { english_name: 'Test Patient', khmer_name: 'Khmer', address: 'Village' }, 12,
+    { hef: { hasAtRiskCard: true, hasHef: false, hasNssf: null }, visitDate: '2026-12-12' },
+  );
+  expect(html).toContain('<span>Preah Ang Duong Hospital on 16 December 2026</span>');
+  // The screening day dates the letter and says when the patient was assessed; the hospital day is separate.
+  expect(html).toContain('Date: 2026-12-12');
+  expect(html).toContain('screening clinic on 2026-12-12.');
+  expect(html).not.toContain('2026-12-16');
+  const order = ['At-risk card', '>HEF<', '>NSSF<'].map(label => html.indexOf(label));
+  expect(order.every(index => index > 0)).toBe(true);
+  expect([...order].sort((a, b) => a - b)).toEqual(order);
+  expect(html).toMatch(/<strong>At-risk card<\/strong><span>Yes<\/span>/);
+  expect(html).toMatch(/<strong>NSSF<\/strong><span>Not recorded<\/span>/);
+  // Two columns in the patient box, the address across both; the signature block on the left.
+  expect(html).toContain('.patient { display: grid; grid-template-columns: 1fr 1fr;');
+  expect(html).toContain('<div class="field wide"><strong>Address</strong>');
+  expect(html).toContain('.signature { width: 75mm; margin: 3mm 0 4mm; break-inside: avoid; }');
+});
+
+test('without a referral date the destinations are printed alone', () => {
+  const html = referralDocumentHtml({ ...referral, referralDate: '' }, {}, 12);
+  expect(html).toContain('<span>Dentist</span>');
+  expect(html).not.toContain('Dentist on');
+});

@@ -248,6 +248,7 @@ router.get(
           -- HEF
           h.id AS hef_id,
           h.know_of_hef,
+          h.has_at_risk_card,
           h.has_hef,
           h.has_nssf,
           h.uses_hef_nssf,
@@ -430,6 +431,7 @@ router.get(
           visit.hef_id !== null
             ? {
                 know_of_hef: visit.know_of_hef,
+                has_at_risk_card: visit.has_at_risk_card,
                 has_hef: visit.has_hef,
                 has_nssf: visit.has_nssf,
                 uses_hef_nssf: visit.uses_hef_nssf,

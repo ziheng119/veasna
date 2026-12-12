@@ -44,9 +44,6 @@ interface QueuePatientPickerProps {
   // Drawn as one side of a page surface (no card of its own): a tinted column whose edge is the
   // line between the queue and the open patient.
   embedded?: boolean;
-  // Fold to the narrow strip whenever a patient is opened (default). When false the whole queue
-  // stays open beside the patient; << still folds it, and that choice is kept between patients.
-  autoFold?: boolean;
   // Page buttons for the station's whole day (e.g. Print referrals), in a bar at the bottom of the
   // column, level with the open patient's form buttons. Folded, they show as icons only.
   footer?: ReactNode;
@@ -62,7 +59,6 @@ export default function QueuePatientPicker({
   selectedVisitId,
   refreshKey,
   embedded = false,
-  autoFold = true,
   footer,
 }: QueuePatientPickerProps) {
   const { confirm, dialog } = useConfirm();
@@ -227,14 +223,10 @@ export default function QueuePatientPicker({
   const groupState = useFamilyGrouping(patients, token, loadQueue);
   const { grouping } = groupState;
 
-  // With a patient open the queue folds to a narrow strip (numbers and names, nothing to press) so
-  // their forms get the room; >> unfolds it. Opening another patient folds it again.
-  const [unfolded, setUnfolded] = useState(!autoFold);
-  const [foldedFor, setFoldedFor] = useState(selectedVisitId);
-  if (foldedFor !== selectedVisitId) {
-    setFoldedFor(selectedVisitId);
-    if (autoFold) setUnfolded(false);
-  }
+  // The whole queue stays open beside the open patient, so names stay readable. << folds it to a
+  // narrow strip (numbers and names, nothing to press) for more room; >> unfolds it. The choice is
+  // kept between patients.
+  const [unfolded, setUnfolded] = useState(true);
   const compact = !!selectedVisitId && !unfolded && !grouping;
 
   // Finding a patient is the top bar's clinic search (SearchBar), which opens them here.

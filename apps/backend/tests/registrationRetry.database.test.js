@@ -47,6 +47,8 @@ const VITALS = { height: 160, weight: 50, bmi: 19.5, bp_systolic: 110, bp_diasto
     // The NSSF columns come from their migration, run twice to show it is safe to repeat.
     await client.query(fs.readFileSync(path.join(__dirname, '../migrations/029_nssf.sql'), 'utf8'));
     await client.query(fs.readFileSync(path.join(__dirname, '../migrations/029_nssf.sql'), 'utf8'));
+    await client.query(fs.readFileSync(path.join(__dirname, '../migrations/040_at_risk_card.sql'), 'utf8'));
+    await client.query(fs.readFileSync(path.join(__dirname, '../migrations/040_at_risk_card.sql'), 'utf8'));
     // The migration itself, so the column and unique index are the ones the host gets.
     await client.query(fs.readFileSync(path.join(__dirname, '../migrations/024_registration_request_id.sql'), 'utf8'));
     await client.query(fs.readFileSync(path.join(__dirname, '../migrations/024_registration_request_id.sql'), 'utf8'));
@@ -119,6 +121,22 @@ const VITALS = { height: 160, weight: 50, bmi: 19.5, bp_systolic: 110, bp_diasto
       const res = await register({ english_name: 'Nssf Bad', sex: 'F' }, { hef: { has_nssf: true } });
       expect(res.status).toBe(400);
       expect(res.body.error).toBe("hef.has_nssf must be 'yes' or 'no'.");
+    });
+  });
+
+  describe('at-risk card answer', () => {
+    const answers = async visitId => (await client.query(
+      'SELECT has_at_risk_card, know_of_hef FROM hef WHERE visit_id = $1', [visitId])).rows[0];
+
+    test('is saved; "knows about HEF" is no longer asked, and an older app still saves it', async () => {
+      const asked = await register({ english_name: 'At Risk', sex: 'F' }, { hef: { has_at_risk_card: 'yes' } });
+      expect(asked.status).toBe(201);
+      expect(await answers(asked.body.visit_id)).toEqual({ has_at_risk_card: true, know_of_hef: null });
+      const older = await register({ english_name: 'Older App', sex: 'F' }, { hef: { know_of_hef: 'no' } });
+      expect(await answers(older.body.visit_id)).toEqual({ has_at_risk_card: null, know_of_hef: false });
+      const bad = await register({ english_name: 'Bad Card', sex: 'F' }, { hef: { has_at_risk_card: true } });
+      expect(bad.status).toBe(400);
+      expect(bad.body.error).toBe("hef.has_at_risk_card must be 'yes' or 'no'.");
     });
   });
 

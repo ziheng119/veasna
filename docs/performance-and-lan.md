@@ -175,8 +175,8 @@ for the one-second pin reset, pulsing-blue indication and offline setup fallback
 Tablets and other laptops only need a browser:
 
 1. Join the Deco Wi-Fi (the main network, not guest).
-2. Open `http://veasna.local:3001` and bookmark it. If it doesn't load on that device
-   (some Android tablets), use `http://192.168.68.50:3001` instead.
+2. Open `http://veasna.local:3001` and bookmark it. **Android tablets:** use the host's
+   IP instead, e.g. `http://192.168.68.54:3001`; see [Android tablets](#android-tablets).
 3. **Macs using Chrome:** the first time, macOS asks whether Chrome may find devices on
    local networks. Click **Allow**. If someone clicked Don't Allow, Chrome shows
    `ERR_ADDRESS_UNREACHABLE` for every address, while Safari still works (see
@@ -394,8 +394,23 @@ remain the same afterwards even if the host receives another IP.
 | Device | `.local` names |
 | --- | --- |
 | Windows, macOS, iPhone, iPad | Usually supported; test the actual OS/browser, local-network permissions and multicast path. On a Mac, Chrome needs local network access (see below); Safari doesn't. |
-| Android | Depends on the phone and Chrome version. Test each tablet; use the IP if it doesn't load. |
+| Android | Often not supported ("DNS address could not be found", `DNS_PROBE_STARTED`). Use the IP ([Android tablets](#android-tablets)). |
 | Linux | Requires a working mDNS resolver, such as Avahi. Test the actual device. |
+
+### Android tablets
+
+Use the IP address, not `veasna.local`. Android tablets often can't
+look up `.local` names: Chrome shows "This site can't be reached … DNS address could not be
+found" (`DNS_PROBE_STARTED`). The request fails on the tablet before it reaches the host, so
+nothing on the host can fix it, and turning off Private DNS doesn't help. Instead:
+
+1. Find the host's current address in the **host terminal**: the startup log shows it on
+   the `LAN:` line, e.g. `LAN: http://192.168.68.54:3000/health`. The address is not
+   reserved in the Deco app, so it can change; check it each clinic day.
+2. On the tablet, open that address with port `3001`, e.g. `http://192.168.68.54:3001`
+   (the host's address at the December 2026 clinic), and add it to the home screen.
+
+For any other connection issues, consult Brendan.
 
 ### Macs and Chrome
 
@@ -440,7 +455,7 @@ Network list directly.
 | Works on Wi-Fi but not on the cable (or the other way round) | Each adapter has its own address | Reserve both adapters, or use `veasna.local`. |
 | The Deco app can't find the Decos at the clinic | The phone is using mobile data because the Wi-Fi has no internet | Connect to the Deco Wi-Fi, stay connected without internet, and turn off mobile data. |
 | Two devices keep dropping off | They have the same address, usually because one was typed in manually in Windows | Set both back to automatic (DHCP) and use an Address Reservation instead. |
-| `veasna.local` doesn't load, but the IP does | The device doesn't support `.local` names (some Android), UDP 5353 is blocked on the host, or `MDNS_NAME` is empty | Use the IP on that device. On the host, add the mDNS firewall rule and check the startup log shows `Name:`. |
+| `veasna.local` doesn't load, but the IP does | The device doesn't support `.local` names (most Android tablets), UDP 5353 is blocked on the host, or `MDNS_NAME` is empty | Use the IP on that device ([Android tablets](#android-tablets)). On the host, add the mDNS firewall rule and check the startup log shows `Name:`. |
 | On a Mac, Safari opens the app but Chrome shows `ERR_ADDRESS_UNREACHABLE` (or `DNS_PROBE_FINISHED_NO_INTERNET`) | Chrome was refused local network access on that Mac | Turn on Chrome in System Settings → Privacy & Security → Local Network, then quit and reopen Chrome ([Macs and Chrome](#macs-and-chrome)). |
 | `veasna.local` opens another clinic's laptop | Two hosts on one network use the same `MDNS_NAME` | Give each host its own name, e.g. `veasna-clinic2`. |
 | `veasna.local` opens the web app, but sign-in or data fails | `NEXT_PUBLIC_BACKEND_URL` points at an old IP, or `ALLOW_LAN_ORIGINS` is `false` | Unset `NEXT_PUBLIC_BACKEND_URL` in `apps/frontend/.env.production` and rebuild, and set `ALLOW_LAN_ORIGINS=true` in `apps/backend/.env.production`. |

@@ -40,10 +40,15 @@ const toast = require('react-hot-toast').default;
 const ReferralForm = require('../src/components/doctors-consultation/Referral').default;
 global.IS_REACT_ACT_ENVIRONMENT = true;
 
-test.each([null, '2025-04-12'])('referral date defaults locally and preserves saved date %s', async savedDate => {
+// The referral date is the day at the hospital: one of REFERRAL_DATES, none picked to start with.
+const dateChoices = renderer => renderer.root.findAllByType('input').filter(input => input.props.type === 'radio');
+const pickedDate = renderer => dateChoices(renderer).find(input => input.props.checked)?.props.value ?? '';
+const pickDate = (renderer, value) => dateChoices(renderer).find(input => input.props.value === value).props.onChange();
+// Condition / illness also grows as a text box; the reason is the one with a length limit.
+const reasonBox = renderer => renderer.root.findAllByType('textarea').find(box => box.props.maxLength);
+
+test.each([[null, ''], ['2026-12-17', '2026-12-17'], ['2025-04-12', '']])('referral date starts unpicked, keeps a listed saved date (%s) and offers only 16 and 17 December', async (savedDate, shown) => {
   const log = jest.spyOn(console, 'error').mockImplementation(() => {});
-  const today = new Date();
-  const localDate = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
   let renderer;
   try {
     await act(async () => { renderer = create(React.createElement(ReferralForm, {
@@ -51,10 +56,36 @@ test.each([null, '2025-04-12'])('referral date defaults locally and preserves sa
       retrievedReferral: savedDate ? { referralDate: savedDate, referralType: [], illness: '', duration: '', reason: '' } : null,
       onClose: jest.fn(),
     })); });
-    const date = () => renderer.root.findAllByType('input').find(input => input.props.type === 'date');
-    expect(date().props.value).toBe(savedDate || localDate);
-    await act(async () => date().props.onChange({ target: { value: '2026-01-03' } }));
-    expect(date().props.value).toBe('2026-01-03');
+    expect(renderer.root.findAllByType('input').some(input => input.props.type === 'date')).toBe(false);
+    expect(dateChoices(renderer).map(input => input.props.value)).toEqual(['2026-12-16', '2026-12-17']);
+    expect(pickedDate(renderer)).toBe(shown);
+    const text = JSON.stringify(renderer.toJSON());
+    expect(text).toContain('16 December 2026');
+    expect(text).toContain('17 December 2026');
+    await act(async () => pickDate(renderer, '2026-12-16'));
+    expect(pickedDate(renderer)).toBe('2026-12-16');
+  } finally {
+    if (renderer) await act(async () => renderer.unmount());
+    log.mockRestore();
+  }
+});
+
+test('the reason is limited to what fits on one page, with a count; the condition box grows', async () => {
+  const { MAX_REFERRAL_REASON } = require('../src/constants/referral');
+  const log = jest.spyOn(console, 'error').mockImplementation(() => {});
+  let renderer;
+  try {
+    await act(async () => { renderer = create(React.createElement(ReferralForm, {
+      patient: { visit_id: 1 }, patientInfo: { date_of_birth: '2000-01-01' }, retrievedReferral: null, onClose: jest.fn(),
+    })); });
+    expect(reasonBox(renderer).props.maxLength).toBe(MAX_REFERRAL_REASON);
+    expect(JSON.stringify(renderer.toJSON())).toContain(`"0"," / ","${MAX_REFERRAL_REASON}"`);
+    await act(async () => reasonBox(renderer).props.onChange({ target: { value: 'x'.repeat(MAX_REFERRAL_REASON) } }));
+    expect(JSON.stringify(renderer.toJSON())).toContain('the most that fits on one page');
+    const condition = renderer.root.findAllByType('textarea').find(box => box.props.placeholder === 'Describe the condition');
+    expect(condition.props.rows).toBe(1);
+    await act(async () => condition.props.onChange({ target: { value: 'Cough\nand fever' } }));
+    expect(condition.props.value).toBe('Cough\nand fever');
   } finally {
     if (renderer) await act(async () => renderer.unmount());
     log.mockRestore();
@@ -78,14 +109,18 @@ test('editing retains signature; print saves first, uses saved record, and save 
     const doctor = () => renderer.root.findByProps({ 'aria-label': "Doctor's name" });
     expect(doctor().findAllByType('option').map(o => o.props.value)).toEqual(['Dr Lim Huai Yang', 'Dr Nadia Wong', 'Dr Ellie Choi', 'Dr Rayal Dy']);
     await act(async () => print());
-    expect(window.open).not.toHaveBeenCalled(); // No doctor chosen and unsigned: printing is blocked.
+    expect(window.open).not.toHaveBeenCalled(); // No date or doctor chosen and unsigned: printing is blocked.
+    expect(toast.error).toHaveBeenLastCalledWith('Choose the referral date before printing.');
+    await act(async () => pickDate(renderer, '2026-12-17'));
+    await act(async () => print());
+    expect(window.open).not.toHaveBeenCalled();
     expect(toast.error).toHaveBeenLastCalledWith("Choose the doctor's name before printing.");
     await act(async () => doctor().props.onChange({ target: { value: 'Dr Ellie Choi' } }));
     await act(async () => print());
     expect(window.open).not.toHaveBeenCalled();
     expect(toast.error).toHaveBeenLastCalledWith('Please sign this referral before printing.');
     await act(async () => sign());
-    await act(async () => renderer.root.findByType('textarea').props.onChange({ target: { value: 'Updated reason' } }));
+    await act(async () => reasonBox(renderer).props.onChange({ target: { value: 'Updated reason' } }));
     expect(renderer.root.findByType('signature-pad').props.value).toEqual(signature);
     await act(async () => sign());
     postReferral.mockRejectedValueOnce(new Error("Couldn't reach the host laptop, so this may not have been saved."));
@@ -96,7 +131,7 @@ test('editing retains signature; print saves first, uses saved record, and save 
     expect(onClose).not.toHaveBeenCalled();
     postReferral.mockResolvedValueOnce({ signature, signer_name: 'Clinician', signer_id: 1, signed_at: '2026-10-20' });
     await act(async () => print());
-    expect(postReferral).toHaveBeenLastCalledWith(expect.objectContaining({ signature, doctorName: 'Dr Ellie Choi' }), 1);
+    expect(postReferral).toHaveBeenLastCalledWith(expect.objectContaining({ signature, doctorName: 'Dr Ellie Choi', referralDate: '2026-12-17' }), 1);
     expect(onSaved).toHaveBeenCalledWith(expect.objectContaining({ signerName: 'Clinician', doctorName: 'Dr Ellie Choi', signature }));
     expect(popup.print).toHaveBeenCalledTimes(1);
     expect(onClose).toHaveBeenCalledTimes(1);
@@ -189,7 +224,7 @@ test('a user can change a saved referral but not print or delete it', async () =
     const labels = renderer.root.findAllByType('button').map(node => node.children.join(''));
     expect(labels).toContain('Save referral');
     for (const adminOnly of ['Delete referral', 'Save & print referral', 'Print saved referral']) expect(labels).not.toContain(adminOnly);
-    const reason = renderer.root.findAllByType('textarea')[0];
+    const reason = reasonBox(renderer);
     await act(async () => reason.props.onChange({ target: { value: 'Seen again at Dental' } }));
     await act(async () => renderer.root.findAllByType('button').find(node => node.children.join('') === 'Save referral').props.onClick());
     expect(postReferral.mock.calls[0][0]).toMatchObject({ reason: 'Seen again at Dental' });

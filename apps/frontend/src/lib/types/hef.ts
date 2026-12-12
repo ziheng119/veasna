@@ -1,5 +1,7 @@
 export interface HEF {
-    know_of_hef: "yes" | "no" | "";
+    // "Does patient have at-risk card?" It replaced "Does patient know about HEF?" (know_of_hef),
+    // which is no longer asked or sent.
+    has_at_risk_card: "yes" | "no" | "";
     has_hef: "yes" | "no" | "";
     // NSSF: the National Social Security Fund.
     has_nssf: "yes" | "no" | "";

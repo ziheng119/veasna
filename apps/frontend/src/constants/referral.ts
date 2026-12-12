@@ -8,3 +8,20 @@
 export function parseReferralDestinations(referralType: string | null | undefined): string[] {
   return (referralType ?? "").split("\n").map((item) => item.trim()).filter(Boolean);
 }
+
+// The days a referred patient can be seen at the hospital, as YYYY-MM-DD. The doctor picks one on
+// the referral (none is picked to start with); it is printed beside the hospital on the letter.
+// Fixed for this clinic trip: change them here for the next one.
+export const REFERRAL_DATES = ["2026-12-16", "2026-12-17"] as const;
+
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+
+/** "2026-12-16" -> "16 December 2026", whatever the device's language. Other text is returned as is. */
+export function formatReferralDay(isoDate: string): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(isoDate);
+  if (!match || !MONTHS[Number(match[2]) - 1]) return isoDate;
+  return `${Number(match[3])} ${MONTHS[Number(match[2]) - 1]} ${match[1]}`;
+}
+
+// The longest "Reason for referral" that still keeps the printed letter on one A4 page.
+export const MAX_REFERRAL_REASON = 400;

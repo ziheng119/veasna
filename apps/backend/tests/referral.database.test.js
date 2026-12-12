@@ -24,11 +24,11 @@ const db = require('../config/db');
     await client.query(`SET search_path TO pg_temp;
       CREATE TEMP TABLE users (id INT PRIMARY KEY, username TEXT);
       INSERT INTO users VALUES (1,'Clinician One');
-      CREATE TEMP TABLE visits (id INT PRIMARY KEY, with_family_at TEXT, with_family_since TIMESTAMP);
+      CREATE TEMP TABLE visits (id INT PRIMARY KEY, with_family_at TEXT, with_family_since TIMESTAMP, visit_date DATE DEFAULT '2026-10-20');
       INSERT INTO visits VALUES (1);
       CREATE TEMP TABLE visit_stations (visit_id INT, station TEXT, completed_at TIMESTAMP);
       CREATE TEMP TABLE consultation (id SERIAL, visit_id INT UNIQUE, notes TEXT, condition_categories TEXT[], prescription TEXT, require_referral BOOLEAN, last_updated_by INT, last_updated_at TIMESTAMP DEFAULT NOW(), created_at TIMESTAMP DEFAULT NOW());
-      CREATE TEMP TABLE hef (visit_id INT PRIMARY KEY, has_hef BOOLEAN, has_nssf BOOLEAN, last_updated_at TIMESTAMP DEFAULT NOW());
+      CREATE TEMP TABLE hef (visit_id INT PRIMARY KEY, has_hef BOOLEAN, has_nssf BOOLEAN, has_at_risk_card BOOLEAN, last_updated_at TIMESTAMP DEFAULT NOW());
     `);
     const setup = fs.readFileSync(path.join(__dirname, '../db_setup.sql'), 'utf8');
     // Start with the old schema to exercise upgrading existing installations.
@@ -163,7 +163,7 @@ const db = require('../config/db');
   test('daily batch filters by date, includes completed and undated drafts, and validates input', async () => {
     await client.query(`
       ALTER TABLE visits ADD COLUMN patient_id INT DEFAULT 1,
-        ADD COLUMN visit_date DATE DEFAULT '2026-10-20', ADD COLUMN created_at TIMESTAMP DEFAULT NOW(),
+        ADD COLUMN created_at TIMESTAMP DEFAULT NOW(),
         ADD COLUMN completed_at TIMESTAMP;
       CREATE TEMP TABLE patients (id INT, english_name TEXT, khmer_name TEXT, sex TEXT, address TEXT, date_of_birth DATE);
       INSERT INTO patients VALUES (1,'Patient','','F','Address','2000-01-01');
@@ -193,6 +193,16 @@ const db = require('../config/db');
       expect((await daily(query)).status).toBe(400);
     }
     expect((await request(app).get('/referrals').query({ date: '2026-10-20' })).status).toBe(401);
+    // A referral counts on its screening day, not on the day the patient goes to the hospital.
+    await client.query(`UPDATE referral SET referral_date='2026-12-16' WHERE visit_id=2;
+      INSERT INTO hef (visit_id, has_hef, has_nssf, has_at_risk_card) VALUES (2, false, true, true)`);
+    const screened = (await daily({ date: '2026-10-20' })).body;
+    expect(screened.map(row => row.visit_id)).toEqual([1, 2, 3]);
+    expect(screened[1]).toMatchObject({ referral_date: '2026-12-16', visit_date: '2026-10-20', has_at_risk_card: true });
+    expect((await daily({ date: '2026-12-16' })).body).toEqual([]);
+    // The single referral's record also carries the screening day and the at-risk card answer.
+    const consultation = (await request(app).get('/consultation/2').set('Authorization', `Bearer ${token}`)).body;
+    expect(consultation).toMatchObject({ visit_date: '2026-10-20', has_at_risk_card: true });
   });
   test('condition selections persist, reject invalid input, can be changed by users and preserve labels for older clients', async () => {
     const migration = fs.readFileSync(path.join(__dirname, '../migrations/015_consultation_conditions.sql'), 'utf8');

@@ -13,7 +13,7 @@ import ReferralFormButton from "./ReferralFormButton";
 import type { PatientInfo } from "@/lib/types/patient";
 import { ENTER_FAST } from "@/lib/motion";
 import { cn } from "@/lib/utils";
-import { parseReferralDestinations } from "@/constants/referral";
+import { MAX_REFERRAL_REASON, REFERRAL_DATES, formatReferralDay, parseReferralDestinations } from "@/constants/referral";
 import { sevaReferralChoices } from "@/constants/sevaReferral";
 import { TB_MIN_RED_FLAGS, TB_STATUS_LABELS, TbStatus, isTbFlagged, meetsTbThreshold } from "@/constants/tb";
 import { PARTNER_NGO_NAME } from "@/constants/partnerNgo";
@@ -38,8 +38,9 @@ type VitalsDraft = {
   height: string; weight: string; bmi: string; below_3rd_percentile: boolean;
   bp_systolic: string; bp_diastolic: string; temperature: string; notes: string;
 };
-// The NSSF answers are "yes", "no" or "" (not asked).
-type HefDraft = { know_of_hef: boolean; has_hef: boolean; has_nssf: YesNo; notes: string };
+// The at-risk card and NSSF answers are "yes", "no" or "" (not asked). know_of_hef ("Knows of HEF",
+// no longer asked) is only in the draft, and so only saved, on visits that have an answer to it.
+type HefDraft = { has_at_risk_card: YesNo; know_of_hef?: YesNo; has_hef: boolean; has_nssf: YesNo; notes: string };
 type YesNo = "yes" | "no" | "";
 const YES_NO_OPTIONS = [{ value: "yes", label: "Yes" }, { value: "no", label: "No" }] as const;
 const yesNo = (value: boolean | null | undefined): YesNo => (value == null ? "" : value ? "yes" : "no");
@@ -86,10 +87,16 @@ const VITALS_FIELDS: FieldSpec<VitalsDraft>[] = [
   { key: "notes", label: "Notes", kind: "textarea", wide: true },
 ];
 const HEF_FIELDS: FieldSpec<HefDraft>[] = [
-  { key: "know_of_hef", label: "Knows of HEF", kind: "boolean" },
+  { key: "has_at_risk_card", label: "Has at-risk card", kind: "select", options: YES_NO_OPTIONS, allowBlank: "Not asked" },
   { key: "has_hef", label: "Has HEF", kind: "boolean" },
   { key: "has_nssf", label: "Has NSSF", kind: "select", options: YES_NO_OPTIONS, allowBlank: "Not asked" },
   { key: "notes", label: "Does patient use HEF/NSSF? Why or why not?", kind: "textarea", wide: true },
+];
+// A visit registered when "Does patient know about HEF?" was asked also shows that answer.
+const EARLIER_HEF_FIELDS: FieldSpec<HefDraft>[] = [
+  HEF_FIELDS[0],
+  { key: "know_of_hef", label: "Knows of HEF (no longer asked)", kind: "select", options: YES_NO_OPTIONS },
+  ...HEF_FIELDS.slice(1),
 ];
 const ACUITY_FIELDS: FieldSpec<AcuityDraft>[] = [
   { key: "suspected_eye_problems", label: "Suspected eye problems", kind: "boolean" },
@@ -207,13 +214,15 @@ const consultFields = (conditions: FormOption[]): FieldSpec<ConsultDraft>[] => [
     },
   },
 ];
-// A doctor name saved earlier stays a choice even if it has since been taken off the list.
+// A doctor name saved earlier stays a choice even if it has since been taken off the list. The
+// referral date is one of the fixed REFERRAL_DATES, as on the referral form.
+const REFERRAL_DATE_OPTIONS: FieldOption[] = REFERRAL_DATES.map((date) => ({ value: date, label: formatReferralDay(date) }));
 const referralFields = (destinations: FormOption[], doctors: FormOption[], savedDoctor: string): FieldSpec<ReferralDraft>[] => [
-  { key: "referral_date", label: "Referral Date", kind: "date" },
+  { key: "referral_date", label: "Referral Date", kind: "select", options: REFERRAL_DATE_OPTIONS, allowBlank: "Not chosen" },
   { key: "destinations", label: "Referral Destinations", kind: "checkboxes", options: toFieldOptions(destinations), wide: true },
   { key: "doctor_name", label: "Doctor's Name", kind: "select", allowBlank: "Not chosen",
     options: toFieldOptions(savedDoctor && !doctors.some((d) => d.label === savedDoctor) ? [...doctors, { id: savedDoctor, label: savedDoctor }] : doctors) },
-  { key: "illness", label: "Condition / Illness", kind: "text" },
+  { key: "illness", label: "Condition / Illness", kind: "textarea" },
   { key: "duration", label: "Duration", kind: "text" },
   { key: "reason", label: "Reason for Referral", kind: "textarea", wide: true },
 ];
@@ -302,7 +311,9 @@ export default function VisitRecordTabs({ visit, canEdit, onSaved, patient, open
         bp_diastolic: text(vitals.bp_diastolic), temperature: text(vitals.temperature), notes: text(vitals.notes),
       } as VitalsDraft),
       hef: hef && ({
-        know_of_hef: hef.know_of_hef, has_hef: hef.has_hef, has_nssf: yesNo(hef.has_nssf),
+        has_at_risk_card: yesNo(hef.has_at_risk_card),
+        ...(hef.know_of_hef != null && { know_of_hef: yesNo(hef.know_of_hef) }),
+        has_hef: hef.has_hef, has_nssf: yesNo(hef.has_nssf),
         notes: text(hef.notes),
       } as HefDraft),
       tb: tb && ({ status: tb.status, red_flags: tb.red_flags, flag_notes: text(tb.flag_notes), doctor_notes: text(tb.doctor_notes) } as TbDraft),
@@ -335,7 +346,8 @@ export default function VisitRecordTabs({ visit, canEdit, onSaved, patient, open
         condition_categories: consultation.condition_categories,
       } as ConsultDraft),
       referral: referral && ({
-        referral_date: text(referral.referral_date), destinations: parseReferralDestinations(referral.referral_type),
+        referral_date: (REFERRAL_DATES as readonly string[]).includes(text(referral.referral_date)) ? text(referral.referral_date) : "",
+        destinations: parseReferralDestinations(referral.referral_type),
         doctor_name: text(referral.doctor_name),
         illness: text(referral.illness), duration: text(referral.duration), reason: text(referral.reason),
       } as ReferralDraft),
@@ -454,11 +466,16 @@ export default function VisitRecordTabs({ visit, canEdit, onSaved, patient, open
         <EditableRecordSection
           title="HEF"
           record={drafts.hef}
-          fields={HEF_FIELDS}
+          fields={visit.hef?.know_of_hef != null ? EARLIER_HEF_FIELDS : HEF_FIELDS}
           canEdit={canEdit}
-          emptyDraft={{ know_of_hef: false, has_hef: false, has_nssf: "", notes: "" }}
+          emptyDraft={{ has_at_risk_card: "", has_hef: false, has_nssf: "", notes: "" }}
           onSave={saved((d: HefDraft) => updateVisitVitals(visitId, {
-            hef: { ...d, has_nssf: fromYesNo(d.has_nssf) },
+            hef: {
+              ...d,
+              has_at_risk_card: fromYesNo(d.has_at_risk_card),
+              know_of_hef: d.know_of_hef === undefined ? undefined : fromYesNo(d.know_of_hef),
+              has_nssf: fromYesNo(d.has_nssf),
+            },
           }))}
         />
       </StationPanel>
@@ -568,6 +585,8 @@ export default function VisitRecordTabs({ visit, canEdit, onSaved, patient, open
             ? [{ label: "Signed By", value: visit.referrals[0].signer_name }]
             : []}
           editHint="The saved signature is kept unchanged. To re-sign or print, use Sign / print."
+          validate={(d: ReferralDraft) => d.reason.length > MAX_REFERRAL_REASON
+            ? `Reason for referral can be at most ${MAX_REFERRAL_REASON} characters, so the letter stays on one page.` : null}
           actions={canEdit && patient && (
             <ReferralFormButton
               visitId={visitId}

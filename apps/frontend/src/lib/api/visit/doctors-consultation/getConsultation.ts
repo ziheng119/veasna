@@ -93,7 +93,8 @@ export async function getConsultation(visitId: number): Promise<Consultation | n
       prescription: json.prescription ?? "",
       requireReferral: json.require_referral ?? modified_referral !== null,
       referral:  modified_referral,
-      hef: { hasHef: json.has_hef ?? null, hasNssf: json.has_nssf ?? null },
+      hef: { hasAtRiskCard: json.has_at_risk_card ?? null, hasHef: json.has_hef ?? null, hasNssf: json.has_nssf ?? null },
+      visitDate: json.visit_date ?? null,
     };
 
     cachedConsultation[visitId] = data;

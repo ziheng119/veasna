@@ -56,7 +56,7 @@ const MAX_DOCTOR_NAME = 100;
 
 // Saved referrals to print, for a day, a period or every date (utils/referralFilter.js). Includes
 // completed visits and unsigned drafts, not just patients still queued. An account without
-// view_past_visits gets only its day's visits. Ordered by referral date, then registration.
+// view_past_visits gets only its day's visits. Ordered by visit date, then registration.
 router.get('/referrals', authenticateToken, async (req, res) => {
   const filter = parseReferralFilter(req.query);
   if (filter.error) return res.status(400).json({ error: filter.error });
@@ -66,16 +66,17 @@ router.get('/referrals', authenticateToken, async (req, res) => {
         TO_CHAR(r.referral_date, 'YYYY-MM-DD') AS referral_date,
         r.signature, r.signer_name, r.signer_id, r.signed_at, r.doctor_name,
         p.id AS patient_id, p.english_name, p.khmer_name, p.sex, p.address,
-        TO_CHAR(p.date_of_birth, 'YYYY-MM-DD') AS date_of_birth, h.has_hef, h.has_nssf
+        TO_CHAR(p.date_of_birth, 'YYYY-MM-DD') AS date_of_birth, h.has_hef, h.has_nssf, h.has_at_risk_card,
+        TO_CHAR(v.visit_date, 'YYYY-MM-DD') AS visit_date
       FROM referral r
       JOIN visits v ON v.id = r.visit_id
       JOIN patients p ON p.id = v.patient_id
       LEFT JOIN hef h ON h.visit_id = v.id
-      WHERE ($1::date IS NULL OR COALESCE(r.referral_date, v.visit_date) >= $1::date)
-        AND ($2::date IS NULL OR COALESCE(r.referral_date, v.visit_date) <= $2::date)
+      WHERE ($1::date IS NULL OR v.visit_date >= $1::date)
+        AND ($2::date IS NULL OR v.visit_date <= $2::date)
         AND ($3::date IS NULL OR v.visit_date = $3::date)
         AND ($4::int[] IS NULL OR r.visit_id = ANY($4::int[]))
-      ORDER BY COALESCE(r.referral_date, v.visit_date) ASC, v.created_at ASC, v.id ASC
+      ORDER BY v.visit_date ASC, v.created_at ASC, v.id ASC
     `, [filter.from, filter.to, req.user.visit_scope_date ?? null, filter.visitIds ?? null]);
     res.setHeader('Cache-Control', 'no-store');
     res.json(rows);
@@ -131,9 +132,10 @@ router.post('/', authenticateToken, requireRole(['any']), async (req, res) => {
     if (!hef || typeof hef !== 'object') {
         return res.status(400).json({ error: 'hef is required.' });
     }
-    // The NSSF questions: 'yes' or 'no'. Left out (an older app), they are saved as not asked.
+    // The NSSF and at-risk card questions, and "knows about HEF" from an older app: 'yes' or 'no'.
+    // Left out, they are saved as not asked.
     const nssf = {};
-    for (const field of ['has_nssf', 'uses_hef_nssf']) {
+    for (const field of ['has_nssf', 'uses_hef_nssf', 'has_at_risk_card', 'know_of_hef']) {
         const answer = hef[field];
         if (answer === undefined || answer === null || answer === '') nssf[field] = null;
         else if (answer === 'yes' || answer === 'no') nssf[field] = answer === 'yes';
@@ -321,17 +323,18 @@ router.post('/', authenticateToken, requireRole(['any']), async (req, res) => {
 
         // Step 4: Insert into HEF table
         const hefQuery = `
-            INSERT INTO hef (visit_id, know_of_hef, has_hef, has_nssf, uses_hef_nssf, notes, last_updated_by)
-            VALUES ($1, $2, $3, $4, $5, $6, $7);
+            INSERT INTO hef (visit_id, know_of_hef, has_hef, has_nssf, uses_hef_nssf, notes, last_updated_by, has_at_risk_card)
+            VALUES ($1, $2, $3, $4, $5, $6, $7, $8);
         `;
         const hefValues = [
             visitId,
-            hef.know_of_hef === 'yes',
+            nssf.know_of_hef,
             hef.has_hef === 'yes',
             nssf.has_nssf,
             nssf.uses_hef_nssf,
             hef.notes,
-            last_updated_by
+            last_updated_by,
+            nssf.has_at_risk_card,
         ];
         await client.query(hefQuery, hefValues);
 
@@ -949,10 +952,12 @@ router.get("/consultation/:visit_id", authenticateToken, async (req, res) => {
       r.referral_date,
       r.signature, r.signer_name, r.signer_id, r.signed_at, r.doctor_name,
       r.last_updated_at AS referral_updated_at,
-      h.has_hef, h.has_nssf, h.last_updated_at AS hef_updated_at
+      h.has_hef, h.has_nssf, h.has_at_risk_card, h.last_updated_at AS hef_updated_at,
+      TO_CHAR(v.visit_date, 'YYYY-MM-DD') AS visit_date
     FROM consultation c
     FULL JOIN referral r ON r.visit_id = c.visit_id
     LEFT JOIN hef h ON h.visit_id = COALESCE(c.visit_id, r.visit_id)
+    LEFT JOIN visits v ON v.id = COALESCE(c.visit_id, r.visit_id)
     WHERE COALESCE(c.visit_id, r.visit_id) = $1;
   `;
 

@@ -151,9 +151,9 @@ function PrintReferralsForm({ choices = ["today", "date"], initialDate, busy, se
           )}
 
           <div key={choice} className={ENTER_FAST}>
-            {choice === "today" && <p className="text-muted-foreground">Referrals dated today, {readable(today)}.</p>}
+            {choice === "today" && <p className="text-muted-foreground">Referrals for patients screened today, {readable(today)}.</p>}
             {choice === "date" && (
-              <label className="block font-medium">Referral date
+              <label className="block font-medium">Screening date
                 <input type="date" value={date} max={today} onChange={(event) => setDate(event.target.value)} className={field} />
               </label>
             )}
