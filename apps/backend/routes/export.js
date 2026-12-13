@@ -8,6 +8,7 @@ const { authenticateToken } = require('./auth');
 const { visitOnDaySql } = require('../utils/dayScope');
 const { currentVisitDate } = require('../utils/queueNumber');
 const { createPatientWorkbook, WorkbookLimitError } = require('../utils/patientWorkbook');
+const { routeOrderSql } = require('../utils/stationRoute');
 
 router.get('/patients', authenticateToken, async (req, res) => {
   const { rows } = await db.query(`
@@ -21,7 +22,7 @@ router.get('/patients', authenticateToken, async (req, res) => {
       v.sticker_colour,
       TO_CHAR(v.completed_at, 'YYYY-MM-DD HH24:MI') AS discharged_at, v.auto_discharged,
       TO_CHAR(v.reopened_at, 'YYYY-MM-DD HH24:MI') AS reopened_at,
-      (SELECT string_agg(s.station, ' > ' ORDER BY s.position, s.id) FROM visit_stations s WHERE s.visit_id = v.id) AS stations,
+      (SELECT string_agg(s.station, ' > ' ORDER BY ${routeOrderSql('s.')}) FROM visit_stations s WHERE s.visit_id = v.id) AS stations,
       vt.height, vt.weight, vt.bmi, vt.below_3rd_percentile, vt.bp_systolic, vt.bp_diastolic,
       vt.bp_systolic_2, vt.bp_diastolic_2, vt.temperature,
       vt.notes AS vitals_notes,

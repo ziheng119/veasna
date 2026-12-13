@@ -29,6 +29,8 @@ const { PatientTable } = require('../src/components/patient-list/PatientTable');
 global.IS_REACT_ACT_ENVIRONMENT = true;
 
 const person = (id, english_name, family = null) => ({ id, english_name, family, date_of_birth: '2000-01-01' });
+// Born 1 January 2000, so their age is this year less 2000 (shown as e.g. "26 y").
+const AGE = `${new Date().getFullYear() - 2000} y`;
 // Mother and Father Tan are not grouped yet; the Sok family (B) is Sok and Sok Junior; Vanna is alone.
 const patients = [person(1, 'Mother Tan'), person(2, 'Father Tan'), person(3, 'Sok', 'B'), person(4, 'Sok Junior', 'B'), person(5, 'Vanna')];
 const father = patients[1];
@@ -60,14 +62,27 @@ test('a pop-up opens over the list and tells the row; nothing is listed until a 
   expect(dialogText()).not.toMatch(/Remove/);
 });
 
+test('two patients with the same name are told apart by queue number, age and sex', async () => {
+  const twins = [
+    { ...person(10, 'Mother Ly'), queue_no: '6', sex: 'F' },
+    { id: 11, english_name: 'Ly Child', family: null, queue_no: '5', sex: 'F', date_of_birth: '' },
+    { id: 12, english_name: 'Ly Child', family: null, queue_no: '7', sex: 'M', date_of_birth: '' },
+  ];
+  await render(twins[0], twins);
+  await open('Mother Ly');
+  await search('ly child');
+  expect(options().map(o => o.props['aria-label'])).toEqual(['Ly Child, No. 5 · F', 'Ly Child, No. 7 · M']);
+  expect(options().map(o => text(o))).toEqual(['Ly ChildNo. 5 · F', 'Ly ChildNo. 7 · M']);
+});
+
 test('searching shows families as one box and single patients; picking one, then confirming, adds this patient', async () => {
   await render();
   await open();
   await search('so');
   // The whole Sok family is one result, with both members.
-  expect(options().map(o => o.props['aria-label'])).toEqual(['Family B: Sok, Sok Junior']);
+  expect(options().map(o => o.props['aria-label'])).toEqual([`Family B: Sok, ${AGE}; Sok Junior, ${AGE}`]);
   await search('tan');
-  expect(options().map(o => o.props['aria-label'])).toEqual(['Mother Tan']);
+  expect(options().map(o => o.props['aria-label'])).toEqual([`Mother Tan, ${AGE}`]);
   // Nothing happens until one is picked and confirmed.
   expect(joinFamily).not.toHaveBeenCalled();
   await act(async () => options()[0].props.onClick());
@@ -132,6 +147,6 @@ describe('Patient List', () => {
     await open();
     expect(renderer.root.findAllByType('tr')[1].props['aria-current']).toBe(true);
     await search('vanna');
-    expect(options().map(o => o.props['aria-label'])).toEqual(['Vanna']);
+    expect(options().map(o => o.props['aria-label'])).toEqual([`Vanna, ${AGE}`]);
   });
 });

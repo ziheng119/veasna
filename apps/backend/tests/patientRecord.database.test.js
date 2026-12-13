@@ -111,6 +111,21 @@ const TABLES = ['users', 'patients', 'visits', 'visit_stations', 'tb_screening',
     expect((await put({ date_of_birth: '01/01/1990' })).status).toBe(400);
   });
 
+  test('stations are listed in the order they were visited, even after the route was renumbered', async () => {
+    // As on 13 Dec: Consult was added after Partner NGO, so only the stations still to come were
+    // renumbered and Consult shares position 1 with Triage.
+    await client.query(`INSERT INTO visits (id, patient_id, queue_no, visit_date, last_updated_by, created_at)
+        VALUES (30, 2, '30', '2025-06-02', 1, '2025-06-02 08:00');
+      INSERT INTO visit_stations (visit_id, station, position, entered_at, completed_at, last_updated_by) VALUES
+        (30, 'triage', 1, '2025-06-02 08:00', '2025-06-02 08:30', 1),
+        (30, 'seva', 2, '2025-06-02 08:30', '2025-06-02 09:30', 1),
+        (30, 'consultation', 1, '2025-06-02 09:45', '2025-06-02 10:00', 1),
+        (30, 'pharmacy', 2, '2025-06-02 10:00', NULL, 1);`);
+    const { body } = await as(1, 'admin', '/patient/visit/30');
+    expect(body.stations.map(s => s.station)).toEqual(['triage', 'seva', 'consultation', 'pharmacy']);
+    await client.query('DELETE FROM visit_stations WHERE visit_id = 30; DELETE FROM visits WHERE id = 30;');
+  });
+
   test('a visit shows its prescriptions, stations, and every station record', async () => {
     const { status, body } = await as(1, 'admin', '/patient/visit/10');
     expect(status).toBe(200);

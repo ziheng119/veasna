@@ -9,6 +9,7 @@ const { authenticateToken, requireRole } = require("../routes/auth");
 const { normalizeSexToEnum } = require("../utils/sex");
 const { saveScope } = require("../utils/dayScope");
 const { rejectChangedRecord } = require("../utils/recordVersion");
+const { routeOrderSql } = require("../utils/stationRoute");
 const { readBirthDate } = require("../utils/birthDate");
 
 // Responses rely on Express's content-hash ETag (app.set("etag", ...)), so any change to a
@@ -399,10 +400,10 @@ router.get(
         ORDER BY pr.prescribed_at, pr.id
       `, [id]);
 
-      // The stations the visit was sent to, in route order, and when each was finished.
+      // The stations the visit was sent to, in the order they were visited, and when each was finished.
       const { rows: stations } = await db.query(`
         SELECT station, position, entered_at, completed_at
-        FROM visit_stations WHERE visit_id = $1 ORDER BY position, id
+        FROM visit_stations WHERE visit_id = $1 ORDER BY ${routeOrderSql()}
       `, [id]);
 
       // Structure the response
