@@ -1,7 +1,7 @@
 # Station data
 
 The admin can change the choices offered in the station forms, for example the
-Snellen readings (20/20, 20/40, ...) for each eye at Partner NGO. Open it from the user menu
+Snellen readings (6/6, 6/12, ...) for each eye at Partner NGO. Open it from the user menu
 (**Station data**).
 
 | List | Used in |
@@ -25,9 +25,12 @@ press **Save**. Every device uses the new list from the next page it opens (or a
 - Renaming a TB red flag or condition keeps its internal id, so earlier visits and
   Analytics still count it under the new name. A removed condition still appears on
   Analytics (under its id) for periods where it was ticked.
-- Snellen readings must be fractions such as `20/15`. The built-in list is 20/20, 20/25,
-  20/30, 20/40, 20/50, 20/60, 20/70, 20/100 and 20/200. A host whose admin had already saved
-  its own Snellen list keeps it; press **Restore built-in choices** to switch to this one.
+- Snellen readings are in metres (a 6-metre chart) and must be fractions such as `6/5`. The
+  built-in list is 6/3, 6/4.5, 6/6, 6/7.5, 6/9, 6/12, 6/15, 6/18, 6/24, 6/30, 6/36 and 6/60. A
+  Snellen list saved in feet (20/20 ...) was replaced by this one once (migration
+  `044_snellen_metres.sql`). Readings recorded in feet on earlier visits stay exactly as
+  recorded: they still show, and can be saved again unchanged, but a new or changed reading must
+  be in metres.
 - Each sticker colour has a swatch: click it to pick the colour shown in the queues.
   Renaming a colour keeps its internal id, so patients already given that sticker keep it.
   A removed colour still shows (in grey) on visits that were given it.

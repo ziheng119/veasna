@@ -115,7 +115,7 @@ export interface VisitHef {
     notes: string | null;
 }
 
-// Snellen fractions such as "20/40"; null until taken.
+// Snellen fractions in metres such as "6/12" (earlier visits may have feet, e.g. "20/40"); null until taken.
 export interface VisitVisualAcuity {
     left_with_pinhole: string | null;
     left_without_pinhole: string | null;

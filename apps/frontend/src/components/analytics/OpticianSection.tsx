@@ -23,7 +23,7 @@ interface Props {
 }
 
 const HEAD = "px-3 py-2 font-medium";
-// The eye readings taken, e.g. "L 20/200 · R 20/40"; null when neither eye was read.
+// The eye readings taken, e.g. "L 6/60 · R 6/12"; null when neither eye was read.
 const eyes = (left: string | null, right: string | null) =>
   left || right ? `L ${left || "–"} · R ${right || "–"}` : null;
 const READINGS: [string, (row: OpticianReferral) => string | null][] = [

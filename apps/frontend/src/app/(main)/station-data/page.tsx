@@ -45,7 +45,7 @@ export default function StationDataPage() {
         placeholder="e.g. Glasses" />
       <OptionListEditor listKey="snellen" anchor="snellen" kind="value" title="Visual acuity (Snellen) readings"
         description={`The readings for each eye in the Snellen test (without pinhole, with pinhole and with glasses), taken at ${PARTNER_NGO_NAME}.`}
-        placeholder="e.g. 20/15" />
+        placeholder="e.g. 6/5" />
 
       <h2 className={SECTION_TITLE}>Elsewhere</h2>
       <ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">
