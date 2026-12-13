@@ -31,7 +31,7 @@ import { PainPoint } from "@/lib/types/physiotherapy";
 import { VisitDetails } from "@/lib/types/visit";
 import StickerColourSelect from "@/components/shared/StickerColourSelect";
 import { StickerColourValue } from "@/components/shared/StickerTag";
-import { formatDoctors } from "@/stores/useDoctorInitialsStore";
+import { formatDoctors } from "@/stores/useConsultDoctorStore";
 
 // Edit-form shapes. Numbers are kept as the text typed so partially entered values survive.
 type VisitInfoDraft = { queue_no: string; visit_date: string; sticker_colour: string };
@@ -568,8 +568,8 @@ export default function VisitRecordTabs({ visit, canEdit, onSaved, patient, open
           fields={consultSpec}
           canEdit={canEdit}
           emptyDraft={{ notes: "", prescription: "", condition_categories: null }}
-          readOnlyItems={visit.consultation?.doctor_initials?.length
-            ? [{ label: "Seen by", value: formatDoctors(visit.consultation.doctor_initials) }]
+          readOnlyItems={visit.consultation?.doctor_names?.length
+            ? [{ label: "Seen by", value: formatDoctors(visit.consultation.doctor_names) }]
             : []}
           onSave={saved((d: ConsultDraft) => postConsultation({
             notes: d.notes,

@@ -3,7 +3,7 @@
 const React = require('react');
 const { act, create } = require('react-test-renderer');
 const SUMMARY = {
-  consultation: { notes: 'Low back pain, 2 months.', condition_categories: ['msk'], doctor_initials: ['LHY', 'AB'] },
+  consultation: { notes: 'Low back pain, 2 months.', condition_categories: ['msk'], doctor_names: ['Dr Lim Huai Yang', 'Dr Nadia Wong'] },
   referral: { referral_type: 'Preah Ang Duong Hospital', referral_date: '2026-12-16', illness: 'Back pain', duration: '2 months', reason: 'Needs an X-ray', doctor_name: null },
   physiotherapy: { notes: 'Stretches given', painpoints: 2 },
   dental: null,
@@ -35,7 +35,7 @@ test('on Physiotherapy: Consult (open), Partner NGO and Pharmacy, as text; not P
   expect(parts().map(p => text(p.findByType('summary')).trim())).toEqual(['Consult', 'Partner NGO: CARIS Foundation', 'Pharmacy'].map(s => expect.stringContaining(s)));
   expect(parts()[0].props.open).toBe(true);
   expect(parts()[1].props.open).toBeUndefined();
-  expect(all).toContain('Dr LHY, Dr AB');
+  expect(all).toContain('Dr Lim Huai Yang, Dr Nadia Wong');
   expect(all).toContain('Low back pain, 2 months.');
   expect(all).toContain('Musculoskeletal issues');
   expect(all).toContain('Preah Ang Duong Hospital on 16 December 2026');

@@ -474,9 +474,9 @@ Network list directly.
   save names no visit), never patient data. Devices then reload the lists, and any
   open form for that visit, through the usual signed-in requests.
 - **Being seen.** Each device tells the host which patient it has open on a station page
-  (`patient:open`: the visit id, the station, and at Consult the doctor's initials). The
+  (`patient:open`: the visit id, the station, and at Consult the doctor's name). The
   host keeps that list in memory only and sends it to every device (`patients:open`).
-  Queue cards then show **With Dr LHY** or **Being seen** on the station queues, and on
+  Queue cards then show **With Dr Lim Huai Yang** or **Being seen** on the station queues, and on
   Registration's queue (with the station when it isn't where the patient is waiting), so
   ushers don't call a patient who is already in with someone. An entry goes when the
   patient is closed, the page is left, or the device's connection drops. While a device
