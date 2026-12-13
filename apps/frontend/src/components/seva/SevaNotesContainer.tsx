@@ -229,9 +229,10 @@ export default function SevaNotesContainer({ patient }: Props) {
         </div>
 
         <div className="flex flex-col gap-2 w-full">
-          <h2 className="text-[15px] font-semibold">Date of Referral</h2>
+          <h2 id="seva-referral-date-heading" className="text-[15px] font-semibold">Date of Referral</h2>
           <input
             type="date"
+            aria-labelledby="seva-referral-date-heading"
             placeholder="DD/MM/YYYY"
             className="bg-background border border-input rounded-sm p-2 w-40 text-foreground"
             onChange={(e) => setDateOfReferral(e.target.value)}
