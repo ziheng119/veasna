@@ -19,7 +19,7 @@ export default function DoctorsConsultation() {
         actions={<PrintReferrals />}>
         {(patient) => (
           <>
-            <PatientContext patient={patient} />
+            <PatientContext patient={patient} station="consultation" />
             <DoctorsNotesContainer key={patient.visit_id} patient={patient} />
           </>
         )}

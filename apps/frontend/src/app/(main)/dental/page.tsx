@@ -17,7 +17,7 @@ export default function Dental() {
       <StationSurface station="dental" selectedPatient={selectedPatient} onSelectPatient={setSelectedPatient}>
         {(patient) => (
           <>
-            <PatientContext patient={patient} />
+            <PatientContext patient={patient} station="dental" />
             <DentalNotesContainer key={patient.visit_id} patient={patient} />
           </>
         )}

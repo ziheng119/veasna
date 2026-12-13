@@ -263,5 +263,32 @@ const db = require("../config/db");
       expect((await save({ notes: "x", doctor_initials: "<script>" })).status).toBe(400);
       expect((await save({ notes: "x", doctor_initials: "ABCDEFGHIJK" })).status).toBe(400);
     });
+    test("the visit summary returns what each station saved, read-only, in one request", async () => {
+      await client.query(`TRUNCATE consultation, physiotherapy, dental, seva, referral CASCADE;
+        CREATE TEMP TABLE IF NOT EXISTS prescriptions (id SERIAL PRIMARY KEY, visit_id INT, drug_name TEXT, quantity INT, unit TEXT,
+          instructions TEXT DEFAULT '', status TEXT DEFAULT 'pending', prescribed_at TIMESTAMP DEFAULT NOW());
+        TRUNCATE prescriptions;`);
+      const get = async () => (await request(app).get("/visits/summary/1").set("Authorization", "Bearer " + token("user")));
+      const empty = await get();
+      expect(empty.status).toBe(200);
+      expect(empty.body).toEqual({ consultation: null, referral: null, physiotherapy: null, dental: null, seva: null, prescriptions: [] });
+      await client.query(`
+        INSERT INTO consultation (visit_id, notes, prescription, condition_categories, doctor_initials, last_updated_by)
+          VALUES (1, 'Back pain', '', '{musculoskeletal}', '{LHY}', 2);
+        INSERT INTO physiotherapy (visit_id, notes, last_updated_by) VALUES (1, 'Stretches given', 2);
+        INSERT INTO painpoints (physiotherapy_id, x_coord, y_coord, last_updated_by)
+          SELECT id, 10, 20, 2 FROM physiotherapy WHERE visit_id = 1;
+        INSERT INTO dental (visit_id, notes, referral_needed, last_updated_by) VALUES (1, 'Caries 36', TRUE, 2);
+        INSERT INTO prescriptions (visit_id, drug_name, quantity, unit, instructions, status) VALUES
+          (1, 'Paracetamol 500mg', 20, 'pills', '2 tablets 3 times a day', 'dispensed'),
+          (1, 'Ibuprofen 400mg', 10, 'pills', '', 'cancelled');`);
+      const { body } = await get();
+      expect(body.consultation).toMatchObject({ notes: "Back pain", condition_categories: ["musculoskeletal"], doctor_initials: ["LHY"] });
+      expect(body.physiotherapy).toMatchObject({ notes: "Stretches given", painpoints: 1 });
+      expect(body.dental).toMatchObject({ notes: "Caries 36", referral_needed: true });
+      // Cancelled prescriptions are left out.
+      expect(body.prescriptions).toEqual([{ drug_name: "Paracetamol 500mg", quantity: 20, unit: "pills", instructions: "2 tablets 3 times a day", status: "dispensed" }]);
+      expect((await request(app).get("/visits/summary/999").set("Authorization", "Bearer " + token("user"))).status).toBe(404);
+    });
   },
 );
