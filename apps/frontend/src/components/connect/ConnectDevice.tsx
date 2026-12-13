@@ -133,7 +133,7 @@ export default function ConnectDevice() {
       <div className="space-y-4 print:hidden">
         <Card className="border-border/80 shadow-md">
           <CardHeader className="space-y-2 border-b border-border/70 pb-5">
-            <CardTitle className="text-2xl">Connect another device</CardTitle>
+            <CardTitle className="text-2xl"><h1>Connect another device</h1></CardTitle>
             <CardDescription>
               {isDemo
                 ? "This is the online demo. At a clinic, this page shows the links for the clinic Wi-Fi."
