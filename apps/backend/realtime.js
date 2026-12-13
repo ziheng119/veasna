@@ -1,5 +1,17 @@
 const { Server } = require('socket.io');
 const jwt = require('jsonwebtoken');
+const { STATIONS } = require('./utils/stations');
+const { readDoctorInitials } = require('./utils/doctorInitials');
+
+// A patient open on a station page: { visitId, station, initials } (the doctor's initials at Consult,
+// else null), or null when that device has none open. Anything else is ignored.
+function readOpenPatient(payload) {
+  if (!payload || typeof payload !== 'object') return null;
+  const visitId = Number(payload.visitId);
+  if (!Number.isSafeInteger(visitId) || visitId <= 0 || !STATIONS.includes(payload.station)) return null;
+  const initials = readDoctorInitials(payload.initials);
+  return { visitId, station: payload.station, initials: initials.error ? null : initials.value };
+}
 
 // Notifications invalidate lists and open forms; patient data stays behind the existing REST API.
 // `origins` is either an exact list or the (origin) => boolean check used for REST CORS.
@@ -22,13 +34,36 @@ function attachRealtime(server, { origins, secret }) {
     }
   });
 
+  // Patients open on a station page, by device connection, so queue cards can show who is being
+  // seen and ushers don't call them again. Kept in memory only: a host restart or a dropped
+  // connection clears an entry, and each device sends its open patient again when it reconnects.
+  const openPatients = new Map();
+  const sendOpenPatients = (target) => target.emit('patients:open', [...openPatients.values()]);
+  const broadcastOpenPatients = () => {
+    for (const socket of io.sockets.sockets.values()) {
+      if (Date.now() < socket.data.expiresAt) sendOpenPatients(socket);
+    }
+  };
+
   io.on('connection', (socket) => {
     // Recheck long sessions, without overflowing Node's maximum timeout.
     const expiry = setInterval(() => {
       if (Date.now() >= socket.data.expiresAt) socket.disconnect(true);
     }, 1000);
     expiry.unref();
-    socket.on('disconnect', () => clearInterval(expiry));
+    sendOpenPatients(socket);
+    // The patient this device has open on a station page, or null.
+    socket.on('patient:open', (payload) => {
+      const entry = readOpenPatient(payload);
+      const before = openPatients.get(socket.id);
+      if (entry) openPatients.set(socket.id, entry);
+      else openPatients.delete(socket.id);
+      if (JSON.stringify(before ?? null) !== JSON.stringify(entry)) broadcastOpenPatients();
+    });
+    socket.on('disconnect', () => {
+      clearInterval(expiry);
+      if (openPatients.delete(socket.id)) broadcastOpenPatients();
+    });
   });
 
   return io;
@@ -75,4 +110,4 @@ function notifyListChanges(io) {
   };
 }
 
-module.exports = { attachRealtime, notifyListChanges, changedVisitId };
+module.exports = { attachRealtime, notifyListChanges, changedVisitId, readOpenPatient };
