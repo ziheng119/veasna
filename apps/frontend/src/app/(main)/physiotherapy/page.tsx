@@ -17,7 +17,7 @@ export default function Physiotherapy() {
       <StationSurface station="physiotherapy" selectedPatient={selectedPatient} onSelectPatient={setSelectedPatient}>
         {(patient) => (
           <>
-            <PatientContext patient={patient} />
+            <PatientContext patient={patient} station="physiotherapy" />
             <PhysiotherapyNotesContainer key={patient.visit_id} patient={patient} />
           </>
         )}

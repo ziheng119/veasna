@@ -9,13 +9,16 @@ import { QueuedPatient } from "@/lib/types/patient";
 import RegistrationSummary from "./RegistrationSummary";
 import TriageFindings from "./TriageFindings";
 import HistoryContainer from "./read-only/patient-container/history/HistoryContainer";
+import EarlierStations from "./EarlierStations";
+import { StationId } from "@/constants/stations";
 
 /**
- * What the stations before this one recorded, at the top of the open patient's column on a station
- * surface (StationSurface): From Registration (with Patient history) and From Triage. Read-only, on
- * a tinted band like the queue, so it sits apart from the white form below.
+ * What the other stations recorded, at the top of the open patient's column on a station surface
+ * (StationSurface): From Registration (with Patient history), From Triage, and what every other
+ * station saved this visit (EarlierStations). Read-only, on a tinted band like the queue, so it sits
+ * apart from the white form below. `station` is the page's own station, left out of the last part.
  */
-export default function PatientContext({ patient }: { patient: QueuedPatient }) {
+export default function PatientContext({ patient, station }: { patient: QueuedPatient; station: StationId }) {
   const headingId = useId();
   const contentId = useId();
   // Foldable like From Triage, so the form starts higher; remembered on this device.
@@ -39,6 +42,9 @@ export default function PatientContext({ patient }: { patient: QueuedPatient }) 
       </section>
       <div className="border-t border-border pt-4">
         <TriageFindings patient={patient} />
+      </div>
+      <div className="border-t border-border pt-4">
+        <EarlierStations patient={patient} station={station} />
       </div>
     </div>
   );
