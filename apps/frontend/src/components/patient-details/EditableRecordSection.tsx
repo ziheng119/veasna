@@ -156,7 +156,7 @@ export default function EditableRecordSection<D extends Record<string, unknown>>
     >
       <div className="flex min-h-9 items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2">
-          <h4 className="truncate text-lg font-semibold">{title}</h4>
+          <h2 className="truncate text-lg font-semibold">{title}</h2>
           {editing && (
             <span className={cn("inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary", ENTER_FAST)}>
               <span aria-hidden="true" className="size-1.5 rounded-full bg-primary motion-safe:animate-pulse" />
