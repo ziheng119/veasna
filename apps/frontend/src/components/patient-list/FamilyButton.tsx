@@ -21,6 +21,7 @@ import { PatientInfo } from "@/lib/types/patient";
 import { cn } from "@/lib/utils";
 import { useUserStore } from "@/stores/useUserStore";
 import { useConfirm } from "@/hooks/useConfirm";
+import { calculateAge } from "@/helper/calculate_age";
 
 const MAX_RESULTS = 8;
 
@@ -38,6 +39,13 @@ interface Props {
 type Target = { key: string; family: string | null; members: PatientInfo[] };
 
 const nameOf = (patient: PatientInfo) => patient.english_name || patient.khmer_name || "Unknown name";
+// What tells two patients of the same name apart: today's queue number, age and sex ("No. 7 · 6 y · F").
+const detailsOf = (patient: PatientInfo) => {
+  const age = patient.date_of_birth ? calculateAge(patient.date_of_birth) : null;
+  return [patient.queue_no ? `No. ${patient.queue_no}` : null, age !== null ? `${age} y` : null, patient.sex || null]
+    .filter(Boolean).join(" · ");
+};
+const describe = (patient: PatientInfo) => [nameOf(patient), detailsOf(patient)].filter(Boolean).join(", ");
 const matches = (patient: PatientInfo, text: string) =>
   [patient.english_name, patient.khmer_name, patient.phone_number].some((value) => value?.toLowerCase().includes(text));
 
@@ -174,7 +182,7 @@ export default function FamilyButton({ patient, patients, onOpenChange, onChange
                     type="button"
                     role="option"
                     aria-selected={isSelected}
-                    aria-label={target.family ? `Family ${target.family}: ${target.members.map(nameOf).join(", ")}` : nameOf(target.members[0])}
+                    aria-label={target.family ? `Family ${target.family}: ${target.members.map(describe).join("; ")}` : describe(target.members[0])}
                     disabled={busy}
                     onClick={() => setSelected(isSelected ? null : target)}
                     style={{ animationDelay: `${index * 30}ms` }}
@@ -194,7 +202,10 @@ export default function FamilyButton({ patient, patients, onOpenChange, onChange
                     </span>
                     <span className="min-w-0 flex-1">
                       {target.members.map((member) => (
-                        <span key={member.id} className="block truncate">{nameOf(member)}</span>
+                        <span key={member.id} className="block truncate">
+                          {nameOf(member)}
+                          {detailsOf(member) && <span className="ml-2 text-xs text-muted-foreground tabular-nums">{detailsOf(member)}</span>}
+                        </span>
                       ))}
                     </span>
                     <span className={cn(
