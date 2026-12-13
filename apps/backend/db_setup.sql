@@ -309,6 +309,8 @@ CREATE TABLE consultation (
     notes TEXT DEFAULT '',
     prescription TEXT NOT NULL,
     require_referral BOOLEAN NOT NULL DEFAULT FALSE,
+    -- Initials of each doctor who saved the notes, in order (day accounts are shared by doctors).
+    doctor_initials TEXT[] NOT NULL DEFAULT '{}',
     last_updated_at TIMESTAMP NOT NULL DEFAULT NOW(),
     last_updated_by INT NOT NULL REFERENCES users(id) ON UPDATE CASCADE,
     created_at TIMESTAMP DEFAULT NOW()

@@ -1,4 +1,5 @@
 const { validConditions } = require('../utils/consultationConditions');
+const { readDoctorInitials } = require('../utils/doctorInitials');
 const { validateSignature } = require('../utils/referralSignature');
 const { parseReferralFilter } = require('../utils/referralFilter');
 // routes/visits.js
@@ -940,6 +941,7 @@ router.get("/consultation/:visit_id", authenticateToken, async (req, res) => {
       c.visit_id,
       c.notes,
       c.condition_categories,
+      c.doctor_initials,
       c.prescription,
       c.require_referral,
       c.last_updated_by,
@@ -1000,6 +1002,9 @@ router.post('/consultation/:visit_id', authenticateToken, async (req, res) => {
   } = req.body;
 
   if (!await validConditions(req.body.condition_categories)) return res.status(400).json({ error: 'Select valid condition categories without duplicates.' });
+  // The doctor at this laptop (day accounts are shared): added to the doctors who saved these notes.
+  const initials = readDoctorInitials(req.body.doctor_initials);
+  if (initials.error) return res.status(400).json({ error: initials.error });
   const conditionsProvided = Object.prototype.hasOwnProperty.call(req.body, 'condition_categories');
   const last_updated_by = req.user.id;
 
@@ -1010,12 +1015,16 @@ router.post('/consultation/:visit_id', authenticateToken, async (req, res) => {
       prescription,
       condition_categories,
       require_referral,
+      doctor_initials,
       last_updated_by
     )
-    VALUES ($1, $2, $3, $5::text[], EXISTS (SELECT 1 FROM referral WHERE visit_id = $1), $4)
+    VALUES ($1, $2, $3, $5::text[], EXISTS (SELECT 1 FROM referral WHERE visit_id = $1),
+      CASE WHEN $7::text IS NULL THEN '{}'::text[] ELSE ARRAY[$7::text] END, $4)
     ON CONFLICT (visit_id) DO UPDATE SET
       notes = EXCLUDED.notes,
       condition_categories = CASE WHEN $6::boolean THEN EXCLUDED.condition_categories ELSE consultation.condition_categories END,
+      doctor_initials = CASE WHEN $7::text IS NULL OR $7::text = ANY(consultation.doctor_initials)
+        THEN consultation.doctor_initials ELSE array_append(consultation.doctor_initials, $7::text) END,
       prescription = EXCLUDED.prescription,
       require_referral = EXCLUDED.require_referral,
       last_updated_by = EXCLUDED.last_updated_by,
@@ -1032,6 +1041,7 @@ router.post('/consultation/:visit_id', authenticateToken, async (req, res) => {
       last_updated_by,
       req.body.condition_categories ?? null,
       conditionsProvided,
+      initials.value,
     ]);
 
     if (rows.length === 0) {
