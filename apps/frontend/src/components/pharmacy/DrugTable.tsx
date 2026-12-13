@@ -61,12 +61,13 @@ export function DrugTable({ drugs, onStockCountChange, onDrugNameChange, onUnitC
           }
         >
           <div className="overflow-x-auto">
-            <table className="w-full table-fixed">
+            {/* Wide enough for every column; narrower screens scroll sideways instead of squeezing names. */}
+            <table className="w-full min-w-[960px] table-fixed">
               <thead className="bg-muted">
                 <tr>
-                  <th className={`w-1/4 ${HEAD}`}>Drug Name</th>
+                  <th className={`w-[28%] ${HEAD}`}>Drug Name</th>
                   <th className={`w-40 ${HEAD}`}>Unit</th>
-                  <th className={`w-1/4 ${HEAD}`}>Stock</th>
+                  <th className={`w-[22%] ${HEAD}`}>Stock</th>
                   <th className={`w-48 ${HEAD}`}>Edit Count</th>
                   <th className={`w-40 ${HEAD}`} title="The 100% mark: Low up to 25% of it, Medium up to 50%">Total Stock Level</th>
                   <th className={`w-[100px] ${HEAD}`}>Actions</th>
