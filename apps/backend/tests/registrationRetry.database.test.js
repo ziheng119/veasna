@@ -49,6 +49,8 @@ const VITALS = { height: 160, weight: 50, bmi: 19.5, bp_systolic: 110, bp_diasto
     await client.query(fs.readFileSync(path.join(__dirname, '../migrations/029_nssf.sql'), 'utf8'));
     await client.query(fs.readFileSync(path.join(__dirname, '../migrations/040_at_risk_card.sql'), 'utf8'));
     await client.query(fs.readFileSync(path.join(__dirname, '../migrations/040_at_risk_card.sql'), 'utf8'));
+    await client.query(fs.readFileSync(path.join(__dirname, '../migrations/042_second_bp_reading.sql'), 'utf8'));
+    await client.query(fs.readFileSync(path.join(__dirname, '../migrations/042_second_bp_reading.sql'), 'utf8'));
     // The migration itself, so the column and unique index are the ones the host gets.
     await client.query(fs.readFileSync(path.join(__dirname, '../migrations/024_registration_request_id.sql'), 'utf8'));
     await client.query(fs.readFileSync(path.join(__dirname, '../migrations/024_registration_request_id.sql'), 'utf8'));
@@ -137,6 +139,29 @@ const VITALS = { height: 160, weight: 50, bmi: 19.5, bp_systolic: 110, bp_diasto
       const bad = await register({ english_name: 'Bad Card', sex: 'F' }, { hef: { has_at_risk_card: true } });
       expect(bad.status).toBe(400);
       expect(bad.body.error).toBe("hef.has_at_risk_card must be 'yes' or 'no'.");
+    });
+  });
+
+  describe('second blood pressure reading', () => {
+    const readings = async visitId => (await client.query(
+      'SELECT bp_systolic, bp_diastolic, bp_systolic_2, bp_diastolic_2 FROM vitals WHERE visit_id = $1', [visitId])).rows[0];
+    const HIGH = { ...VITALS, bp_systolic: 152, bp_diastolic: 96 };
+
+    test('is saved after a high first reading; left out, it is empty', async () => {
+      const retaken = await register({ english_name: 'Bp Twice', sex: 'F' }, { vitals: { ...HIGH, bp_systolic_2: 138, bp_diastolic_2: 88 } });
+      expect(retaken.status).toBe(201);
+      expect(await readings(retaken.body.visit_id)).toEqual({ bp_systolic: 152, bp_diastolic: 96, bp_systolic_2: 138, bp_diastolic_2: 88 });
+      const once = await register({ english_name: 'Bp Once', sex: 'F' }, { vitals: HIGH });
+      expect(await readings(once.body.visit_id)).toMatchObject({ bp_systolic_2: null, bp_diastolic_2: null });
+    });
+
+    test('is refused after a normal first reading, or with only one number', async () => {
+      const before = await count('visits');
+      const normal = await register({ english_name: 'Bp Normal', sex: 'F' }, { vitals: { ...VITALS, bp_systolic_2: 120, bp_diastolic_2: 80 } });
+      expect(normal.status).toBe(400);
+      const half = await register({ english_name: 'Bp Half', sex: 'F' }, { vitals: { ...HIGH, bp_systolic_2: 138 } });
+      expect(half.status).toBe(400);
+      expect(await count('visits')).toBe(before);
     });
   });
 

@@ -175,6 +175,17 @@ const USER_ID = 2;
       expect((await client.query("SELECT has_hef FROM hef WHERE visit_id = 1")).rows[0].has_hef).toBe(false);
     });
 
+    test("the second blood pressure reading can be corrected and cleared", async () => {
+      const second = async () => (await client.query("SELECT bp_systolic_2, bp_diastolic_2 FROM vitals WHERE visit_id = 1")).rows[0];
+      const high = { ...vitals, bp_systolic: 150, bp_diastolic: 95 };
+      expect((await put("/visits/1/vitals", { vitals: { ...high, bp_systolic_2: 142, bp_diastolic_2: 91 } })).status).toBe(200);
+      expect(await second()).toEqual({ bp_systolic_2: 142, bp_diastolic_2: 91 });
+      expect((await put("/visits/1/vitals", { vitals: high })).status).toBe(200);
+      expect(await second()).toEqual({ bp_systolic_2: null, bp_diastolic_2: null });
+      // Not taken after a normal first reading.
+      expect((await put("/visits/1/vitals", { vitals: { ...vitals, bp_systolic_2: 120, bp_diastolic_2: 80 } })).status).toBe(400);
+    });
+
     test("the NSSF answers can be corrected; left out they keep their value", async () => {
       const nssf = async () => (await client.query("SELECT has_nssf, uses_hef_nssf FROM hef WHERE visit_id = 1")).rows[0];
       const hef = { know_of_hef: true, has_hef: true, notes: "" };

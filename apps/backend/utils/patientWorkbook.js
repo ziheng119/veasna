@@ -12,7 +12,8 @@ const columnGroups = [
   ['Registration', [
     'patient_id', 'face_id', 'family', 'english_name', 'khmer_name', 'date_of_birth', 'sex',
     'address', 'phone_number', 'nid', 'visit_id', 'visit_date', 'queue_no', 'sticker_colour',
-    'height', 'weight', 'bmi', 'below_3rd_percentile', 'bp_systolic', 'bp_diastolic', 'temperature', 'vitals_notes',
+    'height', 'weight', 'bmi', 'below_3rd_percentile', 'bp_systolic', 'bp_diastolic',
+    'bp_systolic_2', 'bp_diastolic_2', 'temperature', 'vitals_notes',
     'has_at_risk_card', 'know_of_hef', 'has_hef', 'has_nssf', 'uses_hef_nssf', 'hef_notes',
   ]],
   ['Triage', [

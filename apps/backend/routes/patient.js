@@ -242,6 +242,8 @@ router.get(
           vt.below_3rd_percentile,
           vt.bp_systolic,
           vt.bp_diastolic,
+          vt.bp_systolic_2,
+          vt.bp_diastolic_2,
           vt.temperature,
           vt.notes AS vitals_notes,
           
@@ -423,6 +425,8 @@ router.get(
                 below_3rd_percentile: visit.below_3rd_percentile,
                 bp_systolic: visit.bp_systolic,
                 bp_diastolic: visit.bp_diastolic,
+                bp_systolic_2: visit.bp_systolic_2,
+                bp_diastolic_2: visit.bp_diastolic_2,
                 temperature: visit.temperature,
                 notes: visit.vitals_notes,
               }
