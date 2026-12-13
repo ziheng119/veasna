@@ -94,4 +94,13 @@ async function setStationNeeded(client, visitId, station, needed, userId, { reop
   return { stations: wanted };
 }
 
-module.exports = { planStationRoute, insertInClinicOrder, setStationNeeded };
+// SQL ORDER BY for a visit's stations in the order they were (and will be) visited: finished ones
+// by when they were finished, then the rest by position. Positions alone don't give it: adding or
+// removing a station renumbers only the stations still to come, so a finished station can share a
+// position with a later one (e.g. Triage 1, Partner NGO 2, then Consult 1, Pharmacy 2). `alias` is
+// the table's alias with its dot, e.g. "s.".
+function routeOrderSql(alias = '') {
+  return `${alias}completed_at NULLS LAST, ${alias}position, ${alias}id`;
+}
+
+module.exports = { planStationRoute, insertInClinicOrder, setStationNeeded, routeOrderSql };
