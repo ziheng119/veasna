@@ -19,7 +19,7 @@ export default function Seva() {
         actions={<SevaReferralListDialog />}>
         {(patient) => (
           <>
-            <PatientContext patient={patient} />
+            <PatientContext patient={patient} station="seva" />
             <SevaNotesContainer key={patient.visit_id} patient={patient} />
           </>
         )}
