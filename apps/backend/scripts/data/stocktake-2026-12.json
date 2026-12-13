@@ -4,13 +4,13 @@
     "Stock is a whole number of the unit: boxes x the count per box for pills (e.g. 28 boxes x 100 = 2800 pills); bottles, tubes and inhalers as counted.",
     "Rows with the same name and dose are summed (sheet_rows lists them). Expiry dates are not stored.",
     "Left out: the rows marked red (Paracetamol oral suspension SaRa, White Siang Pure Balm x2) and Gentamicin 10g (expired 09/2026).",
-    "Albendazole 400mg: the sheet gives no count per box, so it starts at 0 with no total stock level."
+    "Albendazole 400mg: 1 pill per box, so 100 boxes = 100 pills."
   ],
   "drugs": [
     {
-      "drug_name": "Albendazole 400mg (count to be confirmed)",
+      "drug_name": "Albendazole 400mg",
       "unit": "pills",
-      "stock_count": 0,
+      "stock_count": 100,
       "sheet_rows": [
         1
       ]

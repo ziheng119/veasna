@@ -16,7 +16,7 @@ test('the stock-take has 81 drugs, each with one of the units and a whole stock 
   expect(byName['Paracetamol 500mg']).toEqual({ drug_name: 'Paracetamol 500mg', unit: 'pills', stock_count: 5000 });
   expect(byName['Prednisolone 5mg'].stock_count).toBe(524);
   expect(byName['Oral rehydration salts (Timo) 5g']).toMatchObject({ unit: 'sachets', stock_count: 150 });
-  expect(byName['Albendazole 400mg (count to be confirmed)'].stock_count).toBe(0);
+  expect(byName['Albendazole 400mg']).toMatchObject({ unit: 'pills', stock_count: 100 }); // 1 per box
   // The 13 December update's Box 7 creams, with the dose the sheet shows as a percentage.
   expect(byName['Tretinoin cream 0.05%']).toMatchObject({ unit: 'tubes', stock_count: 4 });
   expect(byName['Ketoconazole shampoo 2%']).toMatchObject({ unit: 'bottles', stock_count: 2 });
