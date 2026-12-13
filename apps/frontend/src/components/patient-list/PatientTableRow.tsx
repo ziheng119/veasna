@@ -94,9 +94,12 @@ export function PatientTableRow({ patient, index = 0, allPatients, onViewPatient
                 grouping || bringingBack ? "bg-primary/10 ring-2 ring-inset ring-primary" : clickable ? "cursor-pointer hover:bg-accent" : "cursor-default",
             )}
         >
-                <td className={cn(CELL, "relative pl-6")}>
+                <td className={cn(CELL, "relative pl-6 font-semibold tabular-nums")}>
                     {/* Absolutely placed, so a family takes no extra room and rows stay even. */}
                     {family && <span aria-hidden="true" className={cn("absolute inset-y-0 left-0 w-1.5", familyTone(family).stripe)} />}
+                    {patient.queue_no}
+                </td>
+                <td className={CELL}>
                     <span className="flex items-center gap-2">
                         <span className="min-w-0">{patient.english_name}</span>
                         {family && <FamilyBadge family={family} />}

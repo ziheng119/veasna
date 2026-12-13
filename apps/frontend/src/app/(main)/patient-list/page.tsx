@@ -18,6 +18,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PAGE_SHELL } from "@/lib/pageLayout";
 import { can } from "@/lib/permissions";
+import { matchesPatientSearch } from "@/lib/patientSearch";
 import { formatDayLabel } from "@/helper/format_date";
 import { hostToday } from "@/stores/useHostClockStore";
 
@@ -45,20 +46,10 @@ export default function PatientListPage() {
   }, [token, visitDate, seesPast]);
   const { data: patients, refresh: refreshAllPatients } = useLiveList(loadPatients);
 
-  const filteredPatients: PatientInfo[] = useMemo(() => {
-    if (!searchTerm.trim()) {
-      return patients;
-    }
-
-    const searchLower = searchTerm.toLowerCase();
-
-    return patients.filter((patient) => {
-      const engName = patient.english_name?.toLowerCase() || "";
-      const khmerName = patient.khmer_name?.toLowerCase() || "";
-
-      return engName.includes(searchLower) || khmerName.includes(searchLower);
-    });
-  }, [patients, searchTerm]);
+  const filteredPatients: PatientInfo[] = useMemo(
+    () => (searchTerm.trim() ? patients.filter((patient) => matchesPatientSearch(patient, searchTerm)) : patients),
+    [patients, searchTerm],
+  );
 
 
   const handleSearchChange = (term: string) => {
@@ -92,7 +83,7 @@ export default function PatientListPage() {
 
       <div className='flex items-center justify-between gap-4' data-tour="patient-search">
         <FullSearchBar
-          placeholder= "Search for Patient by English Name or Khmer Name"
+          placeholder={seesPast && visitDate ? "Search by name, or queue number on the chosen day" : "Search by name or today's queue number"}
           onSearchChange={handleSearchChange}
         />
 

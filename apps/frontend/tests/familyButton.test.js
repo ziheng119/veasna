@@ -120,7 +120,7 @@ describe('Patient List', () => {
     const list = [person(1, 'Ann'), person(2, 'Bo Tan', 'A'), person(3, 'Chan'), person(4, 'Dara Tan', 'A')];
     await act(async () => { renderer = create(React.createElement(PatientTable, { patients: list })); });
     const rows = renderer.root.findAllByType('tr').slice(1);
-    expect(rows.map(row => text(row.findAllByType('td')[0]))).toEqual(['Ann', 'Bo TanA', 'Dara TanA', 'Chan']);
+    expect(rows.map(row => text(row.findAllByType('td')[1]))).toEqual(['Ann', 'Bo TanA', 'Dara TanA', 'Chan']);
     expect(rows.map(row => row.props['data-family'])).toEqual([undefined, 'A', 'A', undefined]);
     expect(rows.every(row => row.props.className.includes('h-16'))).toBe(true);
   });

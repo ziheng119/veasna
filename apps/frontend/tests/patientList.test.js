@@ -90,7 +90,7 @@ describe('the table', () => {
   let renderer;
   afterEach(async () => { if (renderer) await act(async () => renderer.unmount()); renderer = null; push.mockClear(); });
   const render = async patients => { await act(async () => { renderer = create(React.createElement(PatientTable, { patients })); }); };
-  const names = () => renderer.root.findAllByType('tr').slice(1).map(row => text(row.findAllByType('td')[0]));
+  const names = () => renderer.root.findAllByType('tr').slice(1).map(row => text(row.findAllByType('td')[1]));
   const header = label => renderer.root.findAllByType('th').find(th => text(th) === label);
 
   test('clicking a header sorts by it, clicking again flips it, and only the sorted column is marked', async () => {
@@ -126,7 +126,7 @@ describe('the table', () => {
   test('a queued patient shows their station and opens there; others show nothing and do nothing', async () => {
     await render([person(1, 'Ann', { queue_visit_id: 7, current_station: 'dental' }), person(2, 'Bo')]);
     const [ann, bo] = renderer.root.findAllByType('tr').slice(1);
-    const stationCell = row => text(row.findAllByType('td')[9]);
+    const stationCell = row => text(row.findAllByType('td')[10]);
     expect(stationCell(ann)).toBe('Dental');
     expect(stationCell(bo)).toBe('');
     const click = (row, target = {}) => row.props.onClick({ target: { closest: () => null, ...target }, currentTarget: { contains: () => true } });
@@ -178,5 +178,31 @@ describe('the table', () => {
     } finally {
       account = { token: 't', role: 'user' };
     }
+  });
+});
+
+describe('queue numbers', () => {
+  const { matchesPatientSearch } = require('../src/lib/patientSearch');
+  const list = [
+    person(1, 'Sophea', { queue_no: '12' }),
+    person(2, 'Dara', { queue_no: '112' }),
+    person(3, 'Chan', { queue_no: '2' }),
+    person(4, 'Bopha', { queue_no: '12A', khmer_name: 'បុប្ផា' }),
+    person(5, 'Vuthy 12', { queue_no: null }),
+  ];
+  const found = term => list.filter(p => matchesPatientSearch(p, term)).map(p => p.id);
+
+  test('a queue number finds exactly that number; names still match as before', () => {
+    expect(found('12')).toEqual([1, 5]); // 12, and a name containing "12"; not 112 or 12A
+    expect(found(' 012 ')).toEqual([1]);
+    expect(found('12a')).toEqual([4]);
+    expect(found('so')).toEqual([1]);
+    expect(found('បុប្ផា')).toEqual([4]);
+    expect(found('')).toEqual([1, 2, 3, 4, 5]);
+  });
+
+  test('Queue No. sorts by number, patients without one last', () => {
+    expect(ids(sortPatients(list, { key: 'queue_no', direction: 'asc' }))).toEqual([3, 1, 4, 2, 5]);
+    expect(describeSort({ key: 'queue_no', direction: 'asc' })).toBe('lowest number first');
   });
 });
