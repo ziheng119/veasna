@@ -36,8 +36,10 @@ a referral it reads **Open the referral**.
    **16 December 2026** or **17 December 2026** (none is chosen to start with). The days are
    fixed in the code (`REFERRAL_DATES` in `apps/frontend/src/constants/referral.ts`); change
    them there for the next clinic trip. **Condition / illness** grows as you type, so all of
-   it stays visible. **Reason for referral** takes up to 400 characters, with a count under
-   the box, so the letter stays on one page.
+   it stays visible. **Reason for referral** takes up to 1,200 characters in a tall box, with a
+   count under it, so the letter stays on one page (1,340 fit on a letter with every field
+   filled; the rest is room for line breaks. A long list of short lines can still push the
+   letter onto a second page).
    The destinations are the places patients are sent outside the screening on referral
    days: **Preah Ang Duong Hospital** and **Samdech Ov Referral Hospital** (changed on the
    [Station data](station-data.md) page). An optician is not a destination here: Partner NGO
@@ -60,9 +62,10 @@ a referral it reads **Open the referral**.
 
 The printout is one A4 page with the Project Battambang butterfly logo and name, the
 chosen destinations and referral date ("Referred to Preah Ang Duong Hospital on 16 December
-2026"), the patient's details in two columns (with the at-risk card, HEF and NSSF answers
-from registration), the filled-in clinical fields, and, at the foot of the page,
-"Yours sincerely" and the signature with the chosen doctor's name, the date and the
+2026"), the patient's details in a compact box of three rows (names and sex; date of birth and
+address; the at-risk card, HEF and NSSF answers from registration), "Dear Doctor," and a
+one-line opening, the filled-in clinical fields, and, at the foot of the page,
+"Yours sincerely" and a short signing space with the chosen doctor's name, the date and the
 organisation under it, on the left. The letter is dated the
 screening day (the visit's date), which is also the day it says the patient was assessed. A referral saved before doctors could be chosen
 leaves the name line blank, to write by hand. Empty fields are left out. To remove the web

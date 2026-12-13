@@ -52,22 +52,23 @@ function ReferralPage({ referral, patient, visitId, hef, visitDate, logoUrl }: P
     <h2>REFERRAL LETTER</h2>
     {field("Referred to", referredTo)}
 
-    {/* Two columns, to keep the letter on one page; the address takes the full width. */}
+    {/* Three columns in three rows, so the reason for referral has the most room on the page:
+        names and sex; date of birth and the address (two columns wide); health coverage. */}
     <section className="patient">
       {field("Patient name", patient.english_name)}
       {field("Khmer name", patient.khmer_name)}
-      {field("Date of birth", patient.date_of_birth?.slice(0, 10))}
       {field("Sex", patient.sex)}
+      {field("Date of birth", patient.date_of_birth?.slice(0, 10))}
       {field("Address", patient.address, "field wide")}
       {field("At-risk card", yesNo(hef?.hasAtRiskCard))}
       {field("HEF", yesNo(hef?.hasHef))}
       {field("NSSF", yesNo(hef?.hasNssf))}
     </section>
 
-    <p>Dear Doctor,</p>
-    <p>
-      Thank you for seeing the patient named above, who was assessed at our screening clinic
-      {letterDate ? ` on ${letterDate}` : ""}. I would be grateful for your assessment and further management.
+    {/* One line each. */}
+    <p className="greeting">Dear Doctor,</p>
+    <p className="opening">
+      Thank you for assessing and managing this patient, seen at our screening clinic{letterDate ? ` on ${letterDate}` : ""}.
     </p>
     <section>
       {field("Condition", referral.illness)}
@@ -112,20 +113,22 @@ export function referralBatchDocumentHtml(referrals: PrintableReferral[], { logo
       .organisation div, .meta { font-size: 9.5pt; color: #444; }
       .meta { text-align: right; line-height: 1.6; }
       h1 { font-size: 20pt; margin: 0 0 1mm; }
-      h2 { text-align: center; font-size: 17pt; letter-spacing: 0.08em; margin: 5mm 0 3mm; }
+      h2 { text-align: center; font-size: 17pt; letter-spacing: 0.08em; margin: 4mm 0 2mm; }
       .field { display: flex; gap: 5mm; margin: 1.2mm 0; white-space: pre-wrap; overflow-wrap: anywhere; }
       .field strong { flex: 0 0 38mm; white-space: nowrap; } .field span { min-width: 0; }
-      .patient { display: grid; grid-template-columns: 1fr 1fr; column-gap: 6mm; margin: 3mm 0 4mm; padding: 1.5mm 4mm; border: 1px solid #bbb; border-radius: 2mm; }
-      .patient .field { margin: 0.5mm 0; line-height: 1.25; }
-      .patient .field strong { flex-basis: 28mm; }
-      .patient .wide { grid-column: 1 / -1; line-height: 1.5; }
+      .patient { display: grid; grid-template-columns: 1.15fr 1fr 0.85fr; column-gap: 4mm; margin: 2mm 0 2.5mm; padding: 1mm 3mm; border: 1px solid #bbb; border-radius: 2mm; font-size: 10pt; }
+      .patient .field { gap: 2.5mm; margin: 0.3mm 0; line-height: 1.2; }
+      .patient .field strong { flex-basis: auto; }
+      .patient .wide { grid-column: span 2; }
+      .greeting { margin: 2mm 0 0.5mm; }
+      .opening { margin: 0 0 1.5mm; }
       section { margin-top: 3mm; } section h3 { font-size: 11.5pt; margin: 3mm 0 1.5mm; }
       p { margin: 2.5mm 0; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.45; }
-      .signature { width: 75mm; margin: 3mm 0 4mm; break-inside: avoid; }
-      .sign-space { height: 18mm; color: #222; }
-      .sign-space svg { width: 70mm; height: 17mm; }
+      .signature { width: 75mm; margin: 2mm 0 2mm; break-inside: avoid; }
+      .sign-space { height: 11mm; color: #222; }
+      .sign-space svg, .sign-space img { width: 45mm; height: 11mm; }
       .sign-line { border-top: 1px solid #333; padding-top: 1.5mm; font-size: 9pt; color: #555; margin-bottom: 1.5mm; }
-      .sign-row { display: flex; gap: 3mm; margin: 1.2mm 0; }
+      .sign-row { display: flex; gap: 3mm; margin: 0.8mm 0; }
       .sign-row strong { flex: 0 0 30mm; white-space: nowrap; }
       .sign-row span { flex: 1; border-bottom: 1px dotted #999; min-height: 5mm; }
       .unsigned { font-weight: bold; margin-top: 3mm; font-size: 10pt; }

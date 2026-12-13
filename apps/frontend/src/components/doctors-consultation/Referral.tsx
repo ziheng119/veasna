@@ -243,7 +243,7 @@ export default function ReferralForm({ patient, patientInfo, retrievedReferral, 
               </label>
             </div>
             <label className="block font-medium">Reason for referral
-              <textarea className={`${inputClass} min-h-28 resize-y`} rows={4} value={reason} maxLength={MAX_REFERRAL_REASON}
+              <textarea className={`${inputClass} min-h-28 resize-y`} rows={12} value={reason} maxLength={MAX_REFERRAL_REASON}
                 aria-describedby={reasonCountId} onChange={event => setReason(event.target.value)} />
             </label>
             {/* Longer reasons would push the letter onto a second page. */}
