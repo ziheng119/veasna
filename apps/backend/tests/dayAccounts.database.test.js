@@ -249,29 +249,32 @@ const { localDate } = require('../utils/validation');
   });
 
   test('an admin creates, changes and removes screening-day accounts', async () => {
-    const created = await as('admin', 'post', '/accounts').send({ username: 'dec13village', password: 'ilovebtb', screening_date: '2026-12-13' });
+    // Screening days from today on: an account for a day already past can no longer sign in.
+    const dayAfter = (days) => { const d = new Date(`${today}T00:00:00Z`); d.setUTCDate(d.getUTCDate() + days); return d.toISOString().slice(0, 10); };
+    const [day0, day1, day2] = [today, dayAfter(1), dayAfter(2)];
+    const created = await as('admin', 'post', '/accounts').send({ username: 'dec13village', password: 'ilovebtb', screening_date: day0 });
     expect(created.status).toBe(201);
-    expect(created.body).toMatchObject({ username: 'dec13village', role: 'user', screening_date: '2026-12-13', is_active: true,
+    expect(created.body).toMatchObject({ username: 'dec13village', role: 'user', screening_date: day0, is_active: true,
       permissions: ['view_today', 'edit_today', 'view_past'] });
     // Permissions chosen when making it; what a permission needs is ticked too.
-    const chosen = await as('admin', 'post', '/accounts').send({ username: 'dec14village', password: 'ilovebtb', screening_date: '2026-12-14',
+    const chosen = await as('admin', 'post', '/accounts').send({ username: 'dec14village', password: 'ilovebtb', screening_date: day1,
       permissions: ['edit_past', 'analytics'] });
     expect(chosen.body.permissions).toEqual(['view_today', 'edit_today', 'view_past', 'view_past_visits', 'edit_past', 'analytics']);
-    expect((await as('admin', 'post', '/accounts').send({ username: 'dec15village', password: 'ilovebtb', screening_date: '2026-12-15',
+    expect((await as('admin', 'post', '/accounts').send({ username: 'dec15village', password: 'ilovebtb', screening_date: day2,
       permissions: 'analytics' })).status).toBe(400);
     expect((await as('admin', 'put', `/accounts/${chosen.body.id}`).send({ permissions: [] })).body.permissions).toEqual([]);
     expect((await as('admin', 'put', `/accounts/${chosen.body.id}`).send({ permissions: 'all' })).status).toBe(400);
     expect((await as('admin', 'delete', `/accounts/${chosen.body.id}`)).status).toBe(200);
-    expect((await as('admin', 'post', '/accounts').send({ username: 'DEC13village', password: 'ilovebtb', screening_date: '2026-12-13' })).status).toBe(409);
-    expect((await as('admin', 'post', '/accounts').send({ username: 'bad name', password: 'ilovebtb', screening_date: '2026-12-13' })).status).toBe(400);
-    expect((await as('user', 'post', '/accounts').send({ username: 'sneaky', password: 'ilovebtb', screening_date: '2026-12-13' })).status).toBe(403);
+    expect((await as('admin', 'post', '/accounts').send({ username: 'DEC13village', password: 'ilovebtb', screening_date: day0 })).status).toBe(409);
+    expect((await as('admin', 'post', '/accounts').send({ username: 'bad name', password: 'ilovebtb', screening_date: day0 })).status).toBe(400);
+    expect((await as('user', 'post', '/accounts').send({ username: 'sneaky', password: 'ilovebtb', screening_date: day0 })).status).toBe(403);
 
     const login = await request(app).post('/auth/login').send({ username: 'dec13village', password: 'ilovebtb' });
-    expect(login.body.user.screening_date).toBe('2026-12-13');
+    expect(login.body.user.screening_date).toBe(day0);
     expect(login.body.user.permissions).toEqual(['view_today', 'edit_today', 'view_past']);
 
     const id = created.body.id;
-    expect((await as('admin', 'put', `/accounts/${id}`).send({ screening_date: '2026-12-14' })).body.screening_date).toBe('2026-12-14');
+    expect((await as('admin', 'put', `/accounts/${id}`).send({ screening_date: day1 })).body.screening_date).toBe(day1);
     expect((await as('admin', 'put', `/accounts/${id}`).send({ is_active: false })).body.is_active).toBe(false);
     expect((await request(app).post('/auth/login').send({ username: 'dec13village', password: 'ilovebtb' })).status).toBe(403);
 
