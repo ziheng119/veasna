@@ -10,6 +10,8 @@ jest.mock('../config/db', () => ({ query: jest.fn(), pool: { connect: jest.fn() 
 jest.mock('../utils/ensureSchema', () => ({
   ensurePharmacyNumericStock: jest.fn().mockResolvedValue(),
   ensurePrescriptions: jest.fn().mockResolvedValue(),
+  // routes/prescriptions.js also checks the drug-unit columns (039_drug_units_and_stock_level.sql).
+  ensureDrugUnits: jest.fn().mockResolvedValue(),
 }));
 const db = require('../config/db');
 const describeDatabase = process.env.RUN_DB_TESTS === '1' ? describe : describe.skip;
