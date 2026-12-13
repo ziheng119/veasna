@@ -11,6 +11,7 @@ colors:
   muted-slate: "oklch(0.53 0.016 285.938)"
   hairline: "oklch(0.92 0.004 286.32)"
   alarm-red: "oklch(0.577 0.245 27.325)"
+  alarm-red-ink: "oklch(0.505 0.213 27.518)"
   tb-red: "#dc2626"
   done-green: "#059669"
   caution-amber: "#fffbeb"
@@ -177,6 +178,8 @@ order, **Next** on a queue card), and the wash for what you could press.
 
 ### Meaning colours
 - **Alarm Red** (`alarm-red`): destructive buttons and invalid fields.
+- **Alarm Red ink** (`alarm-red-ink`, `text-destructive-ink`): red text on a pale red card or
+  banner, such as the Low stock counts, where solid Alarm Red is below 4.5:1.
 - **TB Red** (`tb-red`): the suspected-TB badge, and the red border and wash on a TB patient's
   card (red-500 border on red-50, darkening to red-600 on red-100 when selected).
 - **Done Green** (`done-green`): the success button ("Save & next" once a form is complete) and live/positive dots.

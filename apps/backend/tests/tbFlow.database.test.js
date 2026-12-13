@@ -43,6 +43,9 @@ const THREE_FLAGS = ['cough_2_weeks', 'fever', 'night_sweats'];
       user: process.env.DB_USER, password: process.env.DB_PASSWORD, connectionTimeoutMillis: 3000,
     });
     await client.connect();
+    // As the app's own connections (config/db.js): CURRENT_DATE is the host's date even when
+    // PostgreSQL was installed with another time zone.
+    await client.query("SELECT set_config('TimeZone', $1, false)", [Intl.DateTimeFormat().resolvedOptions().timeZone]);
     // Only the family letter of patients is read (families move together, utils/familyMoves.js).
     await client.query('SET search_path TO pg_temp; CREATE TEMP TABLE users (id INT PRIMARY KEY); CREATE TEMP TABLE patients (id INT PRIMARY KEY, english_name TEXT, family TEXT);');
     // Real table definitions, so constraints match production.

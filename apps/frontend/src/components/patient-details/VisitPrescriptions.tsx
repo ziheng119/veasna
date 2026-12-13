@@ -29,7 +29,7 @@ export default function VisitPrescriptions({ prescriptions }: { prescriptions: V
   return (
     <section aria-label="Prescriptions" className="space-y-4 rounded-xl border border-border bg-card p-4 transition-shadow duration-300 hover:shadow-sm">
       <div className="flex min-h-9 items-center justify-between gap-3">
-        <h4 className="text-lg font-semibold">Prescriptions</h4>
+        <h2 className="text-lg font-semibold">Prescriptions</h2>
         <span className="text-xs text-muted-foreground">Prescribed at Consult, dispensed at Pharmacy</span>
       </div>
       {prescriptions.length === 0 ? (

@@ -50,7 +50,7 @@ describe('Station route controls', () => {
     await mount({ initial: ['seva', 'consultation'], completed: ['triage'] });
     await act(async () => control('Return to Triage').props.onClick());
     expect(route).toEqual(['triage', 'seva', 'consultation']);
-    await act(async () => control('Move Triage to the end').props.onClick());
+    await act(async () => control('Later: move Triage to the end').props.onClick());
     expect(route).toEqual(['seva', 'consultation', 'triage']);
     await key('Triage', 'ArrowUp');
     expect(route).toEqual(['seva', 'triage', 'consultation']);

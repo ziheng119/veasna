@@ -28,11 +28,11 @@ export function DeviceSteps({ kind, onMac }: { kind: DeviceKind; onMac: boolean 
     return (
       <div className="space-y-3 text-sm">
         <div>
-          <h3 className="font-semibold">Safari</h3>
+          <h2 className="font-semibold">Safari</h2>
           <p>Works with no set-up.</p>
         </div>
         <div>
-          <h3 className="font-semibold">Chrome</h3>
+          <h2 className="font-semibold">Chrome</h2>
           <ol className="list-decimal space-y-2 pl-5">
             <li>The first time, macOS asks whether Chrome may find devices on local networks. Click <b>Allow</b>.</li>
             <li>
@@ -133,7 +133,7 @@ export default function ConnectDevice() {
       <div className="space-y-4 print:hidden">
         <Card className="border-border/80 shadow-md">
           <CardHeader className="space-y-2 border-b border-border/70 pb-5">
-            <CardTitle className="text-2xl">Connect another device</CardTitle>
+            <CardTitle className="text-2xl"><h1>Connect another device</h1></CardTitle>
             <CardDescription>
               {isDemo
                 ? "This is the online demo. At a clinic, this page shows the links for the clinic Wi-Fi."

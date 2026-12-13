@@ -296,6 +296,11 @@ These rules are enforced by the server, so they apply on every device:
 - **Clinic day:** "today" is the host laptop's date, so set its clock and time zone
   correctly. Devices use the host's date too (see `utils/hostClock.js`), whatever their
   own clock says.
+  PostgreSQL's own time zone doesn't matter: the clinic host's database connections
+  use the laptop's zone (`HOST_TIME_ZONE` in `config/db.js`). Times saved before
+  this was added, on a host whose PostgreSQL was installed with another zone, are
+  kept as recorded; on the 13 Dec 2026 host (PostgreSQL in Asia/Singapore, laptop in
+  Asia/Phnom_Penh) they are one hour ahead.
 - **Stations:** each visit goes through only the stations it needs, in clinic order
   (`STATIONS` in `utils/stations.js`): Triage, Dental, Consultation, Physiotherapy, Partner
   NGO (`seva`), Pharmacy. Dental is before Consultation so the doctor sees what dental found. It waits in one queue at a time. Registration accepts

@@ -44,9 +44,14 @@ test('the queue card shows the sticker colour beside the number and says it to s
     expect(tags).toHaveLength(1);
     expect(tags[0].props.title).toBe('Gold sticker');
     expect(tags[0].props.style.backgroundColor).toBe('#d4af37');
-    const labels = renderer.root.findAllByType('button').map(button => button.props['aria-label']).filter(Boolean);
-    expect(labels[0]).toBe('Open Alice, queue 4, gold sticker');
-    expect(labels[1]).toBe('Open Bob, queue 5');
+    // The card is named by what it shows; the sticker colour is screen-reader text inside it.
+    const words = (button) => button.findAll(n => typeof n.children?.[0] === 'string').map(n => n.children.join('')).join(' ');
+    const cards = renderer.root.findAllByType('button').filter(button => button.props.onClick && button.findAll(n => n.props['data-queue-no']).length);
+    expect(cards.map(card => card.props['aria-label'])).toEqual([undefined, undefined]);
+    expect(words(cards[0])).toContain('4');
+    expect(words(cards[0])).toContain(', gold sticker');
+    expect(words(cards[0])).toContain('Alice');
+    expect(words(cards[1])).not.toContain('sticker');
     // An unknown age is left out rather than shown as "y".
     const text = JSON.stringify(renderer.toJSON());
     expect(text).toContain('"56y, F"');

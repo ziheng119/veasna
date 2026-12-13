@@ -2,7 +2,7 @@
 
 import { CSSProperties, ReactNode, useEffect, useRef, useState } from "react";
 import { QueuedPatient } from "@/lib/types/patient";
-import { StationId } from "@/constants/stations";
+import { StationId, stationLabel } from "@/constants/stations";
 import { PAGE_SHELL } from "@/lib/pageLayout";
 import SplitDivider, { useQueueShare } from "./SplitDivider";
 import { cn } from "@/lib/utils";
@@ -68,6 +68,8 @@ export default function StationSurface({ station, selectedPatient, onSelectPatie
     // and max width for data-station-surface), so the line between the columns is the only edge.
     // Below lg, queue above patient, it is a card.
     <div data-station-surface className={cn(PAGE_SHELL, "lg:h-full lg:min-h-[480px]")}>
+      {/* The page's main heading, for screen readers: the station's name is not shown as a title. */}
+      <h1 className="sr-only">{stationLabel(station)}</h1>
       {/* overflow-clip, not hidden, so the sticky patient bar and buttons still stick when the page
           itself scrolls (below lg). */}
       <div ref={gridRef} style={{ "--queue-col": `${queueShare}%` } as CSSProperties}

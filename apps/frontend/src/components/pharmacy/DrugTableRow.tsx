@@ -142,6 +142,7 @@ export function DrugTableRow({ drug, onStockCountChange, onDrugNameChange, onUni
           <td className="px-6 py-4">
             {canManage
               ? <StockCountInput
+                  drugName={drug.drug_name}
                   count={drug.stock_count}
                   onCountChange={(newCount) => onStockCountChange(drug.id, newCount)}
                 />

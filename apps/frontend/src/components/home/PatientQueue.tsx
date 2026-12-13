@@ -92,12 +92,11 @@ export function PatientQueue({ patients, onRemovePatient, onFamilyChanged }: Pro
           patient.tb_flagged ? tbCardClass() : "border border-border bg-card hover:bg-accent",
         )}
       >
+        {/* Named by what it shows (number, names, station), so screen readers hear the card as it
+            reads and voice control can use its words; the sticker colour is added for them. */}
         <button
           type="button"
           disabled={grouping || !href}
-          aria-label={`${grouping ? "" : "Open "}${patient.english_name || "patient"}, queue ${patient.queue_no}${stickerLabel(sticker)}${
-            patient.current_station ? `, at ${stationLabel(patient.current_station)}` : ""}${patient.tb_flagged ? ", suspected TB" : ""}${
-            patient.family ? `, family ${patient.family}` : ""}`}
           onClick={open}
           className="flex items-center gap-3 min-w-0 text-left disabled:cursor-default"
         >
@@ -109,6 +108,7 @@ export function PatientQueue({ patients, onRemovePatient, onFamilyChanged }: Pro
                 {patient.queue_no}
               </span>
               <StickerTag sticker={sticker} pinned />
+              {sticker && <span className="sr-only">{stickerLabel(sticker)}</span>}
             </span>
             {patient.tb_flagged && <TbBadge />}
             {patient.family && <FamilyBadge family={patient.family} />}

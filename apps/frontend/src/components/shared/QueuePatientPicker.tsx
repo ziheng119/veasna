@@ -361,9 +361,10 @@ export default function QueuePatientPicker({
             >
               {/* On a very narrow card the actions drop under the name rather than squeezing it. */}
               <div className="flex flex-wrap items-center gap-2">
+              {/* Named by what it shows (number, name, arrival, next station), so screen readers hear
+                  all of it and voice control can use the words on the card. */}
               <button
                 type="button"
-                aria-label={`Select ${patient.english_name || "patient"}, queue ${patient.queue_no}${stickerLabel(sticker)}${tbFlagged ? ", suspected TB" : ""}`}
                 aria-pressed={isSelected}
                 disabled={grouping}
                 onClick={() => onSelectPatient(patient)}
@@ -384,6 +385,7 @@ export default function QueuePatientPicker({
                       {patient.queue_no}
                     </span>
                     <StickerTag sticker={sticker} pinned />
+                    {sticker && <span className="sr-only">{stickerLabel(sticker)}</span>}
                   </span>
                   {tbFlagged && <TbBadge />}
                   {patient.family && <FamilyBadge family={patient.family} />}
@@ -455,7 +457,7 @@ export default function QueuePatientPicker({
                     disabled={routeLocked}
                     className={cn(CARD_ACTION, subtle, "hover:text-foreground")}
                     title={routeLocked ? undefined : "Choose next stations"}
-                    aria-label={`Send ${patient.english_name || "patient"} to another station`}
+                    aria-label={`Send to another station: ${patient.english_name || "patient"}`}
                     onClick={() => setEditingPatient(patient)}
                   >
                     <ListChecks className="size-3.5" />
@@ -487,7 +489,7 @@ export default function QueuePatientPicker({
                     variant="ghost"
                     size="sm"
                     className="group/past h-7 gap-1.5 rounded-full px-2 text-xs font-medium text-muted-foreground hover:text-primary"
-                    aria-label={`Past visits of ${patient.english_name || "patient"}: ${patient.previous_visits}`}
+                    aria-label={`Past visits (${patient.previous_visits}) of ${patient.english_name || "patient"}`}
                     onClick={() => void openPastVisits(patient)}
                   >
                     <History className="size-3.5" aria-hidden="true" />

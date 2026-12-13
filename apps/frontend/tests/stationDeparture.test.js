@@ -67,7 +67,8 @@ test('sent on from another device: typing is saved, the form closes, and the pan
   expect(shown()).toContain('Queue 1, P1, was sent to Pharmacy from another device.');
   expect(shown()).toContain('What you had typed for them was saved first.');
   // Opening the next patient replaces the note.
-  const pick = renderer.root.findAll(node => node.type === 'button' && /^Select P2/.test(node.props['aria-label'] ?? ''))[0];
+  const pick = renderer.root.findAll(node => node.props['data-visit-id'] === 2)[0]
+    .findAll(node => node.type === 'button' && node.props['aria-pressed'] !== undefined)[0];
   await act(async () => pick.props.onClick());
   expect(open.visit_id).toBe(2);
   // Moving P2 on here empties the panel again, without the old note.

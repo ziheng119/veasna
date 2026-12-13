@@ -1,5 +1,6 @@
 import { PainPoint } from "@/lib/types/physiotherapy";
 import React, { useState, useEffect } from "react";
+import Image from "next/image";
 
 type Props = {
   imageUrl: string;
@@ -12,19 +13,16 @@ type Props = {
 export default function DottedImage({ imageUrl, positions: initialPositions, onClickFunction, readOnly = false }: Props) {
   const [clickPositions, setClickPositions] = useState<PainPoint[]>([]);
 
+  // Follow the saved points when they change (e.g. loaded or saved on another device), keeping the
+  // current array when they are the same points so the chart doesn't redraw for nothing.
   useEffect(() => {
     if (!initialPositions) return;
-
-    const areEqual =
-      initialPositions.length === clickPositions.length &&
-      initialPositions.every((p, i) =>
-        p.xCoord === clickPositions[i]?.xCoord &&
-        p.yCoord === clickPositions[i]?.yCoord
-      );
-
-    if (!areEqual) {
-      setClickPositions(initialPositions);
-    }
+    setClickPositions((current) => {
+      const same =
+        initialPositions.length === current.length &&
+        initialPositions.every((p, i) => p.xCoord === current[i]?.xCoord && p.yCoord === current[i]?.yCoord);
+      return same ? current : initialPositions;
+    });
   }, [initialPositions]);
 
   const handleClick = (e: React.MouseEvent<HTMLDivElement>) => {
@@ -67,9 +65,14 @@ export default function DottedImage({ imageUrl, positions: initialPositions, onC
         onClick={readOnly ? undefined : handleClick}
         className={`relative inline-block w-full ${readOnly ? "" : "cursor-crosshair"}`}
       >
-        <img
+        {/* The body chart's own size (1280 × 977) reserves its space before it loads, so the dots
+            never jump. Served as is (unoptimized): the clinic host needs no image processing. */}
+        <Image
           src={imageUrl}
           alt="Body chart"
+          width={1280}
+          height={977}
+          unoptimized
           className="block w-full h-auto items-center"
         />
 

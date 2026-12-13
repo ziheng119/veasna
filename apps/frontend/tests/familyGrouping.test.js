@@ -84,7 +84,9 @@ describe("Today's Queue switch", () => {
   let renderer;
   const onFamilyChanged = jest.fn(async () => {});
   const toggle = () => renderer.root.find(node => node.props.role === 'switch');
-  const card = name => renderer.root.find(node => node.type === 'button' && (node.props['aria-label'] ?? '').includes(name));
+  // A queue card's button, found by the patient's name shown on it.
+  const card = name => renderer.root.find(node => node.type === 'button'
+    && node.findAll(child => child.type === 'span' && child.children.join('') === name).length > 0);
   const familyBoxes = () => renderer.root.findAll(node => node.type === 'div' && node.props['data-family-box']);
 
   beforeEach(async () => {

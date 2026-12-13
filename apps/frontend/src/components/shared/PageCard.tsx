@@ -17,6 +17,9 @@ interface PageCardProps {
   tour?: string;
   // Extra data-* attributes on the card (e.g. data-queue-compact, see lib/pageLayout.ts).
   data?: Record<`data-${string}`, string | undefined>;
+  // The heading level of the title, when it is a heading of the page (e.g. "h1" for the page's
+  // main title). Plain text by default.
+  titleAs?: "h1" | "h2";
 }
 
 export function PageCard({
@@ -30,12 +33,14 @@ export function PageCard({
   contentClassName,
   tour,
   data,
+  titleAs,
 }: PageCardProps) {
+  const Title = titleAs ?? "span";
   return (
     <Card data-tour={tour} {...data} className={cn("border-border xl:min-h-0 xl:max-h-full", className)}>
       <CardHeader className={cn("border-b border-border", headerClassName)}>
         <CardTitle className="flex items-center justify-between text-foreground">
-          <span className="min-w-0">{title}</span>
+          <Title className="min-w-0">{title}</Title>
           {action}
         </CardTitle>
         {headerExtra}

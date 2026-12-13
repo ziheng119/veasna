@@ -30,6 +30,9 @@ describeDatabase('Prescriptions reserve and release pharmacy stock', () => {
     client = new Client({ host: process.env.DB_HOST, port: process.env.DB_PORT, database: process.env.DB_NAME,
       user: process.env.DB_USER, password: process.env.DB_PASSWORD, connectionTimeoutMillis: 3000 });
     await client.connect();
+    // As the app's own connections (config/db.js): CURRENT_DATE is the host's date even when
+    // PostgreSQL was installed with another time zone.
+    await client.query("SELECT set_config('TimeZone', $1, false)", [Intl.DateTimeFormat().resolvedOptions().timeZone]);
     await client.query('SET search_path TO pg_temp');
     await client.query(`
       CREATE TEMP TABLE users (id INT PRIMARY KEY, username TEXT);

@@ -96,6 +96,9 @@
   --accent: oklch(0.965 0.014 262.8);
   --accent-foreground: oklch(0.36 0.1 262.8);
   --destructive: oklch(0.577 0.245 27.325);
+  /* Alarm Red as text on white or on its own pale fills (e.g. bg-destructive/5): at least 4.5:1,
+     where the solid red falls short on a tinted card. The same ink as TB red. */
+  --destructive-ink: oklch(0.505 0.213 27.518);
   --border: oklch(0.92 0.004 286.32);
   --input: oklch(0.92 0.004 286.32);
   --ring: oklch(0.461 0.122 262.8); /* Project Battambang blue, #32559C */
@@ -170,6 +173,7 @@
   --color-input: var(--input);
   --color-border: var(--border);
   --color-destructive: var(--destructive);
+  --color-destructive-ink: var(--destructive-ink);
   --color-accent-foreground: var(--accent-foreground);
   --color-accent: var(--accent);
   --color-muted-foreground: var(--muted-foreground);
