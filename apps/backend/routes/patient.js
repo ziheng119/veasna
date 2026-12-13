@@ -310,6 +310,7 @@ router.get(
           c.prescription,
           c.require_referral,
           c.condition_categories,
+          c.doctor_initials,
 
           -- TB screening
           tb.id AS tb_id,
@@ -519,6 +520,7 @@ router.get(
               prescription: visit.prescription,
               require_referral: visit.require_referral,
               condition_categories: visit.condition_categories,
+              doctor_initials: visit.doctor_initials ?? [],
             }
           : null,
 

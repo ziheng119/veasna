@@ -243,5 +243,25 @@ const db = require("../config/db");
       expect((await save({ diagnosis: "Myopia", refer_optician: false })).status).toBe(200);
       expect((await get()).refer_optician).toBe(false);
     });
+    test("Consult notes keep every doctor who saved them, by the initials each laptop sends", async () => {
+      await client.query("TRUNCATE consultation");
+      const save = (body) => request(app).post("/visits/consultation/1").set("Authorization", "Bearer " + token("admin")).send(body);
+      const initials = async () => (await client.query("SELECT doctor_initials FROM consultation WHERE visit_id = 1")).rows[0].doctor_initials;
+      // Notes saved without initials (an older app, or Patient Details) keep none.
+      expect((await save({ notes: "Cough" })).status).toBe(200);
+      expect(await initials()).toEqual([]);
+      expect((await save({ notes: "Cough, 2 weeks", doctor_initials: " lhy " })).status).toBe(200);
+      expect(await initials()).toEqual(["LHY"]);
+      // Autosaves from the same laptop add nothing; a second doctor is added after the first.
+      expect((await save({ notes: "Cough, 2 weeks.", doctor_initials: "LHY" })).status).toBe(200);
+      expect((await save({ notes: "Cough, 2 weeks. Chest clear.", doctor_initials: "ab" })).status).toBe(200);
+      expect((await save({ notes: "Cough, 2 weeks. Chest clear.", doctor_initials: "LHY" })).status).toBe(200);
+      expect(await initials()).toEqual(["LHY", "AB"]);
+      // A save without initials leaves them as they are.
+      expect((await save({ notes: "Edited on Patient Details" })).status).toBe(200);
+      expect(await initials()).toEqual(["LHY", "AB"]);
+      expect((await save({ notes: "x", doctor_initials: "<script>" })).status).toBe(400);
+      expect((await save({ notes: "x", doctor_initials: "ABCDEFGHIJK" })).status).toBe(400);
+    });
   },
 );

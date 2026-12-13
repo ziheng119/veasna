@@ -16,6 +16,8 @@ const { getConsultation } = require('../src/lib/api/visit/doctors-consultation/g
 const { postConsultation } = require('../src/lib/api/visit/doctors-consultation/postConsultation');
 const { StationFlowProvider } = require('../src/components/shared/StationFlow');
 const DoctorsNotesContainer = require('../src/components/doctors-consultation/DoctorsNotesContainer').default;
+const { useDoctorInitialsStore } = require('../src/stores/useDoctorInitialsStore');
+const { hostToday } = require('../src/stores/useHostClockStore');
 global.IS_REACT_ACT_ENVIRONMENT = true;
 
 // The notes and conditions autosave a moment after the doctor stops typing or ticking.
@@ -23,7 +25,8 @@ const autosave = async () => {
   await act(async () => { jest.advanceTimersByTime(1500); });
   await act(async () => {});
 };
-beforeEach(() => jest.useFakeTimers());
+// The doctor at this laptop gave their initials today (asking for them is tested at the end).
+beforeEach(() => { jest.useFakeTimers(); useDoctorInitialsStore.setState({ initials: 'LHY', day: hostToday() }); });
 afterEach(() => jest.useRealTimers());
 
 test('referral button follows saved record and deletion without losing notes', async () => {
@@ -46,7 +49,7 @@ test('referral button follows saved record and deletion without losing notes', a
     expect(button('Edit referral')).toBeDefined();
     await autosave();
     expect(postConsultation).toHaveBeenCalledTimes(1);
-    expect(postConsultation).toHaveBeenLastCalledWith(expect.objectContaining({ notes: 'Updated notes', requireReferral: true }), 1);
+    expect(postConsultation).toHaveBeenLastCalledWith(expect.objectContaining({ notes: 'Updated notes', requireReferral: true }), 1, 'LHY');
     // Quiet: no success toast, and the footer says it's saved and what the visit has.
     expect(require('react-hot-toast').default.success).not.toHaveBeenCalled();
     expect(text(renderer.root)).toMatch(/Saved \d/);
@@ -58,7 +61,7 @@ test('referral button follows saved record and deletion without losing notes', a
     expect(renderer.root.findAllByType('textarea')[0].props.value).toBe('Updated notes');
     await act(async () => renderer.root.findAllByType('textarea')[0].props.onChange({ target: { value: 'Updated notes again' } }));
     await autosave();
-    expect(postConsultation).toHaveBeenLastCalledWith(expect.objectContaining({ notes: 'Updated notes again', requireReferral: false }), 1);
+    expect(postConsultation).toHaveBeenLastCalledWith(expect.objectContaining({ notes: 'Updated notes again', requireReferral: false }), 1, 'LHY');
   } finally {
     if (renderer) await act(async () => renderer.unmount());
     log.mockRestore();
@@ -84,11 +87,11 @@ test('loads and saves condition selections, including an explicit none choice', 
     expect(ready()).toBe(false);
     await autosave();
     expect(ready()).toBe(true);
-    expect(postConsultation).toHaveBeenLastCalledWith(expect.objectContaining({conditionCategories:['diabetes','hypertension']}),2);
+    expect(postConsultation).toHaveBeenLastCalledWith(expect.objectContaining({conditionCategories:['diabetes','hypertension']}),2, 'LHY');
     await act(async()=>boxes()[7].props.onChange({target:{checked:true}}));
     expect(boxes().slice(0,7).every(node=>!node.props.checked)).toBe(true);
     await autosave();
-    expect(postConsultation).toHaveBeenLastCalledWith(expect.objectContaining({conditionCategories:[]}),2);
+    expect(postConsultation).toHaveBeenLastCalledWith(expect.objectContaining({conditionCategories:[]}),2, 'LHY');
   } finally {if(renderer) await act(async()=>renderer.unmount());log.mockRestore();}
 });
 
@@ -106,9 +109,47 @@ test('says what is still needed to finish, and saves what was typed when another
     // Closed before the pause is up: still saved.
     await act(async () => renderer.unmount());
     renderer = null;
-    expect(postConsultation).toHaveBeenLastCalledWith(expect.objectContaining({ notes: 'Headache' }), 3);
+    expect(postConsultation).toHaveBeenLastCalledWith(expect.objectContaining({ notes: 'Headache' }), 3, 'LHY');
   } finally {
     if (renderer) await act(async () => renderer.unmount());
+    log.mockRestore();
+  }
+});
+
+test('the first save of the day asks for the doctor\'s initials; Not now leaves the notes unsaved', async () => {
+  useDoctorInitialsStore.setState({ initials: 'OLD', day: '2000-01-01' }); // given on an earlier day
+  getConsultation.mockResolvedValue({ notes: '', prescription: '', requireReferral: false, referral: null, doctorInitials: ['AB'] });
+  postConsultation.mockClear();
+  postConsultation.mockResolvedValue({ doctor_initials: ['AB', 'LHY'] });
+  const log = jest.spyOn(console, 'error').mockImplementation(() => {});
+  let renderer;
+  const text = node => node.children.flatMap(child => (typeof child === 'string' ? [child] : text(child))).join('');
+  const dialog = () => renderer.root.findAll(n => n.props && typeof n.props.onSave === 'function' && 'current' in n.props)[0];
+  try {
+    await act(async () => { renderer = create(React.createElement(DoctorsNotesContainer, { patient: { visit_id: 4, patient_id: 1 } })); });
+    expect(text(renderer.root)).toContain('Seen by Dr AB');
+    expect(text(renderer.root)).toContain('Add your initials');
+    await act(async () => renderer.root.findAllByType('textarea')[0].props.onChange({ target: { value: 'Fever' } }));
+    await autosave();
+    expect(dialog().props.open).toBe(true);
+    expect(postConsultation).not.toHaveBeenCalled();
+    // Not now: nothing is saved, and autosave doesn't ask again for this patient.
+    await act(async () => dialog().props.onCancel());
+    await autosave();
+    expect(dialog().props.open).toBe(false);
+    expect(postConsultation).not.toHaveBeenCalled();
+    expect(text(renderer.root)).toContain('add your initials to save');
+    // Given: kept for today on this laptop, and sent with the notes.
+    await act(async () => renderer.root.findAllByType('textarea')[0].props.onChange({ target: { value: 'Fever, 3 days' } }));
+    await act(async () => renderer.root.findAllByType('button').find(b => text(b) === 'Add your initials').props.onClick());
+    await act(async () => dialog().props.onSave('LHY'));
+    expect(useDoctorInitialsStore.getState()).toMatchObject({ initials: 'LHY', day: hostToday() });
+    await autosave();
+    expect(postConsultation).toHaveBeenLastCalledWith(expect.objectContaining({ notes: 'Fever, 3 days' }), 4, 'LHY');
+    expect(text(renderer.root)).toContain('Seen by Dr AB, Dr LHY');
+    expect(text(renderer.root)).toContain('You: Dr LHY (change)');
+  } finally {
+    await act(async () => renderer?.unmount());
     log.mockRestore();
   }
 });

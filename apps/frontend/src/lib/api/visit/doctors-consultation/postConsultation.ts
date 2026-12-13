@@ -5,7 +5,8 @@ import { useUserStore } from "@/stores/useUserStore";
 import { apiFetch } from "@/lib/api/request";
 import { expectedVersion, noteVersion, saveError } from "@/lib/api/recordVersions";
 
-export async function postConsultation(data: Consultation, visitId: number) {
+// doctorInitials: the doctor at this laptop (Consult only), added to those who saved the notes.
+export async function postConsultation(data: Consultation, visitId: number, doctorInitials?: string | null) {
   if (!visitId) throw new Error("visitId is required");
 
   const token = useUserStore.getState().user?.token;
@@ -22,6 +23,7 @@ export async function postConsultation(data: Consultation, visitId: number) {
       condition_categories: data.conditionCategories,
       prescription: data.prescription,
       require_referral: data.requireReferral,
+      ...(doctorInitials ? { doctor_initials: doctorInitials } : {}),
       ...expectedVersion("consultation", visitId),
     }),
   });
