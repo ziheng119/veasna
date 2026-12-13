@@ -15,6 +15,16 @@ ticking; the line beside **Save & next** says "Saving…", then "Saved" with the
 host laptop can't be reached it says so, keeps what you typed on this device and tries again.
 Opening another patient first still saves what you typed.
 
+**Doctor's initials.** A screening day's account is shared by every doctor, so the account
+can't say who wrote the notes. The first time notes are saved on a laptop each clinic day,
+it asks **Your initials** (e.g. LHY). They are kept on that laptop for that day only, not on
+the account, and are sent with every save. The notes show **Seen by Dr LHY** above them,
+and so does the visit's Consultation tab on Patient Details, so ushers and later stations
+can see which doctor to ask. When a second doctor saves the same notes, both are kept
+("Dr LHY, Dr AB"). **You: Dr LHY (change)** changes them, e.g. when doctors swap laptops.
+**Not now** leaves the notes unsaved on that device. Autosave then stops asking for that
+patient, but **Save & next** asks again.
+
 Below the notes, **Create referral** is on the left. It reads **Edit referral** once the
 visit has a saved referral. On the right, **Save & next** finishes the patient: it saves
 anything not yet saved and sends them on. Above it, **This visit** lists what the visit
@@ -139,6 +149,14 @@ referrals, one or many at once, or delete one. See
 [accounts and permissions](user-roles.md).
 
 ## Technical details
+
+- `consultation.doctor_initials` (`TEXT[]`, `041_consultation_doctor_initials.sql`, added
+  at start-up) keeps every doctor who saved the notes, in the order they first saved.
+  `POST /api/visits/consultation/:visit_id` takes an optional `doctor_initials` (letters, at
+  most 10, upper-cased; `utils/doctorInitials.js`) and adds it if it isn't there yet. Saves
+  without it (Patient Details, older apps) leave the list as it is. The laptop keeps its
+  doctor in `localStorage` under `veasna-doctor-initials`, with the host's date
+  (`stores/useDoctorInitialsStore.ts`).
 
 - `GET /api/visits/referrals` (the `print` permission) returns referrals for batch
   printing, oldest first, and is never cached: one of `date=YYYY-MM-DD`,
