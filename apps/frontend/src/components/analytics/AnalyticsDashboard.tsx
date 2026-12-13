@@ -285,8 +285,9 @@ export default function AnalyticsDashboard() {
           {shown && current && <span className="ml-auto">Updated {new Date(shown.generatedAt).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}</span>}
         </p>
       </section>
-      {hasVisits && <nav aria-label="Page sections" className="mt-3 overflow-x-auto">
-        <ul className="flex gap-1">{SECTIONS.map(section => {
+      {hasVisits && <nav aria-label="Page sections" className="mt-3">
+        {/* Wraps onto a second line on narrow screens, so every section stays in view. */}
+        <ul className="flex flex-wrap gap-1">{SECTIONS.map(section => {
           const here = activeSection === section.id;
           return <li key={section.id}>
             <button type="button" onClick={() => jumpTo(section.id)} aria-current={here ? "location" : undefined}

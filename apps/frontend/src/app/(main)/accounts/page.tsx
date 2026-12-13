@@ -159,33 +159,38 @@ export default function AccountsPage() {
             const busy = busyId === account.id;
             return (
               <div key={account.id} className="flex flex-wrap items-center gap-3 rounded-lg border border-border p-3">
-                <div className="min-w-0 flex-1">
-                  <p className="font-medium">{account.username}</p>
+                {/* At least 14rem wide, so the details are never squeezed. */}
+                <div className="min-w-0 flex-[1_1_14rem]">
+                  <p className="font-medium [overflow-wrap:anywhere]">{account.username}</p>
                   <p className="text-sm text-muted-foreground">{formatDayLabel(account.screening_date!)}</p>
                   <p className="mt-1 text-xs text-muted-foreground">
                     {permissions.length ? permissions.map(permissionLabel).join(" · ") : "Station queues only"}
                   </p>
                 </div>
-                <Badge variant={account.is_active && account.screening_date! >= today ? "active" : "inactive"}>
-                  {!account.is_active ? "Disabled" : account.screening_date! < today ? "Day ended" : "Can sign in"}
-                </Badge>
-                <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={() => openEdit(account, "date")}>
-                  <CalendarDays className="size-4" /> Date
-                </Button>
-                <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={() => openEdit(account, "password")}>
-                  <KeyRound className="size-4" /> Password
-                </Button>
-                <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={() => openEdit(account, "permissions")}>
-                  <ShieldCheck className="size-4" /> Permissions
-                </Button>
-                <Button type="button" variant="outline" size="sm" disabled={busy}
-                  onClick={() => void setActive(account, !account.is_active)}>
-                  {account.is_active ? "Disable" : "Enable"}
-                </Button>
-                <Button type="button" variant="ghost" size="icon" className="size-8 hover:bg-destructive/10" aria-label={`Remove ${account.username}`} disabled={busy}
-                  onClick={() => setRemoving(account)}>
-                  <Trash2 className="size-4 text-destructive" />
-                </Button>
+                {/* The status and actions stay together, moving below the details as one row when
+                    the screen is too narrow for both. */}
+                <div className="flex flex-wrap items-center gap-3">
+                  <Badge variant={account.is_active && account.screening_date! >= today ? "active" : "inactive"}>
+                    {!account.is_active ? "Disabled" : account.screening_date! < today ? "Day ended" : "Can sign in"}
+                  </Badge>
+                  <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={() => openEdit(account, "date")}>
+                    <CalendarDays className="size-4" /> Date
+                  </Button>
+                  <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={() => openEdit(account, "password")}>
+                    <KeyRound className="size-4" /> Password
+                  </Button>
+                  <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={() => openEdit(account, "permissions")}>
+                    <ShieldCheck className="size-4" /> Permissions
+                  </Button>
+                  <Button type="button" variant="outline" size="sm" disabled={busy}
+                    onClick={() => void setActive(account, !account.is_active)}>
+                    {account.is_active ? "Disable" : "Enable"}
+                  </Button>
+                  <Button type="button" variant="ghost" size="icon" className="size-8 hover:bg-destructive/10" aria-label={`Remove ${account.username}`} disabled={busy}
+                    onClick={() => setRemoving(account)}>
+                    <Trash2 className="size-4 text-destructive" />
+                  </Button>
+                </div>
               </div>
             );
           })}
