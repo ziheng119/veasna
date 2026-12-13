@@ -90,7 +90,7 @@ export default function PatientInfoCard({ patient, canEdit, onSaved, onStale }: 
         <div className="flex items-center gap-3">
           <PersonIcon className="h-8 w-8 text-primary" />
           <div>
-            <CardTitle className="text-xl">{patient.english_name || "N/A"}</CardTitle>
+            <CardTitle className="text-xl"><h1>{patient.english_name || "N/A"}</h1></CardTitle>
             <CardDescription>{patient.khmer_name || "N/A"}</CardDescription>
           </div>
         </div>
