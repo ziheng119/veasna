@@ -10,6 +10,7 @@ const { authenticateToken, requireRole } = require('../routes/auth');
 const { currentVisitDate } = require('../utils/queueNumber');
 const { patientOnDaySql } = require('../utils/dayScope');
 const { currentStationSql } = require('../utils/stations');
+const { routeOrderSql } = require('../utils/stationRoute');
 
 // The Patient List: every patient (an account without view_past: those queued on its day).
 router.get('/', authenticateToken, requireRole(['any']), async (req, res) => {
@@ -80,7 +81,7 @@ router.get('/', authenticateToken, requireRole(['any']), async (req, res) => {
              WHERE s.visit_id = v.id AND s.completed_at IS NOT NULL
              ORDER BY s.completed_at DESC, s.position DESC LIMIT 1)
           ) AS station,
-          (SELECT json_agg(s.station ORDER BY s.completed_at NULLS LAST, s.position, s.id)
+          (SELECT json_agg(s.station ORDER BY ${routeOrderSql('s.')})
            FROM visit_stations s WHERE s.visit_id = v.id) AS route
         FROM visits v
         WHERE q.visit_id IS NULL AND v.patient_id = p.id
