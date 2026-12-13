@@ -78,7 +78,11 @@ test('without a referral date the destinations are printed alone', () => {
 
 test('the closing and signature sit at the foot of a one-page-high letter', () => {
   const html = referralDocumentHtml(referral, { english_name: 'Test Patient' }, 12);
-  expect(html).toContain('min-height: 272mm');
+  // No page margin, so Chrome has no room for its own header (title, address) and footer (page
+  // number, date); the letter's margins are padding on each page instead.
+  expect(html).toContain('@page { size: A4; margin: 0; }');
+  expect(html).toMatch(/article \{ padding: 12mm 16mm; [^}]*box-decoration-break: clone; \}/);
+  expect(html).toContain('min-height: 296mm');
   expect(html).toContain('.closing { margin-top: auto; break-inside: avoid; }');
   expect(html).toMatch(/<div class="closing"><p>Yours sincerely,<\/p><div class="signature">/);
 });

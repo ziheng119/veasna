@@ -1,5 +1,6 @@
 /* eslint-disable @next/next/no-head-element, @next/next/no-img-element -- Standalone print document, not a Next route. */
 import { renderToStaticMarkup } from "react-dom/server";
+import { printPageCss } from "@/lib/printPage";
 import { LETTERHEAD } from "@/constants/letterhead";
 import { STATIONS } from "@/constants/stations";
 import type { Analytics } from "@/lib/api/analytics";
@@ -40,7 +41,7 @@ export function analyticsReportDocumentHtml(data: Analytics, options: AnalyticsR
   return "<!doctype html>" + renderToStaticMarkup(<html lang="en"><head>
     <meta charSet="utf-8" /><title>{`${LETTERHEAD.organisation} — Clinic report`}</title>
     <style>{`
-      @page { size: A4 portrait; margin: 14mm; }
+      ${printPageCss("A4 portrait", "14mm", "body")}
       * { box-sizing: border-box; }
       body { margin: 0; color: #222; font: 10pt Georgia, serif; }
       .letterhead { display: flex; align-items: center; gap: 5mm; padding-bottom: 4mm; border-bottom: 2px solid #333; }
