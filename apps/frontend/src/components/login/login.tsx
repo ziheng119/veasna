@@ -72,7 +72,7 @@ export default function Login() {
     >
       <Card className="border-border/80 shadow-md">
         <CardHeader className="space-y-3 border-b border-border/70 pb-5">
-          <CardTitle className="text-2xl">Welcome</CardTitle>
+          <CardTitle className="text-2xl"><h1>Welcome</h1></CardTitle>
           <CardDescription>
             Sign in to continue to VEASNA. Ask an admin if you need an account.
           </CardDescription>
