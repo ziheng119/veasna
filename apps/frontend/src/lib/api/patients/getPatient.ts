@@ -39,7 +39,9 @@ export async function getPatient(id: number): Promise<PatientInfo | null> {
 
     const data: PatientInfo = {
       ...json,
-      date_of_birth: formatDate(json.date_of_birth),
+      // "" when unknown, like the patient list: formatDate's "N/A" would reach the referral letter
+      // and the station summary as if it were a date.
+      date_of_birth: json.date_of_birth ? formatDate(json.date_of_birth) : "",
       lastUpdated: json.lastUpdated ? new Date(json.lastUpdated).toISOString() : "",
     };
 
