@@ -203,14 +203,14 @@ export default function SevaNotesContainer({ patient }: Props) {
         </div>
 
         <div className="flex flex-col gap-2 w-full">
-          <h2 className="text-[15px] font-semibold">Referral needed</h2>
+          <h2 id="seva-referral-heading" className="text-[15px] font-semibold">Referral needed</h2>
           <Select
             value={referral || NO_REFERRAL}
             onValueChange={(value) =>
               setReferral(value === NO_REFERRAL ? "" : value)
             }
           >
-            <SelectTrigger className="w-full">
+            <SelectTrigger className="w-full" aria-labelledby="seva-referral-heading">
               <SelectValue />
             </SelectTrigger>
             <SelectContent
