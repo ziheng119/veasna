@@ -5,7 +5,7 @@ import { apiFetch } from "@/lib/api/request";
 // What each station saved for a visit, read-only (GET /api/visits/summary/:visit_id). Each part is
 // null (prescriptions: []) when that station saved nothing.
 export interface VisitSummary {
-  consultation: { notes: string | null; condition_categories: string[] | null; doctor_initials: string[] } | null;
+  consultation: { notes: string | null; condition_categories: string[] | null; doctor_names: string[] } | null;
   referral: {
     referral_type: string; referral_date: string | null; illness: string; duration: string; reason: string;
     doctor_name: string | null;

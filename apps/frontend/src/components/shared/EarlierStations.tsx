@@ -10,7 +10,7 @@ import { getVisitSummary, VisitSummary } from "@/lib/api/visit/getVisitSummary";
 import { useVisitChanges } from "@/hooks/useVisitChanges";
 import { useRememberedOpen } from "@/hooks/useRememberedOpen";
 import { useFormOptions } from "@/stores/useFormOptionsStore";
-import { formatDoctors } from "@/stores/useDoctorInitialsStore";
+import { formatDoctors } from "@/stores/useConsultDoctorStore";
 import { StationMark } from "./StationBadge";
 
 type Row = { label: string; value: ReactNode };
@@ -51,7 +51,7 @@ export default function EarlierStations({ patient, station }: { patient: QueuedP
       const conditionLabels = consultation?.condition_categories?.map((id) => conditions.find((c) => c.id === id)?.label ?? id);
       const destinations = referral ? parseReferralDestinations(referral.referral_type).join(", ") : "";
       parts.push({ station: "consultation", rows: rowsOf([
-        { label: "Seen by", value: formatDoctors(consultation?.doctor_initials) },
+        { label: "Seen by", value: formatDoctors(consultation?.doctor_names) },
         { label: "Notes", value: text(consultation?.notes) },
         !!conditionLabels && { label: "Conditions", value: conditionLabels.length ? conditionLabels.join(", ") : "None of the listed" },
         !!referral && { label: "Hospital referral", value: [destinations, referral.referral_date && `on ${formatReferralDay(referral.referral_date)}`].filter(Boolean).join(" ") || "Written" },

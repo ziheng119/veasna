@@ -173,8 +173,8 @@ export interface VisitConsultation {
     require_referral: boolean;
     // null = not recorded; [] = none of the listed conditions.
     condition_categories: string[] | null;
-    // Initials of each doctor who saved the notes at Consult, in order; [] when none were given.
-    doctor_initials?: string[];
+    // Name of each doctor who saved the notes at Consult, in order; [] when none was chosen.
+    doctor_names?: string[];
 }
 
 export interface VisitReferral {

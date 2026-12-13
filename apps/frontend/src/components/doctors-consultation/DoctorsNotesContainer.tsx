@@ -21,8 +21,8 @@ import SendToPhysiotherapy from "./SendToPhysiotherapy";
 import { SaveAndNextButton, StationDonePrompt, useSaveBeforeNext } from "../shared/StationFlow";
 import { LiveRecordNotice, useLiveRecord } from "../shared/LiveRecord";
 import { useRecordLoad } from "@/hooks/useRecordLoad";
-import DoctorInitialsDialog from "./DoctorInitialsDialog";
-import { formatDoctors, useDoctorInitialsStore, useTodaysDoctorInitials } from "@/stores/useDoctorInitialsStore";
+import ConsultDoctorDialog from "./ConsultDoctorDialog";
+import { formatDoctors, useConsultDoctorStore, useTodaysConsultDoctor } from "@/stores/useConsultDoctorStore";
 
 interface Props {
   patient: QueuedPatient;
@@ -77,31 +77,31 @@ export default function DoctorsNotesContainer({ patient }: Props) {
   // The doctors who saved these notes, and the doctor at this laptop today (asked for on the first
   // save; day accounts are shared by every doctor, so the account can't say who wrote the notes).
   const [doctors, setDoctors] = useState<string[]>([]);
-  const doctor = useTodaysDoctorInitials();
-  const setDoctorInitials = useDoctorInitialsStore((state) => state.set);
-  // "save": a save is waiting for the initials; "change": the doctor chose to change them.
-  const [initialsPrompt, setInitialsPrompt] = useState<"save" | "change" | null>(null);
+  const doctor = useTodaysConsultDoctor();
+  const setConsultDoctor = useConsultDoctorStore((state) => state.set);
+  // "save": a save is waiting for the doctor to be chosen; "change": the doctor chose to change it.
+  const [doctorPrompt, setDoctorPrompt] = useState<"save" | "change" | null>(null);
   // Not now was chosen: autosave stops asking for this patient; Save & next still asks.
-  const [initialsDeclined, setInitialsDeclined] = useState(false);
-  const initialsAnswer = useRef<{ promise: Promise<string | null>; resolve: (initials: string | null) => void } | null>(null);
+  const [doctorDeclined, setDoctorDeclined] = useState(false);
+  const doctorAnswer = useRef<{ promise: Promise<string | null>; resolve: (chosen: string | null) => void } | null>(null);
   // Resolves to this laptop's doctor, asking first when none has been given today; null if they
   // chose Not now. Saves waiting at the same time share one question.
-  const askInitials = (): Promise<string | null> => {
+  const askDoctor = (): Promise<string | null> => {
     if (doctor) return Promise.resolve(doctor);
-    if (!initialsAnswer.current) {
-      let resolve: (initials: string | null) => void = () => {};
+    if (!doctorAnswer.current) {
+      let resolve: (chosen: string | null) => void = () => {};
       const promise = new Promise<string | null>((done) => { resolve = done; });
-      initialsAnswer.current = { promise, resolve };
-      setInitialsPrompt("save");
+      doctorAnswer.current = { promise, resolve };
+      setDoctorPrompt("save");
     }
-    return initialsAnswer.current.promise;
+    return doctorAnswer.current.promise;
   };
-  const answerInitials = (initials: string | null) => {
-    if (initials) setDoctorInitials(initials);
-    else if (initialsPrompt === "save") setInitialsDeclined(true);
-    setInitialsPrompt(null);
-    initialsAnswer.current?.resolve(initials);
-    initialsAnswer.current = null;
+  const answerDoctor = (chosen: string | null) => {
+    if (chosen) setConsultDoctor(chosen);
+    else if (doctorPrompt === "save") setDoctorDeclined(true);
+    setDoctorPrompt(null);
+    doctorAnswer.current?.resolve(chosen);
+    doctorAnswer.current = null;
   };
 
   const values: NotesValues = { notes, conditionCategories };
@@ -111,12 +111,12 @@ export default function DoctorsNotesContainer({ patient }: Props) {
   // The autosave line beside Save & next. `attempt` counts failed saves, so one is retried.
   const [autosave, setAutosave] = useState<{ state: "idle" | "saved" | "failed"; at?: Date; attempt: number }>({ state: "idle", attempt: 0 });
 
-  const send = (snapshot: string, initials: string | null) => postConsultation({
+  const send = (snapshot: string, doctorName: string | null) => postConsultation({
     ...(JSON.parse(snapshot) as NotesValues),
     prescription,
     requireReferral: referral !== null,
     referral, // is ignored by postConsultation
-  }, patient.visit_id, initials);
+  }, patient.visit_id, doctorName);
 
   // Saves what is typed now. Autosaves are quiet: the line beside Save & next says how it went.
   // Resolves to whether the notes are saved.
@@ -126,13 +126,13 @@ export default function DoctorsNotesContainer({ patient }: Props) {
     if (saved && current === savedValues) return true;
     const snapshot = current;
     // Asked once a day on this laptop; Not now leaves the notes unsaved (kept on this device).
-    if (quiet && !doctor && initialsDeclined) return false;
-    const initials = await askInitials();
-    if (!initials) return false;
+    if (quiet && !doctor && doctorDeclined) return false;
+    const doctorName = await askDoctor();
+    if (!doctorName) return false;
     setSaving(true);
     try {
-      const row = await send(snapshot, initials);
-      if (Array.isArray(row?.doctor_initials)) setDoctors(row.doctor_initials);
+      const row = await send(snapshot, doctorName);
+      if (Array.isArray(row?.doctor_names)) setDoctors(row.doctor_names);
       setSavedValues(snapshot);
       markSaved();
       setAutosave((previous) => ({ state: "saved", at: new Date(), attempt: previous.attempt }));
@@ -189,7 +189,7 @@ export default function DoctorsNotesContainer({ patient }: Props) {
     setLoaded(true);
     setConditionCategories(shown.conditionCategories);
     markSaved(data !== null && data.hasSavedNotes !== false);
-    setDoctors(data?.doctorInitials ?? []);
+    setDoctors(data?.doctorNames ?? []);
     setNotes(shown.notes);
     setSavedValues(JSON.stringify(shown));
   }, [markSaved]);
@@ -223,7 +223,7 @@ export default function DoctorsNotesContainer({ patient }: Props) {
   // save is waiting for Show saved version / Keep mine, or an earlier draft for Put mine back /
   // Discard: the doctor chooses first. A failed save is tried again after a while.
   const unsaved = loaded && savedValues !== null && current !== savedValues;
-  const paused = live.notice === "conflict" || live.notice === "draft" || initialsPrompt !== null;
+  const paused = live.notice === "conflict" || live.notice === "draft" || doctorPrompt !== null;
   useEffect(() => {
     if (!editable || saving || !unsaved || paused) return;
     const timer = setTimeout(() => void latestSave.current(true), autosave.state === "failed" ? RETRY_MS : AUTOSAVE_MS);
@@ -232,7 +232,7 @@ export default function DoctorsNotesContainer({ patient }: Props) {
 
   // Opening another patient (or page) before the pause is up still saves what was typed.
   const pendingOnLeave = useRef<(() => void) | null>(null);
-  // Sent without initials if none were given today, rather than lose the notes.
+  // Sent without a doctor if none was chosen today, rather than lose the notes.
   pendingOnLeave.current = editable && unsaved && !paused ? () => void send(current, doctor).catch((error) => {
     console.error("Consultation save on leaving failed:", error);
     toast.error(`Couldn't save the consultation notes for queue number ${patient.queue_no}. Open the patient again to save them.`);
@@ -251,7 +251,7 @@ export default function DoctorsNotesContainer({ patient }: Props) {
   const status = !editable ? null
     : saving ? "Saving…"
     : autosave.state === "failed" && unsaved ? "Couldn't reach the host. Kept on this device; trying again."
-    : unsaved && !doctor ? "Not saved yet: add your initials to save"
+    : unsaved && !doctor ? "Not saved yet: choose who you are to save"
     : unsaved ? "Not saved yet"
     : saved && autosave.at ? `Saved ${timeOf(autosave.at)}`
     : saved ? "Saved"
@@ -308,9 +308,9 @@ export default function DoctorsNotesContainer({ patient }: Props) {
       {/* Never "done" here: Save & next turning green is Consult's one finish, and the prompt above
           the form would offer the same mid-prescribing. It still shows a departure that failed. */}
       <StationDonePrompt patient={patient} done={false} />
-      <DoctorInitialsDialog open={initialsPrompt !== null} current={initialsPrompt === "change" ? doctor ?? "" : ""}
-        onSave={(initials) => answerInitials(initials)}
-        onCancel={() => answerInitials(null)} />
+      <ConsultDoctorDialog open={doctorPrompt !== null} current={doctorPrompt === "change" ? doctor : null}
+        onChoose={(chosen) => answerDoctor(chosen)}
+        onCancel={() => answerDoctor(null)} />
       <LiveRecordNotice live={live} />
       {/* Notes and conditions, then prescribing; side by side once the column is wide enough. */}
       <div className="grid gap-6 @3xl:grid-cols-2">
@@ -321,14 +321,14 @@ export default function DoctorsNotesContainer({ patient }: Props) {
                 <label htmlFor={notesId} className="font-semibold">
                   Consultation notes
                 </label>
-                {/* Outside the locked fields' reach: changing initials doesn't edit the notes. */}
+                {/* Outside the locked fields' reach: changing the doctor doesn't edit the notes. */}
                 <p className="text-xs text-muted-foreground">
                   {doctors.length > 0 && <span className="font-medium text-foreground">Seen by {formatDoctors(doctors)}</span>}
                   {doctors.length > 0 && editable && " · "}
                   {editable && (
-                    <button type="button" onClick={() => setInitialsPrompt("change")}
+                    <button type="button" onClick={() => setDoctorPrompt("change")}
                       className="rounded-sm text-primary underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                      {doctor ? `You: Dr ${doctor} (change)` : "Add your initials"}
+                      {doctor ? `You: ${doctor} (change)` : "Choose who you are"}
                     </button>
                   )}
                 </p>

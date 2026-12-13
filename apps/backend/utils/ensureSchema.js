@@ -417,19 +417,19 @@ function ensureAtRiskCard() {
   return atRiskCardPromise;
 }
 
-// consultation.doctor_initials: the doctors who saved the notes (day accounts are shared).
-let doctorInitialsPromise;
-function ensureDoctorInitials() {
-  if (!doctorInitialsPromise) {
-    doctorInitialsPromise = ensureConsultationConditions()
-      .then(() => runMigration('041_consultation_doctor_initials.sql'))
-      .catch(err => { doctorInitialsPromise = null; throw err; });
+// consultation.doctor_names: the doctors who saved the notes (day accounts are shared).
+let doctorNamesPromise;
+function ensureDoctorNames() {
+  if (!doctorNamesPromise) {
+    doctorNamesPromise = ensureConsultationConditions()
+      .then(() => runMigration('041_consultation_doctor_names.sql'))
+      .catch(err => { doctorNamesPromise = null; throw err; });
   }
-  return doctorInitialsPromise;
+  return doctorNamesPromise;
 }
 
 module.exports = {
-  ensureDoctorInitials,
+  ensureDoctorNames,
   ensureAtRiskCard,
   ensureDrugUnits,
   ensureWithFamily,

@@ -25,8 +25,8 @@ export interface Referral {
 export interface Consultation {
     conditionCategories?: string[] | null;
     hasSavedNotes?: boolean;
-    // Initials of each doctor who saved the notes, in order (Consult laptops send them).
-    doctorInitials?: string[];
+    // Name of each doctor who saved the notes, in order (Consult laptops send them).
+    doctorNames?: string[];
     notes: string;
     prescription: string;
     requireReferral: boolean;

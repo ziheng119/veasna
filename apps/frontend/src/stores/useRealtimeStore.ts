@@ -9,8 +9,8 @@ type ConnectionStatus = "connecting" | "live" | "offline";
 export type VisitChanges = { seq: number; visitIds: number[] | null };
 
 // A patient open on a station page on some device (the host keeps the list in memory; see
-// apps/backend/realtime.js): the doctor's initials at Consult, else null.
-export type OpenPatient = { visitId: number; station: StationId; initials: string | null };
+// apps/backend/realtime.js): the doctor's name at Consult, else null.
+export type OpenPatient = { visitId: number; station: StationId; doctor: string | null };
 
 export const useRealtimeStore = create<{
   revision: number;
