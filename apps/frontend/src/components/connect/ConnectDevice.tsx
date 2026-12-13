@@ -28,11 +28,11 @@ export function DeviceSteps({ kind, onMac }: { kind: DeviceKind; onMac: boolean 
     return (
       <div className="space-y-3 text-sm">
         <div>
-          <h3 className="font-semibold">Safari</h3>
+          <h2 className="font-semibold">Safari</h2>
           <p>Works with no set-up.</p>
         </div>
         <div>
-          <h3 className="font-semibold">Chrome</h3>
+          <h2 className="font-semibold">Chrome</h2>
           <ol className="list-decimal space-y-2 pl-5">
             <li>The first time, macOS asks whether Chrome may find devices on local networks. Click <b>Allow</b>.</li>
             <li>
