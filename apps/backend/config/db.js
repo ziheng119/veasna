@@ -7,6 +7,14 @@ const bcrypt = require('bcrypt');
 // local midnight, which shifts the day when serialized to UTC (e.g. dates of birth one day early).
 types.setTypeParser(types.builtins.DATE, (value) => value);
 
+// The clinic host's time zone (e.g. Asia/Phnom_Penh). PostgreSQL keeps a time zone of its own, set
+// when it was installed, which can differ: one clinic host's was Asia/Singapore, an hour ahead. Then
+// NOW() and CURRENT_DATE disagree with the host's clock, so registration and arrival times read an
+// hour out and from 23:00 SQL's "today" is already tomorrow. On the clinic host every connection
+// starts in the host's zone. A hosted database (DATABASE_URL) is left as it is: its connection
+// pooler may not accept the setting.
+const HOST_TIME_ZONE = Intl.DateTimeFormat().resolvedOptions().timeZone;
+
 // A hosted database (the online demo, docs/cloud-demo.md) is given as one DATABASE_URL, which
 // carries its own SSL settings. The clinic host leaves it unset and uses the DB_* settings.
 // Unset DB_* fields fall back to the PG* environment variables, then to pg's defaults.
@@ -18,6 +26,7 @@ const connection = process.env.DATABASE_URL
     database: process.env.DB_NAME,
     password: process.env.DB_PASSWORD,
     port: process.env.DB_PORT,
+    options: `-c TimeZone=${HOST_TIME_ZONE}`,
   };
 
 const pool = new Pool({
@@ -71,4 +80,5 @@ module.exports = {
   comparePassword,
   testConnection,
   pool,
+  HOST_TIME_ZONE,
 };
