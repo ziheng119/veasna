@@ -10,6 +10,7 @@ import QueuePatientPicker from "./QueuePatientPicker";
 import NoPatientSelected from "./NoPatientSelected";
 import PatientHeader from "./PatientHeader";
 import { WithFamilyNotice } from "./StationFlow";
+import { useReportOpenPatient } from "@/hooks/useOpenPatients";
 
 // Below this width the queue sits above the open patient (see the grid below).
 const STACKED = "(max-width: 1023.98px)";
@@ -41,6 +42,8 @@ export default function StationSurface({ station, selectedPatient, onSelectPatie
   const headerRef = useRef<HTMLDivElement>(null);
   const [headerHeight, setHeaderHeight] = useState(0);
   const visitId = selectedPatient?.visit_id;
+  // Other devices' queues show this patient as being seen while they're open here.
+  useReportOpenPatient(station, visitId);
   useEffect(() => {
     const header = headerRef.current;
     if (!header || typeof ResizeObserver === "undefined") return;

@@ -33,6 +33,8 @@ import { useConfirm } from "@/hooks/useConfirm";
 import QueueSortControl from "./QueueSortControl";
 import { useQueueSort } from "@/hooks/useQueueSort";
 import { sortQueuePatients } from "@/lib/queueSort";
+import BeingSeenBadge from "./BeingSeenBadge";
+import { useRealtimeStore } from "@/stores/useRealtimeStore";
 
 interface QueuePatientPickerProps {
   // The queue shown is only the patients currently waiting at this station.
@@ -63,6 +65,8 @@ export default function QueuePatientPicker({
 }: QueuePatientPickerProps) {
   const { confirm, dialog } = useConfirm();
   const { mode, setMode } = useQueueSort(station);
+  // Patients open at this station on any device: their cards say they're being seen.
+  const openPatients = useRealtimeStore((state) => state.openPatients);
   const token = useUserStore((state) => state.user?.token);
   // Next, Send to and Discharge move patients: "Edit today's queue". Without it they are not shown.
   const canMove = useUserStore((state) => canEditSavedData(state.user));
@@ -386,6 +390,8 @@ export default function QueuePatientPicker({
                 </span>
                 <span className={cn("min-w-0 flex-1 border-l border-border", compact ? "pl-2" : "pl-3")}>
                   <span title={compact ? patient.english_name || undefined : undefined} className={cn("block font-medium text-foreground", compact ? "truncate text-sm" : "break-words")}>{patient.english_name || "Unknown name"}</span>
+                  {/* Shown folded too: it is what ushers check before calling a number. */}
+                  <BeingSeenBadge open={openPatients.filter((open) => open.visitId === patient.visit_id && open.station === station)} className="mt-1" />
                   <Collapse open={!compact}>
                   {patient.khmer_name?.trim() && <span className={cn("block break-words text-sm", subtle)}>{patient.khmer_name}</span>}
                   <span className={cn("mt-1 block text-xs", subtle)}>{patient.station_arrival_time ? `Arrived ${patient.station_arrival_time}` : `Registered ${patient.timestamp}`}</span>

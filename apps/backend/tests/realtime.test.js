@@ -3,7 +3,7 @@ const { createServer } = require('http');
 const { io: connect } = require('socket.io-client');
 const jwt = require('jsonwebtoken');
 const request = require('supertest');
-const { attachRealtime, notifyListChanges, changedVisitId } = require('../realtime');
+const { attachRealtime, notifyListChanges, changedVisitId, readOpenPatient } = require('../realtime');
 
 jest.mock('../config/db', () => ({ query: jest.fn(), pool: { connect: jest.fn() } }));
 const db = require('../config/db');
@@ -255,6 +255,28 @@ describe('Live updates with ALLOW_LAN_ORIGINS', () => {
     const a = client('http://192.168.1.21:3001', [transport]), b = client('http://10.0.0.7:3001', [transport]);
     await Promise.all([event(a, 'connect'), event(b, 'connect')]);
     expect(io.sockets.sockets.size).toBe(2);
+  });
+
+  test('a patient open on a station page shows on every device until it is closed or the device leaves', async () => {
+    const doctor = client(origin, ['websocket']), usher = client(origin, ['websocket']);
+    // Each device is told who is open when it connects: nobody yet.
+    const [[first]] = await Promise.all([event(usher, 'patients:open'), event(doctor, 'patients:open')]);
+    expect(first).toEqual([]);
+    let seen = event(usher, 'patients:open');
+    doctor.emit('patient:open', { visitId: 7, station: 'consultation', initials: ' lhy ' });
+    expect((await seen)[0]).toEqual([{ visitId: 7, station: 'consultation', initials: 'LHY' }]);
+    // Opening another patient replaces the first; bad initials are dropped, not the patient.
+    seen = event(usher, 'patients:open');
+    doctor.emit('patient:open', { visitId: 8, station: 'dental', initials: '<b>' });
+    expect((await seen)[0]).toEqual([{ visitId: 8, station: 'dental', initials: null }]);
+    seen = event(usher, 'patients:open');
+    doctor.disconnect();
+    expect((await seen)[0]).toEqual([]);
+  });
+
+  test('only a visit id, a known station and initials are kept', () => {
+    expect(readOpenPatient({ visitId: '9', station: 'seva', name: 'Patient' })).toEqual({ visitId: 9, station: 'seva', initials: null });
+    for (const bad of [null, {}, { visitId: 0, station: 'seva' }, { visitId: 9, station: 'kitchen' }]) expect(readOpenPatient(bad)).toBeNull();
   });
 
   test('a public origin is still rejected', async () => {
