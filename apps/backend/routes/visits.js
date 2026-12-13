@@ -1157,4 +1157,45 @@ router.delete("/referral/:visit_id", authenticateToken, async (req, res) => {
   }
 });
 
+// GET: what each station saved for a visit, read-only, in one request: the "Earlier stations"
+// section on station pages (frontend components/shared/EarlierStations.tsx). Each part is null (or
+// [] for prescriptions) when that station saved nothing. Triage is shown on its own (TriageFindings).
+router.get("/summary/:visit_id", authenticateToken, async (req, res) => {
+  const visitId = toPositiveInt(req.params.visit_id);
+  if (!visitId) return res.status(400).json({ error: "Invalid visit_id" });
+  try {
+    const { rows } = await db.query(`
+      SELECT
+        (SELECT json_build_object('notes', c.notes, 'condition_categories', c.condition_categories,
+                'doctor_initials', c.doctor_initials, 'updated_at', c.last_updated_at)
+           FROM consultation c WHERE c.visit_id = v.id) AS consultation,
+        (SELECT json_build_object('referral_type', r.referral_type, 'referral_date', TO_CHAR(r.referral_date, 'YYYY-MM-DD'),
+                'illness', r.illness, 'duration', r.duration, 'reason', r.reason, 'doctor_name', r.doctor_name)
+           FROM referral r WHERE r.visit_id = v.id ORDER BY r.id DESC LIMIT 1) AS referral,
+        (SELECT json_build_object('notes', p.notes,
+                'painpoints', (SELECT COUNT(*)::int FROM painpoints pp WHERE pp.physiotherapy_id = p.id),
+                'updated_at', p.last_updated_at)
+           FROM physiotherapy p WHERE p.visit_id = v.id) AS physiotherapy,
+        (SELECT json_build_object('notes', d.notes, 'referral_needed', d.referral_needed, 'updated_at', d.last_updated_at)
+           FROM dental d WHERE d.visit_id = v.id) AS dental,
+        (SELECT json_build_object(
+                'left_without_pinhole', s.left_without_pinhole_new, 'right_without_pinhole', s.right_without_pinhole_new,
+                'left_with_pinhole', s.left_with_pinhole_new, 'right_with_pinhole', s.right_with_pinhole_new,
+                'left_with_glasses', s.left_with_glasses_new, 'right_with_glasses', s.right_with_glasses_new,
+                'diagnosis', s.diagnosis, 'referral', s.referral,
+                'date_of_referral', TO_CHAR(s.date_of_referral, 'YYYY-MM-DD'),
+                'refer_optician', s.refer_optician, 'notes', s.notes, 'updated_at', s.last_updated_at)
+           FROM seva s WHERE s.visit_id = v.id) AS seva,
+        (SELECT COALESCE(json_agg(json_build_object('drug_name', x.drug_name, 'quantity', x.quantity, 'unit', x.unit,
+                'instructions', x.instructions, 'status', x.status) ORDER BY x.prescribed_at, x.id), '[]'::json)
+           FROM prescriptions x WHERE x.visit_id = v.id AND x.status <> 'cancelled') AS prescriptions
+      FROM visits v WHERE v.id = $1`, [visitId]);
+    if (!rows.length) return res.status(404).json({ error: "Visit not found" });
+    res.status(200).json(rows[0]);
+  } catch (err) {
+    console.error("Error fetching the visit summary:", err);
+    res.status(500).json({ error: "Internal Server Error" });
+  }
+});
+
 module.exports = router;
