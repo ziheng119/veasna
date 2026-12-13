@@ -37,7 +37,7 @@ export default function PatientContext({ patient, station }: { patient: QueuedPa
           <HistoryContainer patient={patient} variant="button" />
         </div>
         <Collapse open={open}>
-          <div id={contentId} className="pt-3"><RegistrationSummary patient={patient} /></div>
+          <div id={contentId} className="pt-3"><RegistrationSummary patient={patient} region={false} /></div>
         </Collapse>
       </section>
       <div className="border-t border-border pt-4">
