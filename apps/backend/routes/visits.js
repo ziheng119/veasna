@@ -1,5 +1,5 @@
 const { validConditions } = require('../utils/consultationConditions');
-const { readDoctorInitials } = require('../utils/doctorInitials');
+const { readDoctorName, MAX_DOCTOR_NAME } = require('../utils/consultDoctor');
 const { validateSignature } = require('../utils/referralSignature');
 const { parseReferralFilter } = require('../utils/referralFilter');
 // routes/visits.js
@@ -53,7 +53,6 @@ async function findRegistration(client, requestId) {
     WHERE v.request_id = $1`, [requestId]);
   return rows[0] ?? null;
 }
-const MAX_DOCTOR_NAME = 100;
 
 // Saved referrals to print, for a day, a period or every date (utils/referralFilter.js). Includes
 // completed visits and unsigned drafts, not just patients still queued. An account without
@@ -941,7 +940,7 @@ router.get("/consultation/:visit_id", authenticateToken, async (req, res) => {
       c.visit_id,
       c.notes,
       c.condition_categories,
-      c.doctor_initials,
+      c.doctor_names,
       c.prescription,
       c.require_referral,
       c.last_updated_by,
@@ -1003,8 +1002,8 @@ router.post('/consultation/:visit_id', authenticateToken, async (req, res) => {
 
   if (!await validConditions(req.body.condition_categories)) return res.status(400).json({ error: 'Select valid condition categories without duplicates.' });
   // The doctor at this laptop (day accounts are shared): added to the doctors who saved these notes.
-  const initials = readDoctorInitials(req.body.doctor_initials);
-  if (initials.error) return res.status(400).json({ error: initials.error });
+  const doctor = readDoctorName(req.body.doctor_name);
+  if (doctor.error) return res.status(400).json({ error: doctor.error });
   const conditionsProvided = Object.prototype.hasOwnProperty.call(req.body, 'condition_categories');
   const last_updated_by = req.user.id;
 
@@ -1015,7 +1014,7 @@ router.post('/consultation/:visit_id', authenticateToken, async (req, res) => {
       prescription,
       condition_categories,
       require_referral,
-      doctor_initials,
+      doctor_names,
       last_updated_by
     )
     VALUES ($1, $2, $3, $5::text[], EXISTS (SELECT 1 FROM referral WHERE visit_id = $1),
@@ -1023,8 +1022,8 @@ router.post('/consultation/:visit_id', authenticateToken, async (req, res) => {
     ON CONFLICT (visit_id) DO UPDATE SET
       notes = EXCLUDED.notes,
       condition_categories = CASE WHEN $6::boolean THEN EXCLUDED.condition_categories ELSE consultation.condition_categories END,
-      doctor_initials = CASE WHEN $7::text IS NULL OR $7::text = ANY(consultation.doctor_initials)
-        THEN consultation.doctor_initials ELSE array_append(consultation.doctor_initials, $7::text) END,
+      doctor_names = CASE WHEN $7::text IS NULL OR $7::text = ANY(consultation.doctor_names)
+        THEN consultation.doctor_names ELSE array_append(consultation.doctor_names, $7::text) END,
       prescription = EXCLUDED.prescription,
       require_referral = EXCLUDED.require_referral,
       last_updated_by = EXCLUDED.last_updated_by,
@@ -1041,7 +1040,7 @@ router.post('/consultation/:visit_id', authenticateToken, async (req, res) => {
       last_updated_by,
       req.body.condition_categories ?? null,
       conditionsProvided,
-      initials.value,
+      doctor.value,
     ]);
 
     if (rows.length === 0) {
@@ -1167,7 +1166,7 @@ router.get("/summary/:visit_id", authenticateToken, async (req, res) => {
     const { rows } = await db.query(`
       SELECT
         (SELECT json_build_object('notes', c.notes, 'condition_categories', c.condition_categories,
-                'doctor_initials', c.doctor_initials, 'updated_at', c.last_updated_at)
+                'doctor_names', c.doctor_names, 'updated_at', c.last_updated_at)
            FROM consultation c WHERE c.visit_id = v.id) AS consultation,
         (SELECT json_build_object('referral_type', r.referral_type, 'referral_date', TO_CHAR(r.referral_date, 'YYYY-MM-DD'),
                 'illness', r.illness, 'duration', r.duration, 'reason', r.reason, 'doctor_name', r.doctor_name)

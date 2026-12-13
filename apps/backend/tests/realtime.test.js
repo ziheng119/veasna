@@ -263,19 +263,19 @@ describe('Live updates with ALLOW_LAN_ORIGINS', () => {
     const [[first]] = await Promise.all([event(usher, 'patients:open'), event(doctor, 'patients:open')]);
     expect(first).toEqual([]);
     let seen = event(usher, 'patients:open');
-    doctor.emit('patient:open', { visitId: 7, station: 'consultation', initials: ' lhy ' });
-    expect((await seen)[0]).toEqual([{ visitId: 7, station: 'consultation', initials: 'LHY' }]);
-    // Opening another patient replaces the first; bad initials are dropped, not the patient.
+    doctor.emit('patient:open', { visitId: 7, station: 'consultation', doctor: ' Dr Lim  Huai Yang ' });
+    expect((await seen)[0]).toEqual([{ visitId: 7, station: 'consultation', doctor: 'Dr Lim Huai Yang' }]);
+    // Opening another patient replaces the first; a bad name is dropped, not the patient.
     seen = event(usher, 'patients:open');
-    doctor.emit('patient:open', { visitId: 8, station: 'dental', initials: '<b>' });
-    expect((await seen)[0]).toEqual([{ visitId: 8, station: 'dental', initials: null }]);
+    doctor.emit('patient:open', { visitId: 8, station: 'dental', doctor: 'x'.repeat(101) });
+    expect((await seen)[0]).toEqual([{ visitId: 8, station: 'dental', doctor: null }]);
     seen = event(usher, 'patients:open');
     doctor.disconnect();
     expect((await seen)[0]).toEqual([]);
   });
 
-  test('only a visit id, a known station and initials are kept', () => {
-    expect(readOpenPatient({ visitId: '9', station: 'seva', name: 'Patient' })).toEqual({ visitId: 9, station: 'seva', initials: null });
+  test("only a visit id, a known station and the doctor's name are kept", () => {
+    expect(readOpenPatient({ visitId: '9', station: 'seva', name: 'Patient' })).toEqual({ visitId: 9, station: 'seva', doctor: null });
     for (const bad of [null, {}, { visitId: 0, station: 'seva' }, { visitId: 9, station: 'kitchen' }]) expect(readOpenPatient(bad)).toBeNull();
   });
 

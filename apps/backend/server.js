@@ -169,7 +169,7 @@ const SCHEMA_STEPS = [
   schema.ensureWithFamily,
   schema.ensureDrugUnits,
   schema.ensureAtRiskCard,
-  schema.ensureDoctorInitials,
+  schema.ensureDoctorNames,
 ];
 
 // A standalone host may start this service before PostgreSQL is accepting connections.

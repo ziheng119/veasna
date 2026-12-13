@@ -243,25 +243,25 @@ const db = require("../config/db");
       expect((await save({ diagnosis: "Myopia", refer_optician: false })).status).toBe(200);
       expect((await get()).refer_optician).toBe(false);
     });
-    test("Consult notes keep every doctor who saved them, by the initials each laptop sends", async () => {
+    test("Consult notes keep every doctor who saved them, by the name each laptop sends", async () => {
       await client.query("TRUNCATE consultation");
       const save = (body) => request(app).post("/visits/consultation/1").set("Authorization", "Bearer " + token("admin")).send(body);
-      const initials = async () => (await client.query("SELECT doctor_initials FROM consultation WHERE visit_id = 1")).rows[0].doctor_initials;
-      // Notes saved without initials (an older app, or Patient Details) keep none.
+      const doctors = async () => (await client.query("SELECT doctor_names FROM consultation WHERE visit_id = 1")).rows[0].doctor_names;
+      // Notes saved without a doctor (an older app, or Patient Details) keep none.
       expect((await save({ notes: "Cough" })).status).toBe(200);
-      expect(await initials()).toEqual([]);
-      expect((await save({ notes: "Cough, 2 weeks", doctor_initials: " lhy " })).status).toBe(200);
-      expect(await initials()).toEqual(["LHY"]);
+      expect(await doctors()).toEqual([]);
+      expect((await save({ notes: "Cough, 2 weeks", doctor_name: " Dr Lim  Huai Yang " })).status).toBe(200);
+      expect(await doctors()).toEqual(["Dr Lim Huai Yang"]);
       // Autosaves from the same laptop add nothing; a second doctor is added after the first.
-      expect((await save({ notes: "Cough, 2 weeks.", doctor_initials: "LHY" })).status).toBe(200);
-      expect((await save({ notes: "Cough, 2 weeks. Chest clear.", doctor_initials: "ab" })).status).toBe(200);
-      expect((await save({ notes: "Cough, 2 weeks. Chest clear.", doctor_initials: "LHY" })).status).toBe(200);
-      expect(await initials()).toEqual(["LHY", "AB"]);
-      // A save without initials leaves them as they are.
+      expect((await save({ notes: "Cough, 2 weeks.", doctor_name: "Dr Lim Huai Yang" })).status).toBe(200);
+      expect((await save({ notes: "Cough, 2 weeks. Chest clear.", doctor_name: "Dr Nadia Wong" })).status).toBe(200);
+      expect((await save({ notes: "Cough, 2 weeks. Chest clear.", doctor_name: "Dr Lim Huai Yang" })).status).toBe(200);
+      expect(await doctors()).toEqual(["Dr Lim Huai Yang", "Dr Nadia Wong"]);
+      // A save without a doctor leaves them as they are.
       expect((await save({ notes: "Edited on Patient Details" })).status).toBe(200);
-      expect(await initials()).toEqual(["LHY", "AB"]);
-      expect((await save({ notes: "x", doctor_initials: "<script>" })).status).toBe(400);
-      expect((await save({ notes: "x", doctor_initials: "ABCDEFGHIJK" })).status).toBe(400);
+      expect(await doctors()).toEqual(["Dr Lim Huai Yang", "Dr Nadia Wong"]);
+      expect((await save({ notes: "x", doctor_name: 5 })).status).toBe(400);
+      expect((await save({ notes: "x", doctor_name: "x".repeat(101) })).status).toBe(400);
     });
     test("the visit summary returns what each station saved, read-only, in one request", async () => {
       await client.query(`TRUNCATE consultation, physiotherapy, dental, seva, referral CASCADE;
@@ -273,8 +273,8 @@ const db = require("../config/db");
       expect(empty.status).toBe(200);
       expect(empty.body).toEqual({ consultation: null, referral: null, physiotherapy: null, dental: null, seva: null, prescriptions: [] });
       await client.query(`
-        INSERT INTO consultation (visit_id, notes, prescription, condition_categories, doctor_initials, last_updated_by)
-          VALUES (1, 'Back pain', '', '{musculoskeletal}', '{LHY}', 2);
+        INSERT INTO consultation (visit_id, notes, prescription, condition_categories, doctor_names, last_updated_by)
+          VALUES (1, 'Back pain', '', '{musculoskeletal}', '{"Dr Lim Huai Yang"}', 2);
         INSERT INTO physiotherapy (visit_id, notes, last_updated_by) VALUES (1, 'Stretches given', 2);
         INSERT INTO painpoints (physiotherapy_id, x_coord, y_coord, last_updated_by)
           SELECT id, 10, 20, 2 FROM physiotherapy WHERE visit_id = 1;
@@ -283,7 +283,7 @@ const db = require("../config/db");
           (1, 'Paracetamol 500mg', 20, 'pills', '2 tablets 3 times a day', 'dispensed'),
           (1, 'Ibuprofen 400mg', 10, 'pills', '', 'cancelled');`);
       const { body } = await get();
-      expect(body.consultation).toMatchObject({ notes: "Back pain", condition_categories: ["musculoskeletal"], doctor_initials: ["LHY"] });
+      expect(body.consultation).toMatchObject({ notes: "Back pain", condition_categories: ["musculoskeletal"], doctor_names: ["Dr Lim Huai Yang"] });
       expect(body.physiotherapy).toMatchObject({ notes: "Stretches given", painpoints: 1 });
       expect(body.dental).toMatchObject({ notes: "Caries 36", referral_needed: true });
       // Cancelled prescriptions are left out.

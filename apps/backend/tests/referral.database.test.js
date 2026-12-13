@@ -27,7 +27,7 @@ const db = require('../config/db');
       CREATE TEMP TABLE visits (id INT PRIMARY KEY, with_family_at TEXT, with_family_since TIMESTAMP, visit_date DATE DEFAULT '2026-10-20');
       INSERT INTO visits VALUES (1);
       CREATE TEMP TABLE visit_stations (visit_id INT, station TEXT, completed_at TIMESTAMP);
-      CREATE TEMP TABLE consultation (id SERIAL, visit_id INT UNIQUE, notes TEXT, condition_categories TEXT[], prescription TEXT, require_referral BOOLEAN, doctor_initials TEXT[] NOT NULL DEFAULT '{}', last_updated_by INT, last_updated_at TIMESTAMP DEFAULT NOW(), created_at TIMESTAMP DEFAULT NOW());
+      CREATE TEMP TABLE consultation (id SERIAL, visit_id INT UNIQUE, notes TEXT, condition_categories TEXT[], prescription TEXT, require_referral BOOLEAN, doctor_names TEXT[] NOT NULL DEFAULT '{}', last_updated_by INT, last_updated_at TIMESTAMP DEFAULT NOW(), created_at TIMESTAMP DEFAULT NOW());
       CREATE TEMP TABLE hef (visit_id INT PRIMARY KEY, has_hef BOOLEAN, has_nssf BOOLEAN, has_at_risk_card BOOLEAN, last_updated_at TIMESTAMP DEFAULT NOW());
     `);
     const setup = fs.readFileSync(path.join(__dirname, '../db_setup.sql'), 'utf8');

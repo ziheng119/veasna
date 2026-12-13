@@ -1,16 +1,16 @@
 const { Server } = require('socket.io');
 const jwt = require('jsonwebtoken');
 const { STATIONS } = require('./utils/stations');
-const { readDoctorInitials } = require('./utils/doctorInitials');
+const { readDoctorName } = require('./utils/consultDoctor');
 
-// A patient open on a station page: { visitId, station, initials } (the doctor's initials at Consult,
-// else null), or null when that device has none open. Anything else is ignored.
+// A patient open on a station page: { visitId, station, doctor } (the doctor's name at Consult, else
+// null), or null when that device has none open. Anything else is ignored.
 function readOpenPatient(payload) {
   if (!payload || typeof payload !== 'object') return null;
   const visitId = Number(payload.visitId);
   if (!Number.isSafeInteger(visitId) || visitId <= 0 || !STATIONS.includes(payload.station)) return null;
-  const initials = readDoctorInitials(payload.initials);
-  return { visitId, station: payload.station, initials: initials.error ? null : initials.value };
+  const doctor = readDoctorName(payload.doctor);
+  return { visitId, station: payload.station, doctor: doctor.error ? null : doctor.value };
 }
 
 // Notifications invalidate lists and open forms; patient data stays behind the existing REST API.
