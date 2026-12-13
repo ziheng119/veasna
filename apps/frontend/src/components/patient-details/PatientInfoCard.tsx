@@ -54,7 +54,7 @@ export default function PatientInfoCard({ patient, canEdit, onSaved, onStale }: 
   const fields: FieldSpec<PatientDraft>[] = [
     { key: "english_name", label: "English Name", kind: "text" },
     { key: "khmer_name", label: "Khmer Name", kind: "text" },
-    { key: "date_of_birth", label: "Date of Birth", kind: "date" },
+    { key: "date_of_birth", label: "Date of Birth", kind: "birthDate" },
     { key: "sex", label: "Sex", kind: "select", options: SEX_OPTIONS },
     { key: "phone_number", label: "Phone Number", kind: "text" },
     { key: "address", label: "Address", kind: "textarea", wide: true },
@@ -104,7 +104,7 @@ export default function PatientInfoCard({ patient, canEdit, onSaved, onStale }: 
           ]}
           validate={(d) => {
             if (!d.english_name.trim()) return "English name is required.";
-            if (!d.date_of_birth) return "Date of birth is required.";
+            if (!d.date_of_birth) return "Date of birth is required, as a whole date: DD/MM/YYYY.";
             if (!d.sex) return "Sex is required.";
             return null;
           }}

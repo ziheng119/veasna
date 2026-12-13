@@ -29,6 +29,7 @@ import { PageCard } from "../shared/PageCard";
 import { ExistingPatientDialog } from "./ExistingPatientDialog";
 import { useFormOptions } from "@/stores/useFormOptionsStore";
 import FilteredInput from "../shared/FilteredInput";
+import DateOfBirthInput from "../shared/DateOfBirthInput";
 import { generateFaceId } from "@/lib/faceId";
 import { REGISTRATION_ROUTE, stationLabel } from "@/constants/stations";
 import { useRealtimeStore } from "@/stores/useRealtimeStore";
@@ -50,7 +51,7 @@ const inRange = (value: number, min: number, max: number) => Number.isFinite(val
 
 // The control the cursor goes to when a field has a problem.
 const FIELD_FOCUS: Record<string, string> = {
-  english_name: "#englishName", sex: "#sex", height: "#height", weight: "#weight", bmi: "#height",
+  english_name: "#englishName", sex: "#sex", date_of_birth: "#dateOfBirth", height: "#height", weight: "#weight", bmi: "#height",
   bp_systolic: "#systolic", bp_diastolic: "#diastolic", temperature: "#temperature",
   has_at_risk_card: "#at-risk-yes", has_hef: "#has-yes", has_nssf: "#nssf-yes",
 };
@@ -85,6 +86,7 @@ interface PatientFormProps {
 type FormErrors = {
     english_name?: string;
     sex?: string;
+    date_of_birth?: string;
     height?: string;
     weight?: string;
     bmi?: string;
@@ -144,6 +146,8 @@ export function PatientForm({ existingPatients, onSubmit }: PatientFormProps) {
     const [noMatchFor, setNoMatchFor] = useState<string | null>(null);
     const [submitError, setSubmitError] = useState<string | null>(null);
     const [nextQueueNo, setNextQueueNo] = useState("");
+    // The problem with a date of birth being typed (unfinished or not a real date), or null.
+    const [dobError, setDobError] = useState<string | null>(null);
 
     const previewRequest = useRef<AbortController | null>(null);
     // Sent with the registration and again if Submit is pressed after a failure: when the host had
@@ -283,7 +287,7 @@ export function PatientForm({ existingPatients, onSubmit }: PatientFormProps) {
 
     // Which errors belong to which tab, so each tab can show that it has some.
     const TAB_FIELDS: Record<string, (keyof FormErrors)[]> = {
-      "patient-info": ["english_name", "sex"],
+      "patient-info": ["english_name", "sex", "date_of_birth"],
       vitals: ["height", "weight", "bmi", "bp_systolic", "bp_diastolic", "temperature"],
       hef: ["has_at_risk_card", "has_hef", "has_nssf"],
     };
@@ -301,6 +305,8 @@ export function PatientForm({ existingPatients, onSubmit }: PatientFormProps) {
 
       if (!englishName) nextErrors.english_name = "English name is required.";
       if (!patientInfo.sex) nextErrors.sex = "Sex is required.";
+      // Optional, but what is typed must be a whole, real date.
+      if (dobError) nextErrors.date_of_birth = dobError;
 
       if (!inRange(height, ...VITAL_LIMITS.height)) nextErrors.height = "Enter a height between 30 and 250 cm.";
       if (!inRange(weight, ...VITAL_LIMITS.weight)) nextErrors.weight = "Enter a weight between 1 and 300 kg.";
@@ -672,11 +678,15 @@ export function PatientForm({ existingPatients, onSubmit }: PatientFormProps) {
                 <div className="grid grid-cols-3 gap-4">
                   <div>
                     <Label htmlFor="dateOfBirth">Date of Birth</Label>
-                    <Input
+                    <DateOfBirthInput
                       id="dateOfBirth"
-                      type="date"
-                      value={patientInfo.date_of_birth}
-                      onChange={(e) => setPatientInfo(prev => ({ ...prev, date_of_birth: e.target.value }))}
+                      value={patientInfo.date_of_birth ?? ""}
+                      onChange={(date_of_birth) => {
+                        setPatientInfo(prev => prev.date_of_birth === date_of_birth ? prev : { ...prev, date_of_birth });
+                        clearFieldError("date_of_birth");
+                      }}
+                      onErrorChange={setDobError}
+                      showError={!!errors.date_of_birth}
                       className="mt-2"
                     />
                   </div>
