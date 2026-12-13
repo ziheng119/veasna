@@ -53,8 +53,10 @@ export function FullSearchBar({ placeholder, onSearchChange }: FullSearchBarProp
                     onClick={handleClear}
                     className='ml-2 p-1 rounded-full hover:bg-accent transition-colors duration-150'
                     type='button'
+                    aria-label='Clear search'
+                    title='Clear search'
                 >
-                    <CrossIcon className='h-4 w-4 text-muted-foreground hover:text-foreground' />
+                    <CrossIcon aria-hidden='true' className='h-4 w-4 text-muted-foreground hover:text-foreground' />
                 </button>
 
             </div>
