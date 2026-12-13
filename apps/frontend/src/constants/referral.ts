@@ -23,5 +23,9 @@ export function formatReferralDay(isoDate: string): string {
   return `${Number(match[3])} ${MONTHS[Number(match[2]) - 1]} ${match[1]}`;
 }
 
-// The longest "Reason for referral" that still keeps the printed letter on one A4 page.
-export const MAX_REFERRAL_REASON = 400;
+// The longest "Reason for referral" that still keeps the printed letter on one A4 page. Measured on
+// 13 Dec 2026 by printing a letter with every field filled (long names and address, two hospitals,
+// unsigned) and a reason in paragraphs: 1,340 characters fit, so 1,200 leaves room for a few more
+// line breaks. Many short lines (a list) take more room than their characters; such a letter grows
+// onto a second page rather than being cut off.
+export const MAX_REFERRAL_REASON = 1200;
