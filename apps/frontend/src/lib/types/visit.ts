@@ -96,6 +96,9 @@ export interface VisitVitals {
     below_3rd_percentile: boolean;
     bp_systolic: number;
     bp_diastolic: number;
+    // The second reading, taken when the first is high; null when not taken.
+    bp_systolic_2?: number | null;
+    bp_diastolic_2?: number | null;
     temperature: string | number;
     notes: string | null;
 }

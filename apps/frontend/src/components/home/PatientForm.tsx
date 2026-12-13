@@ -36,6 +36,7 @@ import { useRealtimeStore } from "@/stores/useRealtimeStore";
 import { TB_MIN_RED_FLAGS, TB_STATIONS, meetsTbThreshold, tbObservedHint } from "@/constants/tb";
 import { ShieldAlert } from "lucide-react";
 import { useNewFormDraft } from "@/hooks/useNewFormDraft";
+import { HIGH_BP, isHighBp } from "@/lib/bloodPressure";
 import { newRecordDraftKey } from "@/lib/drafts";
 import { LiveRecordNotice } from "../shared/LiveRecord";
 
@@ -52,7 +53,8 @@ const inRange = (value: number, min: number, max: number) => Number.isFinite(val
 // The control the cursor goes to when a field has a problem.
 const FIELD_FOCUS: Record<string, string> = {
   english_name: "#englishName", sex: "#sex", date_of_birth: "#dateOfBirth", height: "#height", weight: "#weight", bmi: "#height",
-  bp_systolic: "#systolic", bp_diastolic: "#diastolic", temperature: "#temperature",
+  bp_systolic: "#systolic", bp_diastolic: "#diastolic", bp_systolic_2: "#systolic2", bp_diastolic_2: "#diastolic2",
+  temperature: "#temperature",
   has_at_risk_card: "#at-risk-yes", has_hef: "#has-yes", has_nssf: "#nssf-yes",
 };
 
@@ -92,6 +94,8 @@ type FormErrors = {
     bmi?: string;
     bp_systolic?: string;
     bp_diastolic?: string;
+    bp_systolic_2?: string;
+    bp_diastolic_2?: string;
     temperature?: string;
     has_at_risk_card?: string;
     has_hef?: string;
@@ -118,6 +122,8 @@ const emptyVitals: Vitals = {
     category: "",
     bp_systolic: "",
     bp_diastolic: "",
+    bp_systolic_2: "",
+    bp_diastolic_2: "",
     temperature: "",
     notes: ""
 };
@@ -213,6 +219,16 @@ export function PatientForm({ existingPatients, onSubmit }: PatientFormProps) {
     const [highlightedIndex, setHighlightedIndex] = useState(-1);
 
     const [vitals, setVitals] = useState<Vitals>(emptyVitals);
+    // "Add second reading" was pressed. The second reading is only offered, checked and sent while
+    // the first is high; lowering the first hides it, and it is not saved.
+    const [secondBpOpen, setSecondBpOpen] = useState(false);
+    const firstBpHigh = isHighBp({ systolic: vitals.bp_systolic, diastolic: vitals.bp_diastolic });
+    const secondBpTyped = Boolean(vitals.bp_systolic_2?.trim() || vitals.bp_diastolic_2?.trim());
+    const showSecondBp = firstBpHigh && (secondBpOpen || secondBpTyped);
+    // Pressing "Add second reading" puts the cursor in its first box.
+    useEffect(() => {
+      if (secondBpOpen) document.querySelector<HTMLElement>("#systolic2")?.focus();
+    }, [secondBpOpen]);
 
     const [hef, setHEF] = useState<HEF>(emptyHef);
 
@@ -238,7 +254,9 @@ export function PatientForm({ existingPatients, onSubmit }: PatientFormProps) {
     const fillForm = (values: typeof draftValues) => {
       setPatientInfo(values.patientInfo);
       setLinkedPatient(values.linkedPatient);
-      setVitals(values.vitals);
+      // Drafts kept before the second blood pressure reading was added lack it.
+      setVitals({ ...emptyVitals, ...values.vitals });
+      setSecondBpOpen(false);
       // Drafts kept before the NSSF questions were added lack them.
       setHEF({ ...emptyHef, ...values.hef });
       setStickerColour(values.stickerColour);
@@ -288,7 +306,7 @@ export function PatientForm({ existingPatients, onSubmit }: PatientFormProps) {
     // Which errors belong to which tab, so each tab can show that it has some.
     const TAB_FIELDS: Record<string, (keyof FormErrors)[]> = {
       "patient-info": ["english_name", "sex", "date_of_birth"],
-      vitals: ["height", "weight", "bmi", "bp_systolic", "bp_diastolic", "temperature"],
+      vitals: ["height", "weight", "bmi", "bp_systolic", "bp_diastolic", "bp_systolic_2", "bp_diastolic_2", "temperature"],
       hef: ["has_at_risk_card", "has_hef", "has_nssf"],
     };
     const tabHasErrors = (tab: string) => TAB_FIELDS[tab].some((field) => errors[field]);
@@ -314,6 +332,12 @@ export function PatientForm({ existingPatients, onSubmit }: PatientFormProps) {
       if (!nextErrors.height && !nextErrors.weight && (!Number.isFinite(bmi) || bmi <= 0)) nextErrors.bmi = "Enter height and weight to calculate BMI.";
       if (!Number.isInteger(bpSystolic) || !inRange(bpSystolic, ...VITAL_LIMITS.bp_systolic)) nextErrors.bp_systolic = "Enter a systolic pressure between 50 and 300.";
       if (!Number.isInteger(bpDiastolic) || !inRange(bpDiastolic, ...VITAL_LIMITS.bp_diastolic)) nextErrors.bp_diastolic = "Enter a diastolic pressure between 20 and 200.";
+      if (showSecondBp) {
+        const systolic2 = Number(vitals.bp_systolic_2 || NaN);
+        const diastolic2 = Number(vitals.bp_diastolic_2 || NaN);
+        if (!Number.isInteger(systolic2) || !inRange(systolic2, ...VITAL_LIMITS.bp_systolic)) nextErrors.bp_systolic_2 = "Enter a second systolic pressure between 50 and 300, or remove the second reading.";
+        if (!Number.isInteger(diastolic2) || !inRange(diastolic2, ...VITAL_LIMITS.bp_diastolic)) nextErrors.bp_diastolic_2 = "Enter a second diastolic pressure between 20 and 200, or remove the second reading.";
+      }
       if (!inRange(temperature, ...VITAL_LIMITS.temperature)) nextErrors.temperature = "Enter a temperature between 30 and 45 °C.";
 
       if (!hef.has_at_risk_card) nextErrors.has_at_risk_card = "Please select Yes or No.";
@@ -450,7 +474,8 @@ export function PatientForm({ existingPatients, onSubmit }: PatientFormProps) {
           const newQueuedPatient = await createVisit(
             {
               patientInfo: completePatientInfo,
-              vitals,
+              // The second reading only goes with a high first reading.
+              vitals: showSecondBp ? vitals : { ...vitals, bp_systolic_2: "", bp_diastolic_2: "" },
               hef,
               // Every patient goes to Triage, which chooses their other stations. The server also
               // queues a TB patient only at Consult.
@@ -865,6 +890,69 @@ export function PatientForm({ existingPatients, onSubmit }: PatientFormProps) {
                     <FieldError field="bp_diastolic" message={errors.bp_diastolic} />
                   </div>
                 </div>
+
+                {/* A high reading is measured again to confirm it. */}
+                {firstBpHigh && !showSecondBp && (
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-md border border-warning-line bg-warning-soft px-3 py-2">
+                    <p className="text-sm text-warning-ink">
+                      High reading ({HIGH_BP.systolic}/{HIGH_BP.diastolic} or above). Measure again to confirm it.
+                    </p>
+                    <Button type="button" variant="outline" size="sm" onClick={() => setSecondBpOpen(true)}>
+                      Add second reading
+                    </Button>
+                  </div>
+                )}
+                {showSecondBp && (
+                  <div role="group" aria-labelledby="second-bp-title" className="space-y-2">
+                    <div className="flex items-center justify-between gap-4">
+                      <p id="second-bp-title" className="text-sm font-medium">Second blood pressure reading</p>
+                      <Button type="button" variant="ghost" size="sm" onClick={() => {
+                        setSecondBpOpen(false);
+                        setVitals(prev => ({ ...prev, bp_systolic_2: "", bp_diastolic_2: "" }));
+                        clearFieldError("bp_systolic_2");
+                        clearFieldError("bp_diastolic_2");
+                      }}>
+                        Remove second reading
+                      </Button>
+                    </div>
+                    <div className="grid grid-cols-2 gap-4">
+                      <div>
+                        <Label htmlFor="systolic2">Second reading, systolic</Label>
+                        <FilteredInput
+                          id="systolic2"
+                          format="wholeNumber"
+                          value={vitals.bp_systolic_2 ?? ""}
+                          aria-invalid={!!errors.bp_systolic_2} aria-describedby={errors.bp_systolic_2 ? errorId("bp_systolic_2") : undefined}
+                          onValueChange={(bp_systolic_2) => {
+                            setVitals(prev => ({ ...prev, bp_systolic_2 }));
+                            clearFieldError("bp_systolic_2");
+                          }}
+                          onBlur={() => checkVital("bp_systolic_2", vitals.bp_systolic_2 ?? "")}
+                          placeholder="Systolic"
+                          className="mt-2"
+                        />
+                        <FieldError field="bp_systolic_2" message={errors.bp_systolic_2} />
+                      </div>
+                      <div>
+                        <Label htmlFor="diastolic2">Second reading, diastolic</Label>
+                        <FilteredInput
+                          id="diastolic2"
+                          format="wholeNumber"
+                          value={vitals.bp_diastolic_2 ?? ""}
+                          aria-invalid={!!errors.bp_diastolic_2} aria-describedby={errors.bp_diastolic_2 ? errorId("bp_diastolic_2") : undefined}
+                          onValueChange={(bp_diastolic_2) => {
+                            setVitals(prev => ({ ...prev, bp_diastolic_2 }));
+                            clearFieldError("bp_diastolic_2");
+                          }}
+                          onBlur={() => checkVital("bp_diastolic_2", vitals.bp_diastolic_2 ?? "")}
+                          placeholder="Diastolic"
+                          className="mt-2"
+                        />
+                        <FieldError field="bp_diastolic_2" message={errors.bp_diastolic_2} />
+                      </div>
+                    </div>
+                  </div>
+                )}
     
                 <div>
                   <Label htmlFor="temperature">Temperature (°C) *</Label>

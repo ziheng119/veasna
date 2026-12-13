@@ -73,6 +73,7 @@ Registers a visit, creating the patient if needed, in one transaction. This is w
 ```
 
 - For an existing patient, send `patientInfo.id`. Otherwise `english_name` and `sex` (`M`/`F`) are required.
+- `vitals.bp_systolic_2` and `vitals.bp_diastolic_2` are an optional second blood pressure reading. Send both or neither, and only when the first reading is high (140 systolic or 90 diastolic or above); otherwise `400`.
 - `patientInfo.nid` is optional: the Cambodian National Identity Card number, free text up to 50 characters, trimmed; blank is not given, longer is `400`. For a returning patient a blank NID keeps the saved one. Not unique, so records from different hosts merge cleanly (migration `034_patient_nid.sql`). Returned by `GET patient/{id}`, `GET patients`, `GET patients/lookup` and the patient export.
 - The queue number is always the next one for today, assigned under the queue lock so devices registering at once get different numbers. A `visit.queue_no` in the body (sent by older apps) is ignored. The visit date is always the host's today.
 - `hef.has_nssf` and `hef.uses_hef_nssf` are `"yes"` or `"no"` (`400` otherwise). Left out, by an older app, they are saved as `null` (not asked).
@@ -126,7 +127,7 @@ The station `POST` endpoints are the same upserts the station pages use. They cr
 Body: any of `queue_no` (letters and digits, e.g. `12`, `12A` or `A12`), `visit_date` (`YYYY-MM-DD`) and `sticker_colour`; omitted fields keep their value. Returns `409` if the queue number is already used on that date. A changed number or date is checked against that date's sequence, leaving this visit out, by the same rule as `POST visits`; an unchanged number is not re-checked. This replaces the old route of the same path, which wrote to a column that does not exist.
 
 **PUT** `visits/{visitId}/vitals`
-Body: `vitals` (`height`, `weight`, `bmi`, `below_3rd_percentile`, `bp_systolic`, `bp_diastolic`, `temperature`, `notes`, validated like registration), `hef` (`has_hef` as a boolean, `notes`; `has_at_risk_card`, `know_of_hef` (no longer asked), `has_nssf` and `uses_hef_nssf` as `true`, `false` or `null` for not asked, kept when left out), or both. A missing record is created.
+Body: `vitals` (`height`, `weight`, `bmi`, `below_3rd_percentile`, `bp_systolic`, `bp_diastolic`, optional `bp_systolic_2` and `bp_diastolic_2`, `temperature`, `notes`, validated like registration), `hef` (`has_hef` as a boolean, `notes`; `has_at_risk_card`, `know_of_hef` (no longer asked), `has_nssf` and `uses_hef_nssf` as `true`, `false` or `null` for not asked, kept when left out), or both. A missing record is created.
 
 **PUT** `visits/{visitId}/tb`
 Body: any of `red_flags`, `flag_notes`, `doctor_notes` and `status` (`suspected`, `tb_likely`, `cleared` or `observed`). Everything can be corrected at any time; `cleared` removes the red TB marker from the queues. A first status change recorded here sets `reviewed_by` and `reviewed_at`. If the red flags or status change and the visit stays flagged, it needs 3 or more red flags (`400` otherwise); an older flag with fewer can still have its notes corrected. Returns `404` if the visit was never flagged for TB.

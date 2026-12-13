@@ -428,7 +428,18 @@ function ensureDoctorNames() {
   return doctorNamesPromise;
 }
 
+// vitals.bp_systolic_2 / bp_diastolic_2: the optional second blood pressure reading.
+let secondBpPromise;
+function ensureSecondBpReading() {
+  if (!secondBpPromise) {
+    secondBpPromise = runMigration('042_second_bp_reading.sql')
+      .catch(err => { secondBpPromise = null; throw err; });
+  }
+  return secondBpPromise;
+}
+
 module.exports = {
+  ensureSecondBpReading,
   ensureDoctorNames,
   ensureAtRiskCard,
   ensureDrugUnits,

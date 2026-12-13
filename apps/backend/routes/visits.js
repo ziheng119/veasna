@@ -303,8 +303,9 @@ router.post('/', authenticateToken, requireRole(['any']), async (req, res) => {
 
         // Step 3: Insert into vitals table
         const vitalsQuery = `
-            INSERT INTO vitals (visit_id, height, weight, bmi, below_3rd_percentile, bp_systolic, bp_diastolic, temperature, notes, last_updated_by)
-            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10);
+            INSERT INTO vitals (visit_id, height, weight, bmi, below_3rd_percentile, bp_systolic, bp_diastolic, temperature, notes, last_updated_by,
+                bp_systolic_2, bp_diastolic_2)
+            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12);
         `;
         const v = normalizedVitals.values;
         const vitalsValues = [
@@ -317,7 +318,9 @@ router.post('/', authenticateToken, requireRole(['any']), async (req, res) => {
             v.bp_diastolic,
             v.temperature,
             v.notes,
-            last_updated_by
+            last_updated_by,
+            v.bp_systolic_2,
+            v.bp_diastolic_2
         ];
         await client.query(vitalsQuery, vitalsValues);
 

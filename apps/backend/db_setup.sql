@@ -184,11 +184,15 @@ CREATE TABLE vitals (
     below_3rd_percentile BOOLEAN NOT NULL,
     bp_systolic INT NOT NULL,
     bp_diastolic INT NOT NULL,
+    -- Optional second reading, taken when the first is high (migration 042). Both or neither.
+    bp_systolic_2 INT,
+    bp_diastolic_2 INT,
     temperature NUMERIC NOT NULL,
     notes TEXT DEFAULT '',
     last_updated_at TIMESTAMP NOT NULL DEFAULT NOW(),
     last_updated_by INT NOT NULL REFERENCES users(id) ON UPDATE CASCADE,
-    created_at TIMESTAMP DEFAULT NOW()
+    created_at TIMESTAMP DEFAULT NOW(),
+    CONSTRAINT vitals_second_bp_pair_check CHECK ((bp_systolic_2 IS NULL) = (bp_diastolic_2 IS NULL))
 );
 
 -- HEF

@@ -146,7 +146,7 @@ router.put('/:visitId', ...editors, async (req, res) => {
 
 // PUT /api/visits/:visitId/vitals
 // Body: { vitals?: { height, weight, bmi, below_3rd_percentile, bp_systolic, bp_diastolic,
-//         temperature, notes }, hef?: { has_hef, has_at_risk_card?, know_of_hef?, has_nssf?, uses_hef_nssf?, notes } }
+//         bp_systolic_2?, bp_diastolic_2?, temperature, notes }, hef?: { has_hef, has_at_risk_card?, know_of_hef?, has_nssf?, uses_hef_nssf?, notes } }
 // Either section may be sent alone. A missing row is created, so a visit can be backfilled.
 // has_at_risk_card, know_of_hef (no longer asked), has_nssf and uses_hef_nssf are true, false or null
 // (not asked); left out, they keep their value.
@@ -176,17 +176,19 @@ router.put('/:visitId/vitals', ...editors, async (req, res) => {
     if (normalizedVitals) {
       const v = normalizedVitals.values;
       const { rows } = await client.query(
-        `INSERT INTO vitals (visit_id, height, weight, bmi, below_3rd_percentile, bp_systolic, bp_diastolic, temperature, notes, last_updated_by)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+        `INSERT INTO vitals (visit_id, height, weight, bmi, below_3rd_percentile, bp_systolic, bp_diastolic, temperature, notes, last_updated_by,
+           bp_systolic_2, bp_diastolic_2)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
          ON CONFLICT (visit_id) DO UPDATE SET
            height = EXCLUDED.height, weight = EXCLUDED.weight, bmi = EXCLUDED.bmi,
            below_3rd_percentile = EXCLUDED.below_3rd_percentile,
            bp_systolic = EXCLUDED.bp_systolic, bp_diastolic = EXCLUDED.bp_diastolic,
+           bp_systolic_2 = EXCLUDED.bp_systolic_2, bp_diastolic_2 = EXCLUDED.bp_diastolic_2,
            temperature = EXCLUDED.temperature, notes = EXCLUDED.notes,
            last_updated_by = EXCLUDED.last_updated_by, last_updated_at = NOW()
          RETURNING *`,
         [visitId, v.height, v.weight, v.bmi, v.below_3rd_percentile, v.bp_systolic, v.bp_diastolic,
-          v.temperature, textOrEmpty(v.notes), req.user.id]
+          v.temperature, textOrEmpty(v.notes), req.user.id, v.bp_systolic_2, v.bp_diastolic_2]
       );
       body.vitals = rows[0];
     }
