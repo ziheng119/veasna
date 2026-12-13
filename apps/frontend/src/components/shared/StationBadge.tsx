@@ -56,7 +56,8 @@ export function StationTitle({ station, mark = true, children }: { station: Stat
   );
 }
 
-/** Pill naming the station a patient is waiting at; "All done" when no station is left. */
+/** Pill naming the station a patient is waiting at; "All done" when no station is left. It stays on
+ *  one line unless `className` lets it shrink (e.g. "shrink"), and then the name wraps beside the icon. */
 export default function StationBadge({ station, className }: { station: StationId | null | undefined; className?: string }) {
   const Icon = station ? STATION_ICONS[station] : null;
   return (
@@ -67,8 +68,8 @@ export default function StationBadge({ station, className }: { station: StationI
         className,
       )}
     >
-      {Icon && <Icon className="size-3.5" />}
-      {station ? stationLabel(station) : "All done"}
+      {Icon && <Icon className="size-3.5 shrink-0" />}
+      <span className="min-w-0">{station ? stationLabel(station) : "All done"}</span>
     </span>
   );
 }

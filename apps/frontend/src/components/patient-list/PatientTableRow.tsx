@@ -116,8 +116,9 @@ export function PatientTableRow({ patient, index = 0, allPatients, onViewPatient
                     {/* Empty when the patient isn't in today's queue; "Finished" (press it or the row to
                         bring them back) when their visit today is finished or discharged. */}
                     {patient.queue_visit_id
-                        ? <span className="inline-flex flex-wrap items-center gap-1">
-                            <StationBadge station={patient.current_station} />
+                        ? <span className="flex min-w-0 flex-wrap items-center gap-1">
+                            {/* A long name (e.g. "Partner NGO: CARIS Foundation") wraps inside the column. */}
+                            <StationBadge station={patient.current_station} className="max-w-full shrink rounded-xl" />
                             {/* Only going along with their family there. */}
                             {patient.with_family && <span className="text-xs text-muted-foreground">accompanying family</span>}
                           </span>
