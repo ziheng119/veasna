@@ -489,7 +489,7 @@ export default function QueuePatientPicker({
                     variant="ghost"
                     size="sm"
                     className="group/past h-7 gap-1.5 rounded-full px-2 text-xs font-medium text-muted-foreground hover:text-primary"
-                    aria-label={`Past visits of ${patient.english_name || "patient"}: ${patient.previous_visits}`}
+                    aria-label={`Past visits (${patient.previous_visits}) of ${patient.english_name || "patient"}`}
                     onClick={() => void openPastVisits(patient)}
                   >
                     <History className="size-3.5" aria-hidden="true" />
