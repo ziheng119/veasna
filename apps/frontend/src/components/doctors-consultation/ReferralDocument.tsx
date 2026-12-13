@@ -1,5 +1,6 @@
 /* eslint-disable @next/next/no-head-element, @next/next/no-img-element -- Standalone print document, not a Next route. */
 import { renderToStaticMarkup } from "react-dom/server";
+import { printPageCss } from "@/lib/printPage";
 import { unknownBirthDateText } from "@/lib/birthDate";
 import { HefStatus, Referral } from "@/lib/types/consultation";
 import { PatientInfo } from "@/lib/types/patient";
@@ -100,12 +101,12 @@ export function referralBatchDocumentHtml(referrals: PrintableReferral[], { logo
   return "<!doctype html>" + renderToStaticMarkup(<html lang="en"><head>
     <meta charSet="utf-8" /><title>{`${LETTERHEAD.organisation} — Referral`}</title>
     <style>{`
-      @page { size: A4; margin: 12mm 16mm; }
+      ${printPageCss("A4", "12mm 16mm", "article")}
       * { box-sizing: border-box; }
       body { margin: 0; color: #222; font: 11.5pt Georgia, serif; }
-      /* One A4 page high (297mm less the 12mm margins, with 1mm to spare against rounding), so the
+      /* One A4 page (297mm, with 1mm to spare against rounding), its margins as padding, so the
          closing can be pushed to its foot. A longer letter just grows. */
-      article { max-width: 180mm; margin: auto; display: flex; flex-direction: column; min-height: 272mm; }
+      article { max-width: 210mm; margin: auto; display: flex; flex-direction: column; min-height: 296mm; }
       .closing { margin-top: auto; break-inside: avoid; }
       article + article { break-before: page; page-break-before: always; }
       .letterhead { display: flex; align-items: center; gap: 6mm; padding-bottom: 3mm; border-bottom: 2px solid #333; }

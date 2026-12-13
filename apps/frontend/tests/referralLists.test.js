@@ -125,6 +125,9 @@ test('the printout escapes patient text and shows one page per destination', () 
   expect(html).toContain('http://host/btb-logo.png');
   expect(html).toContain('1 patient<');
   expect(html.match(/<article>/g)).toHaveLength(1);
+  // No page margin, so Chrome prints no header or footer; each page's margin is padding instead.
+  expect(html).toContain('@page { size: A4 landscape; margin: 0; }');
+  expect(html).toMatch(/article \{ padding: 12mm; [^}]*box-decoration-break: clone; \}/);
   expect(ageSex({ age: 34, sex: 'F' })).toBe('34 · F');
   expect(ageSex({ age: null, sex: null })).toBe('–');
 });

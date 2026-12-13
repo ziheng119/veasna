@@ -1,5 +1,6 @@
 /* eslint-disable @next/next/no-head-element, @next/next/no-img-element -- Standalone print document, not a Next route. */
 import { renderToStaticMarkup } from "react-dom/server";
+import { printPageCss } from "@/lib/printPage";
 import { unknownBirthDateText } from "@/lib/birthDate";
 import { LETTERHEAD } from "@/constants/letterhead";
 import type { ReferralList, ReferredPatient } from "@/lib/api/analytics";
@@ -56,7 +57,7 @@ export function referralListDocumentHtml(lists: ReferralList[], options: Referra
   return "<!doctype html>" + renderToStaticMarkup(<html lang="en"><head>
     <meta charSet="utf-8" /><title>{`${LETTERHEAD.organisation} — Referral lists`}</title>
     <style>{`
-      @page { size: A4 landscape; margin: 12mm; }
+      ${printPageCss("A4 landscape", "12mm", "article")}
       * { box-sizing: border-box; }
       body { margin: 0; color: #222; font: 10pt Georgia, serif; }
       article + article { break-before: page; page-break-before: always; }
