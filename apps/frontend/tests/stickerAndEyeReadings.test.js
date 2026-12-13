@@ -36,8 +36,8 @@ test('the queue card shows the sticker colour beside the number and says it to s
   try {
     await act(async () => {
       renderer = create(React.createElement(PatientQueue, { patients: [
-        { visit_id: 1, queue_no: '4', english_name: 'Alice', timestamp: '08:00 AM', sticker_colour: 'gold' },
-        { visit_id: 2, queue_no: '5', english_name: 'Bob', timestamp: '08:05 AM' },
+        { visit_id: 1, queue_no: '4', english_name: 'Alice', timestamp: '08:00 AM', sticker_colour: 'gold', age: 56, sex: 'F' },
+        { visit_id: 2, queue_no: '5', english_name: 'Bob', timestamp: '08:05 AM', age: null, sex: 'M' },
       ] }));
     });
     const tags = renderer.root.findAll(node => node.type === 'span' && node.props['data-sticker']);
@@ -47,6 +47,11 @@ test('the queue card shows the sticker colour beside the number and says it to s
     const labels = renderer.root.findAllByType('button').map(button => button.props['aria-label']).filter(Boolean);
     expect(labels[0]).toBe('Open Alice, queue 4, gold sticker');
     expect(labels[1]).toBe('Open Bob, queue 5');
+    // An unknown age is left out rather than shown as "y".
+    const text = JSON.stringify(renderer.toJSON());
+    expect(text).toContain('"56y, F"');
+    expect(text).toContain('"M"');
+    expect(text).not.toMatch(/"y, M"/);
   } finally {
     renderer?.unmount();
     log.mockRestore();

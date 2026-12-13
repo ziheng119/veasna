@@ -132,7 +132,8 @@ export function PatientQueue({ patients, onRemovePatient, onFamilyChanged }: Pro
         </button>
         <div className="flex items-center gap-3 shrink-0">
           <div className="text-right text-sm text-muted-foreground">
-            <div>{patient.age}y, {patient.sex}</div>
+            {/* "56y, F"; an unknown age (no date of birth or age given) is left out, not shown as "y". */}
+            <div>{[patient.age != null && String(patient.age) !== "" ? `${patient.age}y` : null, patient.sex].filter(Boolean).join(", ")}</div>
             <div>{patient.timestamp}</div>
           </div>
           {onRemovePatient && canMove && (
