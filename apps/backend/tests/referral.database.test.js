@@ -165,7 +165,8 @@ const db = require('../config/db');
       ALTER TABLE visits ADD COLUMN patient_id INT DEFAULT 1,
         ADD COLUMN created_at TIMESTAMP DEFAULT NOW(),
         ADD COLUMN completed_at TIMESTAMP;
-      CREATE TEMP TABLE patients (id INT, english_name TEXT, khmer_name TEXT, sex TEXT, address TEXT, date_of_birth DATE);
+      CREATE TEMP TABLE patients (id INT, english_name TEXT, khmer_name TEXT, sex TEXT, address TEXT, date_of_birth DATE,
+        date_of_birth_estimated BOOLEAN NOT NULL DEFAULT FALSE);
       INSERT INTO patients VALUES (1,'Patient','','F','Address','2000-01-01');
       UPDATE visits SET completed_at=NOW() WHERE id=1;
       INSERT INTO visits (id) VALUES (3),(4),(5);

@@ -438,7 +438,19 @@ function ensureSecondBpReading() {
   return secondBpPromise;
 }
 
+// patients.date_of_birth_estimated: a date of birth worked out from an age.
+let estimatedBirthDatePromise;
+function ensureEstimatedBirthDate() {
+  if (!estimatedBirthDatePromise) {
+    estimatedBirthDatePromise = ensureGeneratedFaceId()
+      .then(() => runMigration('043_estimated_date_of_birth.sql'))
+      .catch(err => { estimatedBirthDatePromise = null; throw err; });
+  }
+  return estimatedBirthDatePromise;
+}
+
 module.exports = {
+  ensureEstimatedBirthDate,
   ensureSecondBpReading,
   ensureDoctorNames,
   ensureAtRiskCard,

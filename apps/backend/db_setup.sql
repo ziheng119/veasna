@@ -54,6 +54,8 @@ CREATE TABLE patients (
     english_name VARCHAR(255),
     khmer_name VARCHAR(255),
     date_of_birth DATE,
+    -- TRUE when date_of_birth is 1 Jan of (year - age), typed as an age (migration 043).
+    date_of_birth_estimated BOOLEAN NOT NULL DEFAULT FALSE,
     sex sex_type,
     address TEXT,
     phone_number VARCHAR(50),
@@ -81,7 +83,9 @@ $$ LANGUAGE sql IMMUTABLE;
 CREATE OR REPLACE FUNCTION set_patient_face_id()
 RETURNS TRIGGER AS $$
 BEGIN
-    NEW.face_id := patient_face_id(NEW.english_name, NEW.khmer_name, NEW.date_of_birth);
+    -- A date of birth estimated from an age is left out (migration 043).
+    NEW.face_id := patient_face_id(NEW.english_name, NEW.khmer_name,
+        CASE WHEN NEW.date_of_birth_estimated THEN NULL ELSE NEW.date_of_birth END);
     RETURN NEW;
 END;
 $$ LANGUAGE plpgsql;

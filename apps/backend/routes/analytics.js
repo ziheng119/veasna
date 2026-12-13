@@ -248,7 +248,7 @@ router.get('/referrals', authenticateToken, async (req, res) => {
       SELECT d.destination, v.id AS "visitId", p.id AS "patientId", v.queue_no AS "queueNo",
         TO_CHAR(v.visit_date, 'YYYY-MM-DD') AS "visitDate",
         p.english_name AS "englishName", p.khmer_name AS "khmerName", p.sex::text AS sex,
-        TO_CHAR(p.date_of_birth, 'YYYY-MM-DD') AS "dateOfBirth",
+        TO_CHAR(p.date_of_birth, 'YYYY-MM-DD') AS "dateOfBirth", p.date_of_birth_estimated AS "dateOfBirthEstimated",
         CASE WHEN p.date_of_birth IS NULL OR p.date_of_birth > v.visit_date THEN NULL
           ELSE EXTRACT(YEAR FROM age(v.visit_date, p.date_of_birth))::int END AS age,
         p.phone_number AS phone, p.address,
@@ -382,7 +382,7 @@ router.get('/partner-ngo', authenticateToken, async (req, res) => {
           TO_CHAR(v.visit_date, 'YYYY-MM-DD') AS "visitDate", s.referral,
           TO_CHAR(s.date_of_referral, 'YYYY-MM-DD') AS "referralDate", s.diagnosis,
           p.english_name AS "englishName", p.khmer_name AS "khmerName", p.sex,
-          TO_CHAR(p.date_of_birth, 'YYYY-MM-DD') AS "dateOfBirth", p.phone_number AS phone,
+          TO_CHAR(p.date_of_birth, 'YYYY-MM-DD') AS "dateOfBirth", p.date_of_birth_estimated AS "dateOfBirthEstimated", p.phone_number AS phone,
           v.sticker_colour AS "stickerColour", p.family, NULLIF(tb.status, 'observed') AS "tbStatus"
         FROM seva s
         JOIN visits v ON v.id = s.visit_id
@@ -421,7 +421,7 @@ router.get('/optician', authenticateToken, async (req, res) => {
       `SELECT v.id AS "visitId", p.id AS "patientId", v.queue_no AS "queueNo",
           TO_CHAR(v.visit_date, 'YYYY-MM-DD') AS "visitDate",
           p.english_name AS "englishName", p.khmer_name AS "khmerName", p.sex,
-          TO_CHAR(p.date_of_birth, 'YYYY-MM-DD') AS "dateOfBirth", p.phone_number AS phone, p.address,
+          TO_CHAR(p.date_of_birth, 'YYYY-MM-DD') AS "dateOfBirth", p.date_of_birth_estimated AS "dateOfBirthEstimated", p.phone_number AS phone, p.address,
           ${opticianField('s.left_without_pinhole_new', 'va.left_without_pinhole', 'leftWithoutPinhole')},
           ${opticianField('s.right_without_pinhole_new', 'va.right_without_pinhole', 'rightWithoutPinhole')},
           ${opticianField('s.left_with_pinhole_new', 'va.left_with_pinhole', 'leftWithPinhole')},

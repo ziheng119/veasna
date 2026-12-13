@@ -97,6 +97,20 @@ const TABLES = ['users', 'patients', 'visits', 'visit_stations', 'tb_screening',
     expect((await put({ nid: '' })).body.patient.nid).toBeNull();
   });
 
+  test('Patient Details takes an age when the date of birth is unknown, or neither', async () => {
+    const put = (body) => request(app).put('/patient/2').set('Authorization', `Bearer ${jwt.sign({ id: 1, role: 'admin' }, secret)}`)
+      .send({ english_name: 'Only Earlier', sex: 'F', ...body });
+    const year = Number(require('../utils/validation').localDate().slice(0, 4));
+    const byAge = (await put({ date_of_birth: '', age: '45' })).body.patient;
+    expect(byAge).toMatchObject({ date_of_birth: `${year - 45}-01-01`, date_of_birth_estimated: true });
+    expect((await as(1, 'admin', '/patient/2')).body.patient.date_of_birth_estimated).toBe(true);
+    expect((await put({ date_of_birth: '1990-01-01', age: '45' })).body.patient)
+      .toMatchObject({ date_of_birth: '1990-01-01', date_of_birth_estimated: false });
+    expect((await put({ date_of_birth: '' })).body.patient).toMatchObject({ date_of_birth: null, date_of_birth_estimated: false });
+    expect((await put({ age: '131' })).status).toBe(400);
+    expect((await put({ date_of_birth: '01/01/1990' })).status).toBe(400);
+  });
+
   test('a visit shows its prescriptions, stations, and every station record', async () => {
     const { status, body } = await as(1, 'admin', '/patient/visit/10');
     expect(status).toBe(200);
