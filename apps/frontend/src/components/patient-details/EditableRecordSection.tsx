@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import GlassButton from "@/components/shared/GlassButton";
 import SnellenInput from "@/components/shared/SnellenInput";
+import DateOfBirthInput from "@/components/shared/DateOfBirthInput";
 import formatDate from "@/helper/format_date";
 import { ENTER_FAST, PRESS } from "@/lib/motion";
 import { cn } from "@/lib/utils";
@@ -28,6 +29,8 @@ type BaseField<D> = {
 export type FieldSpec<D> = BaseField<D> &
   (
     | { kind: "text" | "textarea" | "date" }
+    // Typed as DD/MM/YYYY or picked by decade, year, month and day (DateOfBirthInput).
+    | { kind: "birthDate" }
     | { kind: "number"; step?: string }
     | { kind: "boolean" }
     | { kind: "snellen" }
@@ -286,6 +289,8 @@ function renderInput<D>(field: FieldSpec<D>, id: string, value: unknown, onChang
     case "text":
     case "date":
       return <Input id={id} type={field.kind} value={(value as string) ?? ""} onChange={(e) => onChange(e.target.value)} />;
+    case "birthDate":
+      return <DateOfBirthInput id={id} value={(value as string) ?? ""} onChange={onChange} />;
     case "number":
       return (
         <Input
@@ -348,6 +353,7 @@ function renderValue<D>(field: FieldSpec<D>, value: unknown): ReactNode {
     case "boolean":
       return text(value ? "Yes" : "No");
     case "date":
+    case "birthDate":
       return text(isBlank ? "N/A" : formatDate(value as string));
     case "select":
       return text(isBlank ? field.allowBlank ?? "N/A" : field.options.find((o) => o.value === value)?.label ?? String(value));
