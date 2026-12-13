@@ -1,18 +1,18 @@
 {
-  "source": "Logs Stocktaking.xlsx, sheet \"Drugs (Combined)\", December 2026",
+  "source": "Logs Stocktaking(1).xlsx, sheet \"Drugs (Combined)\", updated 13 December 2026",
   "notes": [
-    "Stock is a whole number of the unit: boxes x the count per box for pills (e.g. 28 boxes x 100 = 2800 pills); 1 bottle or tube per box where the sheet gives no count.",
+    "Stock is a whole number of the unit: boxes x the count per box for pills (e.g. 28 boxes x 100 = 2800 pills); bottles, tubes and inhalers as counted.",
     "Rows with the same name and dose are summed (sheet_rows lists them). Expiry dates are not stored.",
     "Left out: the rows marked red (Paracetamol oral suspension SaRa, White Siang Pure Balm x2) and Gentamicin 10g (expired 09/2026).",
-    "Albendazole 400mg: the count per box is not confirmed yet, so it starts at 0 with no total stock level."
+    "Albendazole 400mg: 1 pill per box, so 100 boxes = 100 pills."
   ],
   "drugs": [
     {
-      "drug_name": "Albendazole 400mg (count to be confirmed)",
+      "drug_name": "Albendazole 400mg",
       "unit": "pills",
-      "stock_count": 0,
+      "stock_count": 100,
       "sheet_rows": [
-        2
+        1
       ]
     },
     {
@@ -20,7 +20,7 @@
       "unit": "pills",
       "stock_count": 125,
       "sheet_rows": [
-        3
+        2
       ]
     },
     {
@@ -28,7 +28,7 @@
       "unit": "pills",
       "stock_count": 140,
       "sheet_rows": [
-        5
+        4
       ]
     },
     {
@@ -36,7 +36,7 @@
       "unit": "pills",
       "stock_count": 56,
       "sheet_rows": [
-        4
+        3
       ]
     },
     {
@@ -44,7 +44,7 @@
       "unit": "pills",
       "stock_count": 900,
       "sheet_rows": [
-        6
+        5
       ]
     },
     {
@@ -52,8 +52,8 @@
       "unit": "pills",
       "stock_count": 2020,
       "sheet_rows": [
-        7,
-        8
+        6,
+        7
       ]
     },
     {
@@ -61,7 +61,7 @@
       "unit": "bottles",
       "stock_count": 25,
       "sheet_rows": [
-        9
+        8
       ]
     },
     {
@@ -69,7 +69,7 @@
       "unit": "bottles",
       "stock_count": 10,
       "sheet_rows": [
-        10
+        9
       ]
     },
     {
@@ -77,7 +77,7 @@
       "unit": "pills",
       "stock_count": 224,
       "sheet_rows": [
-        11
+        10
       ]
     },
     {
@@ -85,7 +85,7 @@
       "unit": "pills",
       "stock_count": 1800,
       "sheet_rows": [
-        12
+        11
       ]
     },
     {
@@ -93,8 +93,8 @@
       "unit": "pills",
       "stock_count": 70,
       "sheet_rows": [
-        13,
-        14
+        12,
+        13
       ]
     },
     {
@@ -102,7 +102,7 @@
       "unit": "pills",
       "stock_count": 120,
       "sheet_rows": [
-        15
+        14
       ]
     },
     {
@@ -110,7 +110,7 @@
       "unit": "pills",
       "stock_count": 60,
       "sheet_rows": [
-        16
+        15
       ]
     },
     {
@@ -118,7 +118,7 @@
       "unit": "tubes",
       "stock_count": 10,
       "sheet_rows": [
-        17
+        16
       ]
     },
     {
@@ -126,7 +126,7 @@
       "unit": "pills",
       "stock_count": 1000,
       "sheet_rows": [
-        18
+        17
       ]
     },
     {
@@ -134,7 +134,7 @@
       "unit": "tubes",
       "stock_count": 30,
       "sheet_rows": [
-        19
+        18
       ]
     },
     {
@@ -142,7 +142,7 @@
       "unit": "pills",
       "stock_count": 300,
       "sheet_rows": [
-        20
+        19
       ]
     },
     {
@@ -150,9 +150,9 @@
       "unit": "bottles",
       "stock_count": 10,
       "sheet_rows": [
+        20,
         21,
-        22,
-        23
+        22
       ]
     },
     {
@@ -160,7 +160,7 @@
       "unit": "pills",
       "stock_count": 200,
       "sheet_rows": [
-        24
+        23
       ]
     },
     {
@@ -168,7 +168,7 @@
       "unit": "pills",
       "stock_count": 200,
       "sheet_rows": [
-        25
+        24
       ]
     },
     {
@@ -176,7 +176,7 @@
       "unit": "pills",
       "stock_count": 500,
       "sheet_rows": [
-        26
+        25
       ]
     },
     {
@@ -184,7 +184,7 @@
       "unit": "bottles",
       "stock_count": 8,
       "sheet_rows": [
-        28
+        27
       ]
     },
     {
@@ -192,7 +192,7 @@
       "unit": "bottles",
       "stock_count": 25,
       "sheet_rows": [
-        27
+        26
       ]
     },
     {
@@ -200,7 +200,7 @@
       "unit": "pills",
       "stock_count": 300,
       "sheet_rows": [
-        83
+        28
       ]
     },
     {
@@ -260,6 +260,14 @@
       ]
     },
     {
+      "drug_name": "Clotrimazole cream (Covee) 1%",
+      "unit": "tubes",
+      "stock_count": 5,
+      "sheet_rows": [
+        85
+      ]
+    },
+    {
       "drug_name": "Clotrimazole cream (Dermivex) 20g",
       "unit": "tubes",
       "stock_count": 2,
@@ -268,11 +276,35 @@
       ]
     },
     {
+      "drug_name": "Clotrimazole cream (Mycofix) 1%",
+      "unit": "tubes",
+      "stock_count": 2,
+      "sheet_rows": [
+        86
+      ]
+    },
+    {
       "drug_name": "Clotrimazole dusting powder (Candid) 1%",
       "unit": "bottles",
       "stock_count": 5,
       "sheet_rows": [
         37
+      ]
+    },
+    {
+      "drug_name": "Clotrimazole lotion (Candazole) 1%",
+      "unit": "tubes",
+      "stock_count": 4,
+      "sheet_rows": [
+        87
+      ]
+    },
+    {
+      "drug_name": "Combiderm",
+      "unit": "tubes",
+      "stock_count": 1,
+      "sheet_rows": [
+        88
       ]
     },
     {
@@ -333,6 +365,22 @@
       ]
     },
     {
+      "drug_name": "Fusidic acid cream (CP Pharma) 2%",
+      "unit": "tubes",
+      "stock_count": 6,
+      "sheet_rows": [
+        89
+      ]
+    },
+    {
+      "drug_name": "Fusidic acid cream (Defuzin) 2%",
+      "unit": "tubes",
+      "stock_count": 1,
+      "sheet_rows": [
+        90
+      ]
+    },
+    {
       "drug_name": "Fusidic acid cream (Foban) 2%",
       "unit": "tubes",
       "stock_count": 10,
@@ -345,8 +393,8 @@
       "unit": "pills",
       "stock_count": 540,
       "sheet_rows": [
-        48,
-        49
+        49,
+        50
       ]
     },
     {
@@ -354,7 +402,15 @@
       "unit": "pills",
       "stock_count": 203,
       "sheet_rows": [
-        47
+        48
+      ]
+    },
+    {
+      "drug_name": "Hydrocortisone acetate cream 1%",
+      "unit": "tubes",
+      "stock_count": 3,
+      "sheet_rows": [
+        91
       ]
     },
     {
@@ -362,7 +418,7 @@
       "unit": "pills",
       "stock_count": 300,
       "sheet_rows": [
-        50
+        51
       ]
     },
     {
@@ -370,7 +426,15 @@
       "unit": "pills",
       "stock_count": 180,
       "sheet_rows": [
-        51
+        52
+      ]
+    },
+    {
+      "drug_name": "Ketoconazole shampoo 2%",
+      "unit": "bottles",
+      "stock_count": 2,
+      "sheet_rows": [
+        92
       ]
     },
     {
@@ -378,7 +442,7 @@
       "unit": "bottles",
       "stock_count": 10,
       "sheet_rows": [
-        52
+        53
       ]
     },
     {
@@ -386,7 +450,7 @@
       "unit": "pills",
       "stock_count": 200,
       "sheet_rows": [
-        53
+        54
       ]
     },
     {
@@ -394,7 +458,7 @@
       "unit": "pills",
       "stock_count": 100,
       "sheet_rows": [
-        54
+        55
       ]
     },
     {
@@ -402,7 +466,7 @@
       "unit": "pills",
       "stock_count": 120,
       "sheet_rows": [
-        55
+        56
       ]
     },
     {
@@ -410,7 +474,7 @@
       "unit": "pills",
       "stock_count": 360,
       "sheet_rows": [
-        80
+        57
       ]
     },
     {
@@ -418,7 +482,7 @@
       "unit": "pills",
       "stock_count": 300,
       "sheet_rows": [
-        56
+        58
       ]
     },
     {
@@ -426,7 +490,7 @@
       "unit": "pills",
       "stock_count": 100,
       "sheet_rows": [
-        57
+        59
       ]
     },
     {
@@ -434,7 +498,7 @@
       "unit": "pills",
       "stock_count": 350,
       "sheet_rows": [
-        58
+        60
       ]
     },
     {
@@ -442,7 +506,15 @@
       "unit": "pills",
       "stock_count": 40,
       "sheet_rows": [
-        59
+        61
+      ]
+    },
+    {
+      "drug_name": "Miconazole nitrate cream 2%",
+      "unit": "tubes",
+      "stock_count": 4,
+      "sheet_rows": [
+        93
       ]
     },
     {
@@ -450,7 +522,7 @@
       "unit": "pills",
       "stock_count": 1700,
       "sheet_rows": [
-        60
+        63
       ]
     },
     {
@@ -458,7 +530,7 @@
       "unit": "sachets",
       "stock_count": 150,
       "sheet_rows": [
-        61
+        64
       ]
     },
     {
@@ -466,8 +538,8 @@
       "unit": "pills",
       "stock_count": 5000,
       "sheet_rows": [
-        62,
-        84
+        65,
+        66
       ]
     },
     {
@@ -475,8 +547,16 @@
       "unit": "bottles",
       "stock_count": 60,
       "sheet_rows": [
-        64,
-        65
+        68,
+        69
+      ]
+    },
+    {
+      "drug_name": "Permethrin (AScabs)",
+      "unit": "tubes",
+      "stock_count": 3,
+      "sheet_rows": [
+        94
       ]
     },
     {
@@ -484,7 +564,7 @@
       "unit": "tubes",
       "stock_count": 12,
       "sheet_rows": [
-        66
+        70
       ]
     },
     {
@@ -492,8 +572,8 @@
       "unit": "pills",
       "stock_count": 524,
       "sheet_rows": [
-        67,
-        68
+        71,
+        72
       ]
     },
     {
@@ -501,7 +581,7 @@
       "unit": "pills",
       "stock_count": 60,
       "sheet_rows": [
-        69
+        73
       ]
     },
     {
@@ -509,7 +589,7 @@
       "unit": "pills",
       "stock_count": 60,
       "sheet_rows": [
-        70
+        74
       ]
     },
     {
@@ -517,7 +597,7 @@
       "unit": "pills",
       "stock_count": 60,
       "sheet_rows": [
-        71
+        75
       ]
     },
     {
@@ -525,7 +605,7 @@
       "unit": "pills",
       "stock_count": 150,
       "sheet_rows": [
-        72
+        76
       ]
     },
     {
@@ -533,7 +613,7 @@
       "unit": "inhalers",
       "stock_count": 20,
       "sheet_rows": [
-        73
+        77
       ]
     },
     {
@@ -541,7 +621,7 @@
       "unit": "pills",
       "stock_count": 200,
       "sheet_rows": [
-        74
+        78
       ]
     },
     {
@@ -549,7 +629,7 @@
       "unit": "pills",
       "stock_count": 30,
       "sheet_rows": [
-        81
+        79
       ]
     },
     {
@@ -557,7 +637,15 @@
       "unit": "tubes",
       "stock_count": 10,
       "sheet_rows": [
-        75
+        80
+      ]
+    },
+    {
+      "drug_name": "Tretinoin cream 0.05%",
+      "unit": "tubes",
+      "stock_count": 4,
+      "sheet_rows": [
+        95
       ]
     },
     {
@@ -565,7 +653,7 @@
       "unit": "pills",
       "stock_count": 100,
       "sheet_rows": [
-        76
+        81
       ]
     },
     {
@@ -573,7 +661,7 @@
       "unit": "pills",
       "stock_count": 360,
       "sheet_rows": [
-        77
+        82
       ]
     }
   ]
