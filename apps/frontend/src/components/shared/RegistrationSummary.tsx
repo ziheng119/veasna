@@ -6,13 +6,13 @@ import { Vitals } from "@/lib/types/vitals";
 import { getVitals } from "@/lib/api/visit/getVitals";
 import { getPatient } from "@/lib/api/patients/getPatient";
 import { cn } from "@/lib/utils";
+import { bpConfirmedHigh, formatBp } from "@/lib/bloodPressure";
 
 type Item = [label: string, value: string, note?: string];
 type Loaded = { vitals: Vitals | null; details: PatientInfo | null };
 
 // Readings worth a second look, marked with a word as well as colour. Screening thresholds, not a
-// diagnosis: the doctor at Consult decides.
-const HIGH_BP = { systolic: 140, diastolic: 90 };
+// diagnosis: the doctor at Consult decides. Blood pressure's is in lib/bloodPressure.ts.
 const RAISED_TEMP_C = 37.5;
 
 // "" for a missing reading, so it is left out.
@@ -47,8 +47,9 @@ export default function RegistrationSummary({ patient }: { patient: QueuedPatien
   if (!loaded) return <p className="text-sm text-muted-foreground" aria-live="polite">Loading registration details…</p>;
 
   const { vitals: v, details } = loaded;
-  const bp = v?.bp_systolic && v?.bp_diastolic ? `${v.bp_systolic}/${v.bp_diastolic}` : "";
-  const highBp = Boolean(bp) && (Number(v?.bp_systolic) >= HIGH_BP.systolic || Number(v?.bp_diastolic) >= HIGH_BP.diastolic);
+  // "152/96, then 138/88" with a second reading; high only when every reading taken is high.
+  const bp = v ? formatBp(v) : "";
+  const highBp = Boolean(bp) && bpConfirmedHigh(v ?? {});
   const raisedTemp = v?.temperature != null && Number(v.temperature) >= RAISED_TEMP_C;
   // [label, value, what is unusual about it]. Body size in one column; blood pressure, temperature
   // and the patient's details in the other.

@@ -32,12 +32,14 @@ import { VisitDetails } from "@/lib/types/visit";
 import StickerColourSelect from "@/components/shared/StickerColourSelect";
 import { StickerColourValue } from "@/components/shared/StickerTag";
 import { formatDoctors } from "@/stores/useConsultDoctorStore";
+import { HIGH_BP, isHighBp } from "@/lib/bloodPressure";
 
 // Edit-form shapes. Numbers are kept as the text typed so partially entered values survive.
 type VisitInfoDraft = { queue_no: string; visit_date: string; sticker_colour: string };
 type VitalsDraft = {
   height: string; weight: string; bmi: string; below_3rd_percentile: boolean;
-  bp_systolic: string; bp_diastolic: string; temperature: string; notes: string;
+  bp_systolic: string; bp_diastolic: string; bp_systolic_2: string; bp_diastolic_2: string;
+  temperature: string; notes: string;
 };
 // The at-risk card and NSSF answers are "yes", "no" or "" (not asked). know_of_hef ("Knows of HEF",
 // no longer asked) is only in the draft, and so only saved, on visits that have an answer to it.
@@ -84,6 +86,9 @@ const VITALS_FIELDS: FieldSpec<VitalsDraft>[] = [
   { key: "below_3rd_percentile", label: "Below 3rd Percentile", kind: "boolean" },
   { key: "bp_systolic", label: "BP Systolic (mmHg)", kind: "number", step: "1" },
   { key: "bp_diastolic", label: "BP Diastolic (mmHg)", kind: "number", step: "1" },
+  // Taken only when the first reading is high; blank when not taken.
+  { key: "bp_systolic_2", label: "BP Systolic, 2nd reading (mmHg)", kind: "number", step: "1" },
+  { key: "bp_diastolic_2", label: "BP Diastolic, 2nd reading (mmHg)", kind: "number", step: "1" },
   { key: "temperature", label: "Temperature (°C)", kind: "number" },
   { key: "notes", label: "Notes", kind: "textarea", wide: true },
 ];
@@ -253,6 +258,15 @@ function validateVitals(draft: VitalsDraft): string | null {
   if (!Number.isInteger(Number(draft.bp_systolic)) || !Number.isInteger(Number(draft.bp_diastolic))) {
     return "Blood pressure must be whole numbers.";
   }
+  const second = [draft.bp_systolic_2, draft.bp_diastolic_2].map((value) => value.trim());
+  if (second.some(Boolean)) {
+    if (!second.every((value) => Number.isInteger(Number(value)) && Number(value) > 0)) {
+      return "The 2nd blood pressure reading needs both a systolic and a diastolic whole number, or leave both blank.";
+    }
+    if (!isHighBp({ systolic: draft.bp_systolic, diastolic: draft.bp_diastolic })) {
+      return `A 2nd blood pressure reading is only kept when the first is high (${HIGH_BP.systolic}/${HIGH_BP.diastolic} or above). Clear it, or correct the first reading.`;
+    }
+  }
   return null;
 }
 
@@ -309,7 +323,8 @@ export default function VisitRecordTabs({ visit, canEdit, onSaved, patient, open
       vitals: vitals && ({
         height: text(vitals.height), weight: text(vitals.weight), bmi: text(vitals.bmi),
         below_3rd_percentile: vitals.below_3rd_percentile, bp_systolic: text(vitals.bp_systolic),
-        bp_diastolic: text(vitals.bp_diastolic), temperature: text(vitals.temperature), notes: text(vitals.notes),
+        bp_diastolic: text(vitals.bp_diastolic), bp_systolic_2: text(vitals.bp_systolic_2),
+        bp_diastolic_2: text(vitals.bp_diastolic_2), temperature: text(vitals.temperature), notes: text(vitals.notes),
       } as VitalsDraft),
       hef: hef && ({
         has_at_risk_card: yesNo(hef.has_at_risk_card),
@@ -453,7 +468,7 @@ export default function VisitRecordTabs({ visit, canEdit, onSaved, patient, open
           record={drafts.vitals}
           fields={VITALS_FIELDS}
           canEdit={canEdit}
-          emptyDraft={{ height: "", weight: "", bmi: "", below_3rd_percentile: false, bp_systolic: "", bp_diastolic: "", temperature: "", notes: "" }}
+          emptyDraft={{ height: "", weight: "", bmi: "", below_3rd_percentile: false, bp_systolic: "", bp_diastolic: "", bp_systolic_2: "", bp_diastolic_2: "", temperature: "", notes: "" }}
           derive={deriveBmi}
           validate={validateVitals}
           onSave={saved((d: VitalsDraft) => updateVisitVitals(visitId, {
@@ -461,6 +476,8 @@ export default function VisitRecordTabs({ visit, canEdit, onSaved, patient, open
               ...d,
               bp_systolic: Number(d.bp_systolic),
               bp_diastolic: Number(d.bp_diastolic),
+              bp_systolic_2: d.bp_systolic_2.trim() ? Number(d.bp_systolic_2) : null,
+              bp_diastolic_2: d.bp_diastolic_2.trim() ? Number(d.bp_diastolic_2) : null,
             },
           }))}
         />
