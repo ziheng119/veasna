@@ -59,7 +59,8 @@ function ReferralPage({ referral, patient, visitId, hef, visitDate, logoUrl }: P
       {field("Patient name", patient.english_name)}
       {field("Khmer name", patient.khmer_name)}
       {field("Sex", patient.sex)}
-      {field("Date of birth", unknownBirthDateText(patient.date_of_birth, patient.date_of_birth_estimated) ?? patient.date_of_birth?.slice(0, 10))}
+      {/* "Age 45, DOB unknown" breaks only after the comma, even in the narrow third column. */}
+      {field("Date of birth", unknownBirthDateText(patient.date_of_birth, patient.date_of_birth_estimated) ?? patient.date_of_birth?.slice(0, 10), "field dob")}
       {field("Address", patient.address, "field wide")}
       {field("At-risk card", yesNo(hef?.hasAtRiskCard))}
       {field("HEF", yesNo(hef?.hasHef))}
@@ -121,6 +122,7 @@ export function referralBatchDocumentHtml(referrals: PrintableReferral[], { logo
       .patient .field { gap: 2.5mm; margin: 0.3mm 0; line-height: 1.2; }
       .patient .field strong { flex-basis: auto; }
       .patient .wide { grid-column: span 2; }
+      .patient .dob span { overflow-wrap: normal; }
       .greeting { margin: 2mm 0 0.5mm; }
       .opening { margin: 0 0 1.5mm; }
       section { margin-top: 3mm; } section h3 { font-size: 11.5pt; margin: 3mm 0 1.5mm; }
