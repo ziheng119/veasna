@@ -25,6 +25,11 @@ Build and maintain VEASNA for an offline/local-network deployment first.
 - Do not introduce complex RBAC unless explicitly requested.
 - Ensure `last_updated_by` and timestamps remain accurate for sync/audit trails.
 
+## Recorded Values Stay as Recorded
+- Never change values already recorded in the clinic database (patients, visits and station records): no migration, script, SQL, backfill or code path may convert, normalise, regenerate or clean existing values.
+- Before any change that would touch saved values, stop and warn the project owner: name the tables, columns and how many rows would change, and get explicit approval for that change first. Recorded values are only changed later, during data processing.
+- Adding columns with defaults, or new rows, is fine. When validation changes, keep accepting an unchanged saved value, so older records can still be saved again.
+
 ## Data and Sync Readiness
 - Design schema/API changes so records can be merged into a future central DB.
 - Favor explicit metadata fields useful for sync/conflict handling.
