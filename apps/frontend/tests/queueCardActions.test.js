@@ -63,7 +63,7 @@ test("without 'Edit today's queue' the queue is view-only: Next, Send to and Dis
     stationPatients = [{ ...tbPatient, tb_flagged: false, tb_status: null }];
     await act(async () => { renderer = create(React.createElement(QueuePatientPicker, { station: 'consultation', onSelectPatient: jest.fn() })); });
     const actions = renderer.root.findAllByType('button').filter(node =>
-      /^Done here|^Discharge/.test(node.props.title ?? '') || /to another station$/.test(node.props['aria-label'] ?? ''));
+      /^Done here|^Discharge/.test(node.props.title ?? '') || /^Send to another station/.test(node.props['aria-label'] ?? ''));
     expect(actions).toHaveLength(0);
     // Still listed, so the patient can be opened.
     expect(renderer.root.findAll(node => node.props['data-visit-id'] === 5)).toHaveLength(1);

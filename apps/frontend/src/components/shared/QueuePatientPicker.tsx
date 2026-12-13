@@ -457,7 +457,7 @@ export default function QueuePatientPicker({
                     disabled={routeLocked}
                     className={cn(CARD_ACTION, subtle, "hover:text-foreground")}
                     title={routeLocked ? undefined : "Choose next stations"}
-                    aria-label={`Send ${patient.english_name || "patient"} to another station`}
+                    aria-label={`Send to another station: ${patient.english_name || "patient"}`}
                     onClick={() => setEditingPatient(patient)}
                   >
                     <ListChecks className="size-3.5" />
