@@ -12,7 +12,7 @@ interface DashboardStatsProps {
 function LevelCard({ label, count, tone }: { label: string; count: number; tone: "red" | "amber" }) {
     const active = count > 0;
     const colours = tone === "red"
-        ? { card: "border-destructive/20 bg-destructive/5", text: "text-destructive" }
+        ? { card: "border-destructive/20 bg-destructive/5", text: "text-destructive-ink" }
         : { card: "border-warning-line bg-warning-soft", text: "text-warning-ink" };
     return (
         <div className={cn(CARD, active ? colours.card : "border-border bg-card")}>
