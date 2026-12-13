@@ -58,7 +58,9 @@ router.get('/', authenticateToken, requireRole(['any']), async (req, res) => {
         -- Finished today and not in the queue: the latest finished visit of today, where the patient
         -- left (the station they were waiting at when discharged, else the last one they finished),
         -- and the stations it went to in order (to bring the patient back).
-        f.visit_id AS finished_visit_id, f.station AS finished_station, f.route AS finished_stations
+        f.visit_id AS finished_visit_id, f.station AS finished_station, f.route AS finished_stations,
+        -- Queue number on the day shown: the date filter's day, else today (the latest visit that day).
+        qn.queue_no
       FROM patients p
       LEFT JOIN LATERAL (
         SELECT v.id AS visit_id, ${currentStationSql('v')} AS station,
@@ -85,6 +87,11 @@ router.get('/', authenticateToken, requireRole(['any']), async (req, res) => {
           AND v.visit_date = $1::date AND v.completed_at IS NOT NULL
         ORDER BY v.completed_at DESC, v.id DESC LIMIT 1
       ) f ON TRUE
+      LEFT JOIN LATERAL (
+        SELECT v.queue_no FROM visits v
+        WHERE v.patient_id = p.id AND v.visit_date = ${visit_date ? '$3' : '$1'}::date
+        ORDER BY v.created_at DESC, v.id DESC LIMIT 1
+      ) qn ON TRUE
       WHERE ${patientOnDaySql('p.id', '$2')}
       ${visitFilter}
       ORDER BY p.english_name ASC

@@ -26,6 +26,7 @@ interface PatientTableProps {
 // address share the rest, at least 122px each at the table's narrowest. (Widths are plain pixels:
 // a fixed-layout table treats max()/calc() widths as automatic.)
 const COLUMNS: SortableColumn<PatientSortKey>[] = [
+  { key: 'queue_no', label: 'Queue No.', width: 'w-[92px]' },
   { key: 'english_name', label: 'English Name' },
   { key: 'khmer_name', label: 'Khmer Name' },
   { key: 'date_of_birth', label: 'Date of Birth', width: 'w-[128px] 2xl:w-[160px]' },

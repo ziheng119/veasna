@@ -19,6 +19,8 @@ export type PatientInfo = {
     last_visit_at?: string | null;
     // Family letter shared with the patients they come with (A, B, ...), or null.
     family?: string | null;
+    // Patient list only: the queue number on the day shown (the date filter's day, else today), or null.
+    queue_no?: string | null;
     // Patient list only: the open visit in today's queue here and the station it waits at, or null.
     queue_visit_id?: number | null;
     current_station?: StationId | null;

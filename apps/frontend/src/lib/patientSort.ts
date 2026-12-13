@@ -6,7 +6,7 @@ import { ALL_STATION_IDS } from "@/constants/stations";
 import { PatientInfo } from "@/lib/types/patient";
 
 export type PatientSortKey =
-  | "english_name" | "khmer_name" | "date_of_birth" | "age" | "sex" | "phone_number"
+  | "queue_no" | "english_name" | "khmer_name" | "date_of_birth" | "age" | "sex" | "phone_number"
   | "address" | "face_id" | "last_visit_date" | "current_station";
 
 export interface PatientSort {
@@ -31,6 +31,7 @@ export function describeSort(sort: PatientSort): string {
     case "date_of_birth": return ascending ? "oldest first" : "youngest first";
     case "age": return ascending ? "youngest first" : "oldest first";
     case "current_station": return ascending ? "in clinic order" : "in reverse clinic order";
+    case "queue_no": return ascending ? "lowest number first" : "highest number first";
     default: return ascending ? "A to Z" : "Z to A";
   }
 }

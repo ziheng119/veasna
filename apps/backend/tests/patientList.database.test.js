@@ -25,7 +25,7 @@ const { currentVisitDate } = require('../utils/queueNumber');
     await client.connect();
     await client.query(`SET search_path TO pg_temp;
       CREATE TEMP TABLE patients (id INT PRIMARY KEY, english_name TEXT, family TEXT);
-      CREATE TEMP TABLE visits (id INT PRIMARY KEY, patient_id INT, visit_date DATE, completed_at TIMESTAMP, created_at TIMESTAMP DEFAULT NOW(), with_family_at TEXT, with_family_since TIMESTAMP);
+      CREATE TEMP TABLE visits (id INT PRIMARY KEY, patient_id INT, visit_date DATE, completed_at TIMESTAMP, created_at TIMESTAMP DEFAULT NOW(), with_family_at TEXT, with_family_since TIMESTAMP, queue_no TEXT);
       CREATE TEMP TABLE visit_stations (id SERIAL PRIMARY KEY, visit_id INT, station TEXT, position INT, completed_at TIMESTAMP);`);
     db.query.mockImplementation((...args) => client.query(...args));
     app = express();
@@ -90,5 +90,21 @@ const { currentVisitDate } = require('../utils/queueNumber');
     const filtered = await request(app).get('/api/patients').query({ visit_date: '2026-01-01' })
       .set('Authorization', `Bearer ${jwt.sign({ id: 1, role: 'user' }, secret)}`);
     expect(filtered.body.map(p => p.english_name)).toEqual(['Chan']);
+  });
+
+  test('each patient carries the queue number of the day shown: today, or the date filter\'s day', async () => {
+    const today = currentVisitDate();
+    const token = jwt.sign({ id: 1, role: 'user' }, secret);
+    await client.query(`
+      DELETE FROM visit_stations; DELETE FROM visits; DELETE FROM patients;
+      INSERT INTO patients VALUES (1, 'Ann', NULL), (2, 'Bo', NULL), (3, 'Chan', NULL);
+      INSERT INTO visits (id, patient_id, visit_date, completed_at, created_at, queue_no) VALUES
+        (10, 1, '${today}', NULL, NOW(), '12'), (11, 2, '${today}', NOW(), NOW(), '3'),
+        (12, 1, '2026-01-01', NOW(), '2026-01-01 09:00', '40'), (13, 3, '2026-01-01', NOW(), '2026-01-01 10:00', '7');`);
+    const res = await request(app).get('/api/patients').set('Authorization', `Bearer ${token}`);
+    expect(res.body.map(({ english_name, queue_no }) => [english_name, queue_no])).toEqual([['Ann', '12'], ['Bo', '3'], ['Chan', null]]);
+    const filtered = await request(app).get('/api/patients').query({ visit_date: '2026-01-01' }).set('Authorization', `Bearer ${token}`);
+    expect(filtered.body.map(({ english_name, queue_no }) => [english_name, queue_no])).toEqual([['Ann', '40'], ['Chan', '7']]);
+    await client.query('DELETE FROM visit_stations; DELETE FROM visits; DELETE FROM patients;');
   });
 });
