@@ -8,7 +8,7 @@ const db = require('../config/db');
 const { authenticateToken, requireRole } = require('../routes/auth');
 const { currentVisitDate, getNextQueueNo } = require('../utils/queueNumber');
 const { STATIONS } = require('../utils/stations');
-const { planStationRoute, setStationNeeded } = require('../utils/stationRoute');
+const { planStationRoute, setStationNeeded, routeOrderSql } = require('../utils/stationRoute');
 const { isTbFlagged, TB_ROUTE_LOCKED_ERROR } = require('../utils/tb');
 const { lockFamilies, visitExists, openVisits, finishAtStation, releaseFamily, moveFamilyAlong, tbFamilyHold } = require('../utils/familyMoves');
 
@@ -78,7 +78,7 @@ router.get('/', authenticateToken, requireRole(['any']), async (req, res) => {
                     SELECT COALESCE(json_agg(json_build_object(
                         'station', s.station,
                         'completed', s.completed_at IS NOT NULL
-                    ) ORDER BY s.position, s.id), '[]'::json)
+                    ) ORDER BY ${routeOrderSql('s.')}), '[]'::json)
                     FROM visit_stations s
                     WHERE s.visit_id = v.id
                 ) AS stations
