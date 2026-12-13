@@ -60,7 +60,7 @@ export const GUIDE_STEPS: GuideStep[] = [
   {
     chapter: "Registration", path: "/", target: "reg-vitals", side: "left", tab: "vitals",
     title: "Vitals",
-    body: "Height, weight, blood pressure and temperature. BMI is worked out for you.",
+    body: "Height, weight, blood pressure and temperature. BMI is worked out for you. A high blood pressure gets a second reading.",
   },
   {
     chapter: "Registration", path: "/", target: "reg-tb", side: "left", tab: "hef",

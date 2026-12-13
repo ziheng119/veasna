@@ -20,6 +20,8 @@ type BaseField<D> = {
   label: string;
   // Span both columns of the section grid.
   wide?: boolean;
+  // Only shown while editing (e.g. an age typed in place of an unknown date of birth).
+  editOnly?: boolean;
 };
 
 /**
@@ -30,7 +32,8 @@ export type FieldSpec<D> = BaseField<D> &
   (
     | { kind: "text" | "textarea" | "date" }
     // Typed as DD/MM/YYYY or picked by decade, year, month and day (DateOfBirthInput).
-    | { kind: "birthDate" }
+    // `blankLabel` is shown in view mode when there is no date (default "N/A").
+    | { kind: "birthDate"; blankLabel?: string }
     | { kind: "number"; step?: string }
     | { kind: "boolean" }
     | { kind: "snellen" }
@@ -241,7 +244,7 @@ export default function EditableRecordSection<D extends Record<string, unknown>>
               <p className="mt-1 text-foreground">{item.value}</p>
             </div>
           ))}
-          {fields.map((field) => {
+          {fields.filter((field) => editing || !field.editOnly).map((field) => {
             const id = `${idPrefix}-${field.key}`;
             const value = values[field.key];
             return (
@@ -353,8 +356,9 @@ function renderValue<D>(field: FieldSpec<D>, value: unknown): ReactNode {
     case "boolean":
       return text(value ? "Yes" : "No");
     case "date":
-    case "birthDate":
       return text(isBlank ? "N/A" : formatDate(value as string));
+    case "birthDate":
+      return text(isBlank ? field.blankLabel ?? "N/A" : formatDate(value as string));
     case "select":
       return text(isBlank ? field.allowBlank ?? "N/A" : field.options.find((o) => o.value === value)?.label ?? String(value));
     case "checkboxes": {

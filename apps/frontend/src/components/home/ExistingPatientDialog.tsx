@@ -1,6 +1,7 @@
 "use client";
 
 import { PatientInfo } from "@/lib/types/patient";
+import { unknownBirthDateText } from "@/lib/birthDate";
 import { calculateAge } from "@/helper/calculate_age";
 import formatDate from "@/helper/format_date";
 import { Button } from "../ui/button";
@@ -43,8 +44,9 @@ export function ExistingPatientDialog({
           {matches.map((patient) => {
             const age = calculateAge(patient.date_of_birth);
             const details = [
-              patient.date_of_birth ? `DOB ${formatDate(patient.date_of_birth)}` : null,
-              age !== null ? `Age ${age}` : null,
+              ...(patient.date_of_birth_estimated
+                ? [unknownBirthDateText(patient.date_of_birth, true)]
+                : [patient.date_of_birth ? `DOB ${formatDate(patient.date_of_birth)}` : null, age !== null ? `Age ${age}` : null]),
               patient.sex || null,
               patient.phone_number || null,
               patient.nid ? `NID ${patient.nid}` : null,

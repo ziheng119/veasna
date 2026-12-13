@@ -57,7 +57,8 @@ describe('groupReferralLists', () => {
     await client.query(`SET search_path TO pg_temp;
       CREATE TEMP TABLE users (id INT, role TEXT, is_active BOOLEAN, screening_date DATE, permissions TEXT[]);
       INSERT INTO users (id, role, is_active) VALUES (1,'admin',TRUE),(2,'user',TRUE);
-      CREATE TEMP TABLE patients (id INT, english_name TEXT, khmer_name TEXT, sex TEXT, date_of_birth DATE, phone_number TEXT, address TEXT, family TEXT);
+      CREATE TEMP TABLE patients (id INT, english_name TEXT, khmer_name TEXT, sex TEXT, date_of_birth DATE, phone_number TEXT, address TEXT, family TEXT,
+        date_of_birth_estimated BOOLEAN NOT NULL DEFAULT FALSE);
       INSERT INTO patients VALUES
         (1,'Ben','បេន','M','1990-10-22','012 345 678','Village A'),
         (2,'Bob',NULL,'M',NULL,NULL,NULL),

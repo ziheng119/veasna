@@ -7,7 +7,8 @@ import { apiFetch, readError } from "@/lib/api/request";
 // patient was saved on another device since, the host refuses (409) and `conflict` is true.
 export async function updatePatient(
   patientId: number,
-  patientData: Partial<PatientInfo>,
+  // age: typed when the date of birth is unknown (saved as 1 January of the year, estimated).
+  patientData: Partial<PatientInfo> & { age?: string },
   token: string,
   expectedUpdatedAt?: string,
 ) {
@@ -16,6 +17,7 @@ export async function updatePatient(
       english_name: patientData.english_name ?? '',
       khmer_name: patientData.khmer_name ?? null,
       date_of_birth: patientData.date_of_birth ?? null,
+      age: patientData.age?.trim() || null,
       sex: patientData.sex ?? '',
       phone_number: patientData.phone_number ?? null,
       address: patientData.address ?? null,

@@ -327,7 +327,8 @@ These rules are enforced by the server, so they apply on every device:
   at once; the pharmacy dispenses (stock goes down) or cancels (stock is released).
 - **Visual acuity** is recorded as a Snellen fraction such as `20/20` or `20/40`.
 - **Unique ID** is made automatically from the first 3 letters of the English and
-  Khmer names plus the date of birth (e.g. `SOKសុខ07031990`). It updates when those
+  Khmer names plus the date of birth (e.g. `SOKសុខ07031990`), leaving out a date
+  worked out from an age (`date_of_birth_estimated`). It updates when those
   details change and can't be typed in. Two patients can share one Unique ID.
 - **Partial saves:** station forms can be saved half-filled. Registration still needs
   name, sex, vitals and HEF answers.

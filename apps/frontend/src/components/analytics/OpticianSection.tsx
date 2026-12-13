@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { unknownBirthDateText } from "@/lib/birthDate";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { AnalyticsOptician, AnalyticsPeriod, getAnalyticsOptician, OpticianReferral } from "@/lib/api/analytics";
@@ -102,7 +103,7 @@ export default function OpticianSection({ id, date, period, token, refresh }: Pr
                     {row.khmerName && <span className="block text-muted-foreground">{row.khmerName}</span>}
                   </td>
                   <td className="px-3 py-2">{row.sex || "-"}</td>
-                  <td className="whitespace-nowrap px-3 py-2">{row.dateOfBirth ? readableDate(row.dateOfBirth) : "-"}</td>
+                  <td className="whitespace-nowrap px-3 py-2">{unknownBirthDateText(row.dateOfBirth, row.dateOfBirthEstimated) ?? (row.dateOfBirth ? readableDate(row.dateOfBirth) : "-")}</td>
                   <td className="px-3 py-2">{row.phone || "-"}</td>
                   <td className="px-3 py-2">{row.address || "-"}</td>
                   <td className="px-3 py-2">

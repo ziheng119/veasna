@@ -1,4 +1,5 @@
 import { hostToday } from "@/stores/useHostClockStore";
+import { calculateAge } from "@/helper/calculate_age";
 
 // Dates of birth are typed as DD/MM/YYYY (or picked: decade, year, month, day) and stored as
 // YYYY-MM-DD. Used on Registration and Patient Details (components/shared/DateOfBirthInput.tsx).
@@ -74,4 +75,18 @@ export function readTypedDate(text: string, today = hostToday()): TypedDate {
 export function isoToTyped(iso: string | null | undefined): string {
   const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso ?? "");
   return match ? `${match[3]}/${match[2]}/${match[1]}` : "";
+}
+
+/**
+ * "Age 45, DOB unknown" for a date of birth worked out from an age (saved as 1 January of the year,
+ * date_of_birth_estimated), shown instead of that made-up date; null for a real date or none.
+ * `age` defaults to today's; pass the age at the visit where a list shows that.
+ */
+export function unknownBirthDateText(
+  dateOfBirth: string | null | undefined,
+  estimated: boolean | null | undefined,
+  age: number | null = dateOfBirth ? calculateAge(dateOfBirth) : null,
+): string | null {
+  if (!estimated || !dateOfBirth) return null;
+  return age === null ? "DOB unknown" : `Age ${age}, DOB unknown`;
 }

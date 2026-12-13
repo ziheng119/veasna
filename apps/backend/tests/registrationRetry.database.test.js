@@ -51,6 +51,8 @@ const VITALS = { height: 160, weight: 50, bmi: 19.5, bp_systolic: 110, bp_diasto
     await client.query(fs.readFileSync(path.join(__dirname, '../migrations/040_at_risk_card.sql'), 'utf8'));
     await client.query(fs.readFileSync(path.join(__dirname, '../migrations/042_second_bp_reading.sql'), 'utf8'));
     await client.query(fs.readFileSync(path.join(__dirname, '../migrations/042_second_bp_reading.sql'), 'utf8'));
+    await client.query(fs.readFileSync(path.join(__dirname, '../migrations/043_estimated_date_of_birth.sql'), 'utf8'));
+    await client.query(fs.readFileSync(path.join(__dirname, '../migrations/043_estimated_date_of_birth.sql'), 'utf8'));
     // The migration itself, so the column and unique index are the ones the host gets.
     await client.query(fs.readFileSync(path.join(__dirname, '../migrations/024_registration_request_id.sql'), 'utf8'));
     await client.query(fs.readFileSync(path.join(__dirname, '../migrations/024_registration_request_id.sql'), 'utf8'));
@@ -139,6 +141,37 @@ const VITALS = { height: 160, weight: 50, bmi: 19.5, bp_systolic: 110, bp_diasto
       const bad = await register({ english_name: 'Bad Card', sex: 'F' }, { hef: { has_at_risk_card: true } });
       expect(bad.status).toBe(400);
       expect(bad.body.error).toBe("hef.has_at_risk_card must be 'yes' or 'no'.");
+    });
+  });
+
+  describe('an age when the date of birth is unknown', () => {
+    const year = Number(require('../utils/validation').localDate().slice(0, 4));
+    const birth = async patientId => (await client.query(
+      "SELECT TO_CHAR(date_of_birth, 'YYYY-MM-DD') AS date_of_birth, date_of_birth_estimated FROM patients WHERE id = $1", [patientId])).rows[0];
+    const finish = visitId => client.query('UPDATE visits SET completed_at = NOW() WHERE id = $1', [visitId]);
+
+    test('a new patient with only an age gets 1 January of their birth year, estimated', async () => {
+      const res = await register({ english_name: 'Age Only', sex: 'F', date_of_birth: '', age: '45' });
+      expect(res.status).toBe(201);
+      expect(await birth(res.body.patient_id)).toEqual({ date_of_birth: `${year - 45}-01-01`, date_of_birth_estimated: true });
+      const neither = await register({ english_name: 'No Age', sex: 'M' });
+      expect(await birth(neither.body.patient_id)).toEqual({ date_of_birth: null, date_of_birth_estimated: false });
+      expect((await register({ english_name: 'Bad Age', sex: 'M', age: '200' })).status).toBe(400);
+    });
+
+    test("a returning patient's age replaces only a missing or estimated date, never a real one", async () => {
+      await client.query(`INSERT INTO patients (id, english_name, sex, last_updated_by) VALUES (600, 'Comes Back', 'F', 1)`);
+      const again = async (patientInfo) => {
+        const res = await register({ id: 600, ...patientInfo });
+        expect(res.status).toBe(201);
+        await finish(res.body.visit_id);
+        return birth(600);
+      };
+      expect(await again({ age: '30' })).toEqual({ date_of_birth: `${year - 30}-01-01`, date_of_birth_estimated: true });
+      expect(await again({ age: '31' })).toEqual({ date_of_birth: `${year - 31}-01-01`, date_of_birth_estimated: true });
+      expect(await again({ date_of_birth: '1995-06-15' })).toEqual({ date_of_birth: '1995-06-15', date_of_birth_estimated: false });
+      expect(await again({ age: '40' })).toEqual({ date_of_birth: '1995-06-15', date_of_birth_estimated: false });
+      expect(await again({})).toEqual({ date_of_birth: '1995-06-15', date_of_birth_estimated: false });
     });
   });
 

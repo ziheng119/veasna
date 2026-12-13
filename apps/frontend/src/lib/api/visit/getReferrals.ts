@@ -21,6 +21,7 @@ interface ReferralRow {
   sex: PatientInfo["sex"];
   address: string | null;
   date_of_birth: string | null;
+  date_of_birth_estimated?: boolean;
   referral_date: string | null;
   referral_type: string;
   illness: string;
@@ -57,6 +58,7 @@ export async function getReferrals(range: ReferralRange): Promise<PrintableRefer
       id: row.patient_id, face_id: null, lastUpdated: "",
       english_name: row.english_name, khmer_name: row.khmer_name, sex: row.sex,
       address: row.address, date_of_birth: row.date_of_birth ?? "",
+      date_of_birth_estimated: row.date_of_birth_estimated ?? false,
     },
     referral: {
       referralDate: row.referral_date ?? "",

@@ -1,6 +1,7 @@
 -- Face ID is generated from the patient's details instead of being typed in:
 -- first 3 characters of the English name + first 3 of the Khmer name + date of birth (DDMMYYYY),
--- upper-cased with spaces removed. A missing part is left out.
+-- upper-cased with spaces removed. A missing part is left out, and so is a date of birth
+-- estimated from an age (migration 043).
 -- It identifies a person for staff but is not guaranteed unique; patients.id remains the key.
 ALTER TABLE patients DROP CONSTRAINT IF EXISTS patients_face_id_key;
 
@@ -30,7 +31,10 @@ $$ LANGUAGE sql IMMUTABLE;
 CREATE OR REPLACE FUNCTION set_patient_face_id()
 RETURNS TRIGGER AS $$
 BEGIN
-    NEW.face_id := patient_face_id(NEW.english_name, NEW.khmer_name, NEW.date_of_birth);
+    -- A date of birth estimated from an age (migration 043) is left out. Read through to_jsonb so
+    -- this runs before that column exists too, since this file runs first at start-up.
+    NEW.face_id := patient_face_id(NEW.english_name, NEW.khmer_name,
+        CASE WHEN (to_jsonb(NEW)->>'date_of_birth_estimated')::boolean THEN NULL ELSE NEW.date_of_birth END);
     RETURN NEW;
 END;
 $$ LANGUAGE plpgsql;
@@ -44,4 +48,5 @@ EXECUTE FUNCTION set_patient_face_id();
 -- Regenerate for existing patients (the trigger fills in the value).
 UPDATE patients
 SET face_id = NULL
-WHERE face_id IS DISTINCT FROM patient_face_id(english_name, khmer_name, date_of_birth);
+WHERE face_id IS DISTINCT FROM patient_face_id(english_name, khmer_name,
+    CASE WHEN (to_jsonb(patients)->>'date_of_birth_estimated')::boolean THEN NULL ELSE date_of_birth END);

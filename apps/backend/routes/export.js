@@ -13,7 +13,9 @@ router.get('/patients', authenticateToken, async (req, res) => {
   const { rows } = await db.query(`
     SELECT
       p.id AS patient_id, p.face_id, p.family,
-      p.english_name, p.khmer_name, TO_CHAR(p.date_of_birth, 'YYYY-MM-DD') AS date_of_birth, p.sex,
+      p.english_name, p.khmer_name, TO_CHAR(p.date_of_birth, 'YYYY-MM-DD') AS date_of_birth,
+      -- yes: date_of_birth is 1 Jan of the year worked out from an age.
+      CASE WHEN p.date_of_birth_estimated THEN 'yes' ELSE 'no' END AS dob_estimated, p.sex,
       p.address, p.phone_number, p.nid,
       v.id AS visit_id, TO_CHAR(v.visit_date, 'YYYY-MM-DD') AS visit_date, v.queue_no,
       v.sticker_colour,

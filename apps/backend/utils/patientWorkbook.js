@@ -10,7 +10,7 @@ const maxCellLength = 32_767;
 
 const columnGroups = [
   ['Registration', [
-    'patient_id', 'face_id', 'family', 'english_name', 'khmer_name', 'date_of_birth', 'sex',
+    'patient_id', 'face_id', 'family', 'english_name', 'khmer_name', 'date_of_birth', 'dob_estimated', 'sex',
     'address', 'phone_number', 'nid', 'visit_id', 'visit_date', 'queue_no', 'sticker_colour',
     'height', 'weight', 'bmi', 'below_3rd_percentile', 'bp_systolic', 'bp_diastolic',
     'bp_systolic_2', 'bp_diastolic_2', 'temperature', 'vitals_notes',
