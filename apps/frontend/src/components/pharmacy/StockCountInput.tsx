@@ -54,11 +54,14 @@ export function StockCountInput({ count, onCountChange, drugName }: StockCountIn
     return (
         <div className="flex items-center gap-1">
             <button
+                type="button"
                 onClick={handleDecrement}
                 disabled={safeCount <= 0}
+                aria-label={`One less ${drugName}`}
+                title="One less"
                 className="p-1.5 rounded-md border border-border hover:bg-accent disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
             >
-                <Minus className="h-3 w-3" />
+                <Minus aria-hidden="true" className="h-3 w-3" />
             </button>
             <input
                 type="number"
@@ -71,10 +74,13 @@ export function StockCountInput({ count, onCountChange, drugName }: StockCountIn
                 className="w-20 px-2 py-1 text-center text-sm border border-border rounded-md bg-background focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
             />
             <button
+                type="button"
                 onClick={handleIncrement}
+                aria-label={`One more ${drugName}`}
+                title="One more"
                 className="p-1.5 rounded-md border border-border hover:bg-accent transition-colors"
             >
-                <Plus className="h-3 w-3" />
+                <Plus aria-hidden="true" className="h-3 w-3" />
             </button>
         </div>
     );
