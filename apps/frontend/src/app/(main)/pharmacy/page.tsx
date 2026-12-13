@@ -24,6 +24,7 @@ import PendingPrescriptions from "@/components/pharmacy/PendingPrescriptions"
 import PatientPrescriptionHistory from "@/components/pharmacy/PatientPrescriptionHistory"
 import { Boxes, ClipboardList, Users } from "lucide-react"
 import QueuePatientPicker from "@/components/shared/QueuePatientPicker"
+import { useReportOpenPatient } from "@/hooks/useOpenPatients"
 import { StationDepartureNotice, StationFlowProvider } from "@/components/shared/StationFlow"
 import { QueuedPatient } from "@/lib/types/patient"
 
@@ -41,6 +42,8 @@ export default function Pharmacy() {
     const [tab, setTab] = useState("prescriptions")
     // The patient picked in the Pharmacy queue; their prescriptions are shown. None shows all.
     const [selectedPatient, setSelectedPatient] = useState<QueuedPatient | null>(null)
+    // Other devices' queues show this patient as being seen while they're open here.
+    useReportOpenPatient("pharmacy", selectedPatient?.visit_id)
 
     // Dispensing changes stock: the "Pharmacy stock" permission (the host refuses it otherwise).
     const canDispense = useUserStore((state) => can(state.user, "pharmacy"))

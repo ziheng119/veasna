@@ -473,6 +473,14 @@ Network list directly.
 - A live notice carries only the id of the visit that was saved (or nothing when a
   save names no visit), never patient data. Devices then reload the lists, and any
   open form for that visit, through the usual signed-in requests.
+- **Being seen.** Each device tells the host which patient it has open on a station page
+  (`patient:open`: the visit id, the station, and at Consult the doctor's initials). The
+  host keeps that list in memory only and sends it to every device (`patients:open`).
+  Queue cards then show **With Dr LHY** or **Being seen** on the station queues, and on
+  Registration's queue (with the station when it isn't where the patient is waiting), so
+  ushers don't call a patient who is already in with someone. An entry goes when the
+  patient is closed, the page is left, or the device's connection drops. While a device
+  can't reach the host it shows no one as being seen rather than an old list.
 - The backend connects to PostgreSQL locally. Set the database server's
   `listen_addresses='localhost'` to keep its listener local; `DB_HOST` is only the
   backend client's destination setting.

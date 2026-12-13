@@ -20,7 +20,7 @@ export default function RealtimeConnection() {
 
   useEffect(() => {
     if (!token) return;
-    const { invalidate, noteVisitChanges, setStatus } = useRealtimeStore.getState();
+    const { invalidate, noteVisitChanges, setStatus, setOpenPatients } = useRealtimeStore.getState();
     setStatus("connecting");
     const socket = io(backend_url, { auth: { token }, transports: ["websocket", "polling"], tryAllTransports: true });
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -42,14 +42,26 @@ export default function RealtimeConnection() {
         changed = new Set();
       }, REFRESH_DELAY_MS + Math.random() * REFRESH_SPREAD_MS);
     };
+    // Tells the host which patient this device has open on a station page (or none).
+    const sendMyOpenPatient = () => {
+      if (socket.connected) socket.emit("patient:open", useRealtimeStore.getState().myOpenPatient);
+    };
+    const stopWatchingOpen = useRealtimeStore.subscribe((state, previous) => {
+      if (state.myOpenPatient !== previous.myOpenPatient) sendMyOpenPatient();
+    });
+    socket.on("patients:open", (list: unknown) => setOpenPatients(Array.isArray(list) ? list : []));
     socket.on("connect", () => {
       setStatus("live");
+      // The host forgets it when the connection drops.
+      sendMyOpenPatient();
       // Always reload after reconnect: notifications during an outage can be missed.
       refresh();
     });
     socket.on("lists:changed", (notice?: { visitId?: number | null }) => refresh(notice?.visitId ?? null));
     socket.on("disconnect", (reason) => {
       setStatus("offline");
+      // Out of date until the host answers again: show no one as being seen rather than guess.
+      setOpenPatients([]);
       if (reason === "io server disconnect") useUserStore.getState().removeUser();
     });
     socket.on("connect_error", (error) => {
@@ -66,6 +78,8 @@ export default function RealtimeConnection() {
     window.addEventListener("online", resume);
     return () => {
       clearTimeout(timer);
+      stopWatchingOpen();
+      setOpenPatients([]);
       document.removeEventListener("visibilitychange", resume);
       window.removeEventListener("online", resume);
       socket.removeAllListeners();

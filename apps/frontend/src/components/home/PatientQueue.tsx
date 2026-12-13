@@ -24,6 +24,8 @@ import { useUserStore } from "@/stores/useUserStore";
 import { canEditSavedData } from "@/lib/permissions";
 import { FamilyBlocks, GroupFamiliesPanel, groupingCardClass, toBlocks, useFamilyGrouping } from "../shared/FamilyGrouping";
 import { NEW_FAMILY } from "@/lib/familyGrouping";
+import BeingSeenBadge from "../shared/BeingSeenBadge";
+import { useRealtimeStore } from "@/stores/useRealtimeStore";
 
 interface Props {
   patients: QueuedPatient[];
@@ -36,6 +38,8 @@ export function PatientQueue({ patients, onRemovePatient, onFamilyChanged }: Pro
   const { confirm, dialog } = useConfirm();
   const router = useRouter();
   const { mode, setMode } = useQueueSort("home");
+  // Patients open on a station page on any device: their cards say they're being seen.
+  const openPatients = useRealtimeStore((state) => state.openPatients);
   const stickerColours = useStickerColours();
   const token = useUserStore((state) => state.user?.token);
   // Discharging moves the patient and grouping changes the patient: "Edit today's queue". Without
@@ -119,6 +123,11 @@ export function PatientQueue({ patients, onRemovePatient, onFamilyChanged }: Pro
                 At {stationLabel(patient.current_station)}{patient.with_family ? ", accompanying family" : ""}
               </span>
             )}
+            {(() => {
+              const open = openPatients.filter((entry) => entry.visitId === patient.visit_id);
+              // Where, when it isn't the station they're waiting at.
+              return <BeingSeenBadge open={open} showStation={open.some((entry) => entry.station !== patient.current_station)} className="mt-1" />;
+            })()}
           </span>
         </button>
         <div className="flex items-center gap-3 shrink-0">
