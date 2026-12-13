@@ -361,9 +361,10 @@ export default function QueuePatientPicker({
             >
               {/* On a very narrow card the actions drop under the name rather than squeezing it. */}
               <div className="flex flex-wrap items-center gap-2">
+              {/* Named by what it shows (number, name, arrival, next station), so screen readers hear
+                  all of it and voice control can use the words on the card. */}
               <button
                 type="button"
-                aria-label={`Select ${patient.english_name || "patient"}, queue ${patient.queue_no}${stickerLabel(sticker)}${tbFlagged ? ", suspected TB" : ""}`}
                 aria-pressed={isSelected}
                 disabled={grouping}
                 onClick={() => onSelectPatient(patient)}
@@ -384,6 +385,7 @@ export default function QueuePatientPicker({
                       {patient.queue_no}
                     </span>
                     <StickerTag sticker={sticker} pinned />
+                    {sticker && <span className="sr-only">{stickerLabel(sticker)}</span>}
                   </span>
                   {tbFlagged && <TbBadge />}
                   {patient.family && <FamilyBadge family={patient.family} />}

@@ -56,7 +56,7 @@ test('station queue defaults to arrival, shows station time, and keeps number mo
     // Bubbling events from action buttons must not also select a patient.
     await act(async () => card.props.onClick({ target: { closest: () => ({ tagName: 'BUTTON' }) } }));
     expect(props.onSelectPatient).not.toHaveBeenCalled();
-    await act(async () => card.findAllByType('button').find(n => n.props['aria-label']?.startsWith('Select ')).props.onClick());
+    await act(async () => card.findAllByType('button').find(n => n.props['aria-pressed'] !== undefined).props.onClick());
     expect(props.onSelectPatient).toHaveBeenCalledWith(stationPatients[0]);
     expect(renderer.root.findAllByType('span').some(n => n.children.join('') === 'Arrived 09:00 AM')).toBe(true);
     const toggle = renderer.root.findAllByType('button').find(n => n.children.join('') === 'Queue number');
