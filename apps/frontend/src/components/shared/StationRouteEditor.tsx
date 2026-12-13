@@ -104,7 +104,7 @@ export default function StationRouteEditor({ route, completed, onChange, disable
 
                   <div className="flex shrink-0 items-center gap-0.5">
                     <RowAction
-                      label={`Move ${label} to the end`}
+                      label={`Later: move ${label} to the end`}
                       icon={ChevronsDown}
                       text="Later"
                       disabled={disabled || isLast}
