@@ -88,5 +88,6 @@ export function unknownBirthDateText(
   age: number | null = dateOfBirth ? calculateAge(dateOfBirth) : null,
 ): string | null {
   if (!estimated || !dateOfBirth) return null;
-  return age === null ? "DOB unknown" : `Age ${age}, DOB unknown`;
+  // Non-breaking spaces: a narrow column breaks it only after the comma ("Age 45," / "DOB unknown").
+  return age === null ? "DOB\u00a0unknown" : `Age\u00a0${age}, DOB\u00a0unknown`;
 }

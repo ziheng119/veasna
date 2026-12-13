@@ -72,7 +72,7 @@ export default function PartnerNgoReferralTables({ types, linkNames = false }: P
                     </td>
                     <td className="px-3 py-2">{row.khmerName || "-"}</td>
                     <td className="px-3 py-2">{row.sex || "-"}</td>
-                    <td className="whitespace-nowrap px-3 py-2">{unknownBirthDateText(row.dateOfBirth, row.dateOfBirthEstimated) ?? (row.dateOfBirth ? readableDate(row.dateOfBirth) : "-")}</td>
+                    <td className={row.dateOfBirthEstimated ? "px-3 py-2" : "whitespace-nowrap px-3 py-2"}>{unknownBirthDateText(row.dateOfBirth, row.dateOfBirthEstimated) ?? (row.dateOfBirth ? readableDate(row.dateOfBirth) : "-")}</td>
                     <td className="px-3 py-2">{row.phone || "-"}</td>
                     <td className="px-3 py-2">{row.diagnosis || "-"}</td>
                   </tr>

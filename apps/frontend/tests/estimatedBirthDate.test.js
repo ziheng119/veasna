@@ -12,8 +12,8 @@ global.IS_REACT_ACT_ENVIRONMENT = true;
 
 describe('unknownBirthDateText', () => {
   test('an estimated date shows the age instead', () => {
-    expect(unknownBirthDateText('1981-01-01', true)).toBe('Age 45, DOB unknown');
-    expect(unknownBirthDateText('1981-01-01', true, 44)).toBe('Age 44, DOB unknown');
+    expect(unknownBirthDateText('1981-01-01', true)).toBe('Age\u00a045, DOB\u00a0unknown');
+    expect(unknownBirthDateText('1981-01-01', true, 44)).toBe('Age\u00a044, DOB\u00a0unknown');
   });
 
   test('a real date, or none, is left to the caller', () => {
@@ -39,7 +39,7 @@ describe('station summary', () => {
 
   test('shows "Age 45, DOB unknown" for an estimated date, never the 1 January', async () => {
     const text = await render({ id: 1, date_of_birth: '1981-01-01', date_of_birth_estimated: true });
-    expect(text).toContain('Age 45, DOB unknown');
+    expect(text).toContain('Age\u00a045, DOB\u00a0unknown');
     expect(text).not.toContain('1981');
   });
 
@@ -56,7 +56,7 @@ describe('referral letter', () => {
   test('puts "Age 45, DOB unknown" in the date of birth box', () => {
     const html = referralDocumentHtml(referral, { id: 1, face_id: null, lastUpdated: '', english_name: 'Sok',
       date_of_birth: '1981-01-01', date_of_birth_estimated: true }, 1);
-    expect(html).toContain('Age 45, DOB unknown');
+    expect(html).toContain('Age\u00a045, DOB\u00a0unknown');
     expect(html).not.toContain('1981-01-01');
   });
 });

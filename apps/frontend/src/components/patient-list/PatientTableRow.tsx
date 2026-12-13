@@ -107,7 +107,8 @@ export function PatientTableRow({ patient, index = 0, allPatients, onViewPatient
                     </span>
                 </td>
                 <td className={CELL}>{patient.khmer_name}</td>
-                <td className={cn(CELL, "whitespace-nowrap")}>{unknownBirthDateText(patient.date_of_birth, patient.date_of_birth_estimated) ?? formatDate(patient.date_of_birth)}</td>
+                {/* A date stays on one line; "Age 45, DOB unknown" wraps after the comma. */}
+                <td className={cn(CELL, !patient.date_of_birth_estimated && "whitespace-nowrap")}>{unknownBirthDateText(patient.date_of_birth, patient.date_of_birth_estimated) ?? formatDate(patient.date_of_birth)}</td>
                 <td className={CELL}>{calculateAge(patient.date_of_birth)}</td>
                 <td className={CELL}>{patient.sex}</td>
                 <td className={CELL}>{patient.phone_number}</td>
