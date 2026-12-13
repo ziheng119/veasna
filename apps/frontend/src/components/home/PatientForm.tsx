@@ -37,6 +37,7 @@ import { TB_MIN_RED_FLAGS, TB_STATIONS, meetsTbThreshold, tbObservedHint } from 
 import { ShieldAlert } from "lucide-react";
 import { useNewFormDraft } from "@/hooks/useNewFormDraft";
 import { HIGH_BP, isHighBp } from "@/lib/bloodPressure";
+import { unknownBirthDateText } from "@/lib/birthDate";
 import { newRecordDraftKey } from "@/lib/drafts";
 import { LiveRecordNotice } from "../shared/LiveRecord";
 
@@ -52,7 +53,7 @@ const inRange = (value: number, min: number, max: number) => Number.isFinite(val
 
 // The control the cursor goes to when a field has a problem.
 const FIELD_FOCUS: Record<string, string> = {
-  english_name: "#englishName", sex: "#sex", date_of_birth: "#dateOfBirth", height: "#height", weight: "#weight", bmi: "#height",
+  english_name: "#englishName", sex: "#sex", date_of_birth: "#dateOfBirth", age: "#age", height: "#height", weight: "#weight", bmi: "#height",
   bp_systolic: "#systolic", bp_diastolic: "#diastolic", bp_systolic_2: "#systolic2", bp_diastolic_2: "#diastolic2",
   temperature: "#temperature",
   has_at_risk_card: "#at-risk-yes", has_hef: "#has-yes", has_nssf: "#nssf-yes",
@@ -89,6 +90,7 @@ type FormErrors = {
     english_name?: string;
     sex?: string;
     date_of_birth?: string;
+    age?: string;
     height?: string;
     weight?: string;
     bmi?: string;
@@ -305,7 +307,7 @@ export function PatientForm({ existingPatients, onSubmit }: PatientFormProps) {
 
     // Which errors belong to which tab, so each tab can show that it has some.
     const TAB_FIELDS: Record<string, (keyof FormErrors)[]> = {
-      "patient-info": ["english_name", "sex", "date_of_birth"],
+      "patient-info": ["english_name", "sex", "date_of_birth", "age"],
       vitals: ["height", "weight", "bmi", "bp_systolic", "bp_diastolic", "bp_systolic_2", "bp_diastolic_2", "temperature"],
       hef: ["has_at_risk_card", "has_hef", "has_nssf"],
     };
@@ -325,6 +327,10 @@ export function PatientForm({ existingPatients, onSubmit }: PatientFormProps) {
       if (!patientInfo.sex) nextErrors.sex = "Sex is required.";
       // Optional, but what is typed must be a whole, real date.
       if (dobError) nextErrors.date_of_birth = dobError;
+      // Without a date of birth, an age typed instead is saved as 1 January of the year (estimated).
+      if (!patientInfo.date_of_birth && patientInfo.age && !(Number(patientInfo.age) <= MAX_AGE)) {
+        nextErrors.age = `Enter an age from 0 to ${MAX_AGE}, or leave it blank.`;
+      }
 
       if (!inRange(height, ...VITAL_LIMITS.height)) nextErrors.height = "Enter a height between 30 and 250 cm.";
       if (!inRange(weight, ...VITAL_LIMITS.weight)) nextErrors.weight = "Enter a weight between 1 and 300 kg.";
@@ -393,12 +399,13 @@ export function PatientForm({ existingPatients, onSubmit }: PatientFormProps) {
         ...prev,
         english_name: found.english_name || "",
         khmer_name: found.khmer_name || "",
-        date_of_birth: found.date_of_birth ? formatDate(found.date_of_birth) : "",
+        // A date worked out from an age isn't a date of birth: show the age to keep or correct.
+        date_of_birth: found.date_of_birth && !found.date_of_birth_estimated ? formatDate(found.date_of_birth) : "",
         sex: found.sex,
         address: found.address || "",
         phone_number: found.phone_number || "",
         nid: found.nid || "",
-        age: undefined,
+        age: found.date_of_birth_estimated ? String(calculateAge(found.date_of_birth) ?? "") : undefined,
       }));
       setErrors((prev) => ({
         ...prev,
@@ -615,7 +622,7 @@ export function PatientForm({ existingPatients, onSubmit }: PatientFormProps) {
                           patient.english_name,
                           patient.khmer_name,
                           patient.sex,
-                          age !== null ? `Age ${age}` : null,
+                          unknownBirthDateText(patient.date_of_birth, patient.date_of_birth_estimated) ?? (age !== null ? `Age ${age}` : null),
                         ].filter(Boolean).join(" • ");
 
                         return (
@@ -722,10 +729,15 @@ export function PatientForm({ existingPatients, onSubmit }: PatientFormProps) {
                       format="wholeNumber"
                       value={String(patientInfo.age || "")}
                       readOnly={!!patientInfo.date_of_birth}
-                      onValueChange={(age) => setPatientInfo(prev => ({ ...prev, age }))}
-                      placeholder="Auto from date of birth"
+                      onValueChange={(age) => {
+                        setPatientInfo(prev => ({ ...prev, age }));
+                        clearFieldError("age");
+                      }}
+                      aria-invalid={!!errors.age} aria-describedby={errors.age ? errorId("age") : undefined}
+                      placeholder="Type if date of birth unknown"
                       className={`mt-2 ${patientInfo.date_of_birth ? COMPUTED_FIELD : ""}`}
                     />
+                    <FieldError field="age" message={errors.age} />
                   </div>
                   <div>
                     <Label htmlFor="phoneNumber">Phone Number</Label>

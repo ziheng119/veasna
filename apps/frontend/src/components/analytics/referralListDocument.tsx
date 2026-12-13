@@ -1,5 +1,6 @@
 /* eslint-disable @next/next/no-head-element, @next/next/no-img-element -- Standalone print document, not a Next route. */
 import { renderToStaticMarkup } from "react-dom/server";
+import { unknownBirthDateText } from "@/lib/birthDate";
 import { LETTERHEAD } from "@/constants/letterhead";
 import type { ReferralList, ReferredPatient } from "@/lib/api/analytics";
 import { readableDate } from "./dates";
@@ -37,7 +38,7 @@ function ListPage({ list, dateRange, logoUrl }: { list: ReferralList } & Referra
         <td><strong>{dash(patient.englishName)}</strong>{patient.khmerName && <div>{patient.khmerName}</div>}</td>
         <td>{ageSex(patient)}</td>
         <td>{dash(patient.phone)}</td>
-        <td>{patient.dateOfBirth ? readableDate(patient.dateOfBirth) : "–"}</td>
+        <td>{unknownBirthDateText(patient.dateOfBirth, patient.dateOfBirthEstimated, patient.age) ?? (patient.dateOfBirth ? readableDate(patient.dateOfBirth) : "–")}</td>
         <td>{readableDate(patient.visitDate)}<div>Queue {dash(patient.queueNo)}</div></td>
         <td>{[patient.condition, patient.reason].filter(text => text?.trim()).join(": ") || "–"}</td>
       </tr>)}</tbody>

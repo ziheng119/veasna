@@ -5,6 +5,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { PersonIcon } from "@/assets/icons";
 import EditableRecordSection, { FieldOption, FieldSpec } from "./EditableRecordSection";
 import { calculateAge } from "@/helper/calculate_age";
+import { unknownBirthDateText } from "@/lib/birthDate";
 import { updatePatient } from "@/lib/api/patient/updatePatient";
 import { PatientInfo } from "@/lib/types/patient";
 import { useUserStore } from "@/stores/useUserStore";
@@ -13,6 +14,8 @@ type PatientDraft = {
   english_name: string;
   khmer_name: string;
   date_of_birth: string;
+  // Typed when the date of birth is unknown; saved as 1 January of the year (estimated).
+  age: string;
   sex: string;
   phone_number: string;
   address: string;
@@ -44,7 +47,9 @@ export default function PatientInfoCard({ patient, canEdit, onSaved, onStale }: 
   const record = useMemo<PatientDraft>(() => ({
     english_name: patient.english_name ?? "",
     khmer_name: patient.khmer_name ?? "",
-    date_of_birth: patient.date_of_birth ? patient.date_of_birth.split("T")[0] : "",
+    // A date worked out from an age is edited as that age, not as the made-up 1 January.
+    date_of_birth: patient.date_of_birth && !patient.date_of_birth_estimated ? patient.date_of_birth.split("T")[0] : "",
+    age: patient.date_of_birth_estimated ? String(calculateAge(patient.date_of_birth) ?? "") : "",
     sex: patient.sex ?? "",
     phone_number: patient.phone_number ?? "",
     address: patient.address ?? "",
@@ -54,7 +59,9 @@ export default function PatientInfoCard({ patient, canEdit, onSaved, onStale }: 
   const fields: FieldSpec<PatientDraft>[] = [
     { key: "english_name", label: "English Name", kind: "text" },
     { key: "khmer_name", label: "Khmer Name", kind: "text" },
-    { key: "date_of_birth", label: "Date of Birth", kind: "birthDate" },
+    { key: "date_of_birth", label: "Date of Birth", kind: "birthDate",
+      blankLabel: unknownBirthDateText(patient.date_of_birth, patient.date_of_birth_estimated) ?? "N/A" },
+    { key: "age", label: "Age, if date of birth unknown", kind: "number", step: "1", editOnly: true },
     { key: "sex", label: "Sex", kind: "select", options: SEX_OPTIONS },
     { key: "phone_number", label: "Phone Number", kind: "text" },
     { key: "address", label: "Address", kind: "textarea", wide: true },
@@ -95,7 +102,9 @@ export default function PatientInfoCard({ patient, canEdit, onSaved, onStale }: 
           fields={fields}
           canEdit={canEdit}
           framed={false}
-          editHint="The Unique ID is regenerated from the names and date of birth when you save."
+          editHint="If the date of birth is unknown, leave it blank and type the age: it is saved as 1 January of that year and shown as unknown. The Unique ID is regenerated from the names and date of birth when you save."
+          // A typed date of birth replaces an age.
+          derive={(d) => (d.date_of_birth && d.age ? { ...d, age: "" } : d)}
           readOnlyItems={[
             { label: "Unique ID", value: patient.face_id || "N/A" },
             { label: "Age", value: age === null ? "N/A" : `${age} years` },
@@ -104,7 +113,10 @@ export default function PatientInfoCard({ patient, canEdit, onSaved, onStale }: 
           ]}
           validate={(d) => {
             if (!d.english_name.trim()) return "English name is required.";
-            if (!d.date_of_birth) return "Date of birth is required, as a whole date: DD/MM/YYYY.";
+            const age = d.age.trim();
+            if (!d.date_of_birth && age && !(Number.isInteger(Number(age)) && Number(age) >= 0 && Number(age) <= 130)) {
+              return "Age must be a whole number of years from 0 to 130, or leave it blank.";
+            }
             if (!d.sex) return "Sex is required.";
             return null;
           }}

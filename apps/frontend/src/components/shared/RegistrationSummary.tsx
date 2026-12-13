@@ -7,6 +7,7 @@ import { getVitals } from "@/lib/api/visit/getVitals";
 import { getPatient } from "@/lib/api/patients/getPatient";
 import { cn } from "@/lib/utils";
 import { bpConfirmedHigh, formatBp } from "@/lib/bloodPressure";
+import { unknownBirthDateText } from "@/lib/birthDate";
 
 type Item = [label: string, value: string, note?: string];
 type Loaded = { vitals: Vitals | null; details: PatientInfo | null };
@@ -61,7 +62,7 @@ export default function RegistrationSummary({ patient }: { patient: QueuedPatien
   const signs: Item[] = [
     ["Blood pressure", bp, highBp ? "high" : undefined],
     ["Temperature", reading(v?.temperature, " °C"), raisedTemp ? "raised" : undefined],
-    ["Date of birth", reading(details?.date_of_birth)],
+    ["Date of birth", unknownBirthDateText(details?.date_of_birth, details?.date_of_birth_estimated) ?? reading(details?.date_of_birth)],
     ["Phone", reading(details?.phone_number)],
   ];
   const columns = [body, signs].map((items) => items.filter(([, value]) => value)).filter((items) => items.length);

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { unknownBirthDateText } from "@/lib/birthDate";
 import type { KeyboardEvent, MouseEvent } from "react";
 import { useRouter } from "next/navigation";
 import { useUserStore } from "@/stores/useUserStore";
@@ -106,7 +107,7 @@ export function PatientTableRow({ patient, index = 0, allPatients, onViewPatient
                     </span>
                 </td>
                 <td className={CELL}>{patient.khmer_name}</td>
-                <td className={cn(CELL, "whitespace-nowrap")}>{formatDate(patient.date_of_birth)}</td>
+                <td className={cn(CELL, "whitespace-nowrap")}>{unknownBirthDateText(patient.date_of_birth, patient.date_of_birth_estimated) ?? formatDate(patient.date_of_birth)}</td>
                 <td className={CELL}>{calculateAge(patient.date_of_birth)}</td>
                 <td className={CELL}>{patient.sex}</td>
                 <td className={CELL}>{patient.phone_number}</td>

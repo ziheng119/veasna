@@ -7,6 +7,8 @@ export type PatientInfo = {
     english_name?: string;
     khmer_name?: string;
     date_of_birth: string;
+    // date_of_birth is 1 Jan of a year worked out from an age: shown as "Age 45, DOB unknown".
+    date_of_birth_estimated?: boolean;
     sex?: "M" | "F" | "";
     address?: string | null;
     phone_number?: string | null;

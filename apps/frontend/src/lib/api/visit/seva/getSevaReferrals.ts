@@ -13,6 +13,7 @@ export interface SevaReferralRow {
   english_name: string | null;
   khmer_name: string | null;
   date_of_birth: string | null;
+  date_of_birth_estimated?: boolean;
   sex: "M" | "F" | null;
   phone_number: string | null;
   face_id: string | null;

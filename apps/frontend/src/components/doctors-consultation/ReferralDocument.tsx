@@ -1,5 +1,6 @@
 /* eslint-disable @next/next/no-head-element, @next/next/no-img-element -- Standalone print document, not a Next route. */
 import { renderToStaticMarkup } from "react-dom/server";
+import { unknownBirthDateText } from "@/lib/birthDate";
 import { HefStatus, Referral } from "@/lib/types/consultation";
 import { PatientInfo } from "@/lib/types/patient";
 import { LETTERHEAD } from "@/constants/letterhead";
@@ -58,7 +59,7 @@ function ReferralPage({ referral, patient, visitId, hef, visitDate, logoUrl }: P
       {field("Patient name", patient.english_name)}
       {field("Khmer name", patient.khmer_name)}
       {field("Sex", patient.sex)}
-      {field("Date of birth", patient.date_of_birth?.slice(0, 10))}
+      {field("Date of birth", unknownBirthDateText(patient.date_of_birth, patient.date_of_birth_estimated) ?? patient.date_of_birth?.slice(0, 10))}
       {field("Address", patient.address, "field wide")}
       {field("At-risk card", yesNo(hef?.hasAtRiskCard))}
       {field("HEF", yesNo(hef?.hasHef))}

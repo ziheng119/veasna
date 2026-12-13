@@ -31,7 +31,8 @@ function groupByType(rows: SevaReferralRow[], options: FormOption[]): PartnerNgo
     patients: rows.filter((row) => row.referral === id).map((row) => ({
       visitId: row.visit_id, patientId: row.patient_id, queueNo: row.queue_no, visitDate: row.visit_date,
       referral: row.referral, referralDate: row.date_of_referral, diagnosis: row.diagnosis,
-      englishName: row.english_name, khmerName: row.khmer_name, sex: row.sex, dateOfBirth: row.date_of_birth, phone: row.phone_number,
+      englishName: row.english_name, khmerName: row.khmer_name, sex: row.sex, dateOfBirth: row.date_of_birth,
+      dateOfBirthEstimated: row.date_of_birth_estimated, phone: row.phone_number,
     })),
   }));
 }

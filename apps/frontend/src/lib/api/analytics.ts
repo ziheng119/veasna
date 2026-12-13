@@ -73,6 +73,8 @@ export interface ReferredPatient {
   khmerName: string | null;
   sex: string | null;
   dateOfBirth: string | null;
+  // dateOfBirth is 1 Jan of a year worked out from an age.
+  dateOfBirthEstimated?: boolean;
   age: number | null;
   phone: string | null;
   address: string | null;
@@ -146,6 +148,8 @@ export interface PartnerNgoReferral {
   khmerName: string | null;
   sex: string | null;
   dateOfBirth: string | null;
+  // dateOfBirth is 1 Jan of a year worked out from an age.
+  dateOfBirthEstimated?: boolean;
   phone: string | null;
   stickerColour?: string | null;
   family?: string | null;
@@ -185,6 +189,8 @@ export interface OpticianReferral {
   khmerName: string | null;
   sex: string | null;
   dateOfBirth: string | null;
+  // dateOfBirth is 1 Jan of a year worked out from an age.
+  dateOfBirthEstimated?: boolean;
   phone: string | null;
   address: string | null;
   leftWithoutPinhole: string | null;

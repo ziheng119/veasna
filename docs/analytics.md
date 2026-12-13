@@ -85,7 +85,7 @@ state, not a snapshot from the end of that day. Dates are written like *18 Nov 2
 | Visits discharged | Visits marked as discharged. This doesn't mean every station was done. |
 | Station workload | Stations assigned and finished. The last column is **Waiting** on today's Day view (the visit is at that station now) and **Not discharged** otherwise (the visit was left open there). Pharmacy is added when the doctor prescribes, and is finished once every prescription is given out. |
 | By clinic day | Patients, consultations and referrals for each clinic date. Patients count once per day, so the rows can add up to more than Patients reached. |
-| Age groups | Patients by age on the end date. Missing or future birth dates show as Unknown. |
+| Age groups | Patients by age on the end date. Patients registered by age (date of birth unknown) count by that age. Missing or future birth dates show as Unknown. |
 | Patients by referral destination | Referred visits for each destination. One referral can choose several, so a patient can be in more than one list and the lists can add up to more than Visits with referrals. A name differing only in capitals or spacing (e.g. `OPTICIAN`) counts under the current choice. |
 | Conditions | Consulted patients for each condition the doctor ticked. A patient can count under several conditions. A consultation counts as *recorded* once a condition or **None** is ticked. |
 | Condition mix (pie) | Each condition's share of all ticked conditions, not of patients. The centre shows the total; hover a slice for its count. Below it, how many consultations have conditions recorded. |
