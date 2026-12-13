@@ -554,6 +554,7 @@ export function PatientForm({ existingPatients, onSubmit }: PatientFormProps) {
     return (
       <PageCard
         title="Patient Registration"
+        titleAs="h1"
         className="xl:h-full w-full flex flex-col"
         headerClassName="py-3"
         contentClassName="flex-1 flex flex-col overflow-hidden"
