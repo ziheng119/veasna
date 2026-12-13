@@ -46,12 +46,12 @@ export function DrugTable({ drugs, onStockCountChange, onDrugNameChange, onUnitC
                   : <p className="font-semibold text-foreground">0</p>}
               </div>
               <div className="rounded-lg border border-destructive/20 bg-destructive/10 px-3 py-2 text-sm">
-                <p className="text-xs text-destructive">Out of Stock</p>
-                <p className="font-semibold text-destructive">{stats.outOfStock}</p>
+                <p className="text-xs text-destructive-ink">Out of Stock</p>
+                <p className="font-semibold text-destructive-ink">{stats.outOfStock}</p>
               </div>
               <div className="rounded-lg border border-destructive/20 bg-destructive/10 px-3 py-2 text-sm">
-                <p className="text-xs text-destructive">Low Stock</p>
-                <p className="font-semibold text-destructive">{stats.lowStock}</p>
+                <p className="text-xs text-destructive-ink">Low Stock</p>
+                <p className="font-semibold text-destructive-ink">{stats.lowStock}</p>
               </div>
               <div className="rounded-lg border border-warning-line bg-warning-soft px-3 py-2 text-sm">
                 <p className="text-xs text-warning-ink">Medium Stock</p>
