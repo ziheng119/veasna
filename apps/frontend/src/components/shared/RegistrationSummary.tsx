@@ -27,7 +27,12 @@ const reading = (value: unknown, unit = "") => {
  * and BMI in one column; blood pressure, temperature, date of birth and phone in the other. Missing
  * readings are left out.
  */
-export default function RegistrationSummary({ patient }: { patient: QueuedPatient }) {
+export default function RegistrationSummary({ patient, region = true }: {
+  patient: QueuedPatient;
+  // A named "From registration" region of its own. Off inside a section that already has that title
+  // (PatientContext), so the page doesn't have two regions with the same name.
+  region?: boolean;
+}) {
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [failed, setFailed] = useState(false);
 
@@ -67,8 +72,9 @@ export default function RegistrationSummary({ patient }: { patient: QueuedPatien
   ];
   const columns = [body, signs].map((items) => items.filter(([, value]) => value)).filter((items) => items.length);
 
+  const Wrapper = region ? "section" : "div";
   return (
-    <section aria-label="From registration">
+    <Wrapper {...(region ? { "aria-label": "From registration" } : {})}>
       {columns.length ? (
         // One reading per line, read down: label on the left, value beside it.
         <div className="flex flex-wrap gap-x-12 gap-y-3">
@@ -91,6 +97,6 @@ export default function RegistrationSummary({ patient }: { patient: QueuedPatien
         <p className="text-sm text-muted-foreground">No vitals were recorded at registration.</p>
       )}
       {v?.notes?.trim() && <p className="mt-2 text-sm text-foreground"><span className="text-muted-foreground">Vitals notes </span>{v.notes}</p>}
-    </section>
+    </Wrapper>
   );
 }
