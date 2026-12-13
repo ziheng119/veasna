@@ -4,6 +4,8 @@ import { Minus, Plus } from "lucide-react";
 interface StockCountInputProps {
     count: number;
     onCountChange: (newCount: number) => void;
+    // The medicine, for screen readers: "Stock count of Paracetamol 500mg".
+    drugName: string;
 }
 
 function toStockCount(value: number | null | undefined): number {
@@ -11,7 +13,7 @@ function toStockCount(value: number | null | undefined): number {
     return Number.isFinite(parsed) && parsed >= 0 ? parsed : 0;
 }
 
-export function StockCountInput({ count, onCountChange }: StockCountInputProps) {
+export function StockCountInput({ count, onCountChange, drugName }: StockCountInputProps) {
     const safeCount = toStockCount(count);
     const [localValue, setLocalValue] = useState(safeCount.toString());
 
@@ -61,6 +63,7 @@ export function StockCountInput({ count, onCountChange }: StockCountInputProps) 
             <input
                 type="number"
                 min="0"
+                aria-label={`Stock count of ${drugName}`}
                 value={localValue}
                 onChange={(e) => setLocalValue(e.target.value)}
                 onBlur={handleBlur}
