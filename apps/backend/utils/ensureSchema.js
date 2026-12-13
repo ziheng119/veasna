@@ -449,7 +449,19 @@ function ensureEstimatedBirthDate() {
   return estimatedBirthDatePromise;
 }
 
+// Snellen choices in metres: a saved list in feet goes back to the built-in metres list.
+let snellenMetresPromise;
+function ensureSnellenMetres() {
+  if (!snellenMetresPromise) {
+    snellenMetresPromise = ensureDayAccountsAndFormOptions()
+      .then(() => runMigration('044_snellen_metres.sql'))
+      .catch(err => { snellenMetresPromise = null; throw err; });
+  }
+  return snellenMetresPromise;
+}
+
 module.exports = {
+  ensureSnellenMetres,
   ensureEstimatedBirthDate,
   ensureSecondBpReading,
   ensureDoctorNames,

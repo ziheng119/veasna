@@ -678,7 +678,7 @@ router.post('/seva/:visit_id', authenticateToken, async (req, res) => {
     }
   }
 
-  const acuity = normalizeSnellenFields(req.body, [
+  const SEVA_READINGS = [
     'left_with_pinhole_new',
     'right_with_pinhole_new',
     'left_without_pinhole_new',
@@ -686,7 +686,17 @@ router.post('/seva/:visit_id', authenticateToken, async (req, res) => {
     // Optional: only for patients who brought their glasses.
     'left_with_glasses_new',
     'right_with_glasses_new',
-  ]);
+  ];
+  // A reading saved in feet (before metres) may be sent back unchanged.
+  let savedReadings;
+  try {
+    savedReadings = (await db.query(`SELECT ${SEVA_READINGS.join(', ')} FROM seva WHERE visit_id = $1`,
+      [toPositiveInt(visit_id)])).rows[0] ?? {};
+  } catch (err) {
+    console.error('Error loading the saved Partner NGO readings:', err);
+    return res.status(500).json({ error: 'Internal Server Error' });
+  }
+  const acuity = normalizeSnellenFields(req.body, SEVA_READINGS, savedReadings);
   if (acuity.error) {
     return res.status(400).json({ error: acuity.error });
   }

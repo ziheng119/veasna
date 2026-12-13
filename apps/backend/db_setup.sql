@@ -221,10 +221,10 @@ CREATE TABLE visual_acuity (
     id SERIAL PRIMARY KEY,
     visit_id INT UNIQUE NOT NULL REFERENCES visits(id)
         ON DELETE CASCADE ON UPDATE CASCADE,
-    left_with_pinhole VARCHAR(15), -- Snellen fraction, e.g. 20/40; NULL until taken
-    left_without_pinhole VARCHAR(15), -- Snellen fraction, e.g. 20/40; NULL until taken
-    right_with_pinhole VARCHAR(15), -- Snellen fraction, e.g. 20/40; NULL until taken
-    right_without_pinhole VARCHAR(15), -- Snellen fraction, e.g. 20/40; NULL until taken
+    left_with_pinhole VARCHAR(15), -- Snellen fraction in metres, e.g. 6/12 (older: feet); NULL until taken
+    left_without_pinhole VARCHAR(15), -- Snellen fraction in metres, e.g. 6/12 (older: feet); NULL until taken
+    right_with_pinhole VARCHAR(15), -- Snellen fraction in metres, e.g. 6/12 (older: feet); NULL until taken
+    right_without_pinhole VARCHAR(15), -- Snellen fraction in metres, e.g. 6/12 (older: feet); NULL until taken
     left_with_glasses VARCHAR(15), -- with the patient's own glasses; NULL if not taken
     right_with_glasses VARCHAR(15), -- with the patient's own glasses; NULL if not taken
     refer_optician BOOLEAN NOT NULL DEFAULT FALSE, -- ticked at Triage before 036; now on seva
@@ -269,10 +269,10 @@ CREATE TABLE seva (
     id SERIAL PRIMARY KEY,
     visit_id INT UNIQUE NOT NULL REFERENCES visits(id)
         ON DELETE CASCADE ON UPDATE CASCADE,
-    left_with_pinhole_new VARCHAR(15), -- Snellen fraction, e.g. 20/40; NULL until taken
-    left_without_pinhole_new VARCHAR(15), -- Snellen fraction, e.g. 20/40; NULL until taken
-    right_with_pinhole_new VARCHAR(15), -- Snellen fraction, e.g. 20/40; NULL until taken
-    right_without_pinhole_new VARCHAR(15), -- Snellen fraction, e.g. 20/40; NULL until taken
+    left_with_pinhole_new VARCHAR(15), -- Snellen fraction in metres, e.g. 6/12 (older: feet); NULL until taken
+    left_without_pinhole_new VARCHAR(15), -- Snellen fraction in metres, e.g. 6/12 (older: feet); NULL until taken
+    right_with_pinhole_new VARCHAR(15), -- Snellen fraction in metres, e.g. 6/12 (older: feet); NULL until taken
+    right_without_pinhole_new VARCHAR(15), -- Snellen fraction in metres, e.g. 6/12 (older: feet); NULL until taken
     left_with_glasses_new VARCHAR(15), -- with the patient's own glasses; NULL if not taken
     right_with_glasses_new VARCHAR(15), -- with the patient's own glasses; NULL if not taken
     diagnosis TEXT NOT NULL,

@@ -5,7 +5,7 @@
 const db = require('../config/db');
 const DEFAULTS_FILE = require('../../../shared/formOptions.json');
 const CONDITIONS = require('../../../shared/consultationConditions.json');
-const { normalizeSnellen } = require('./snellen');
+const { normalizeSnellenMetres, METRES_EXAMPLE } = require('./snellen');
 
 // kind 'value': the label itself is what forms save (id = label).
 // kind 'id': forms save the id, so a renamed choice keeps its id and earlier records keep matching.
@@ -38,8 +38,8 @@ function validateItems(key, input) {
     if (key === 'referral_destinations' && label.includes('\n')) return { error: 'Choice names must be one line.' };
     let id = label;
     if (key === 'snellen') {
-      id = normalizeSnellen(label);
-      if (!id) return { error: `"${label}" is not a Snellen fraction such as 20/20 or 20/40.` };
+      id = normalizeSnellenMetres(label);
+      if (!id) return { error: `"${label}" is not a Snellen reading in metres such as ${METRES_EXAMPLE}.` };
     } else if (list.kind === 'id') {
       id = typeof raw.id === 'string' ? raw.id.trim() : '';
       if (!/^[a-z0-9_]{1,40}$/.test(id)) return { error: `Choice "${label}" has an invalid id.` };

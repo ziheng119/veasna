@@ -18,7 +18,7 @@ test('readings go without pinhole, with pinhole, then with glasses, which is opt
   ]);
   expect(REQUIRED_EYE_READING_FIELDS).toEqual(['left_without_pinhole', 'right_without_pinhole', 'left_with_pinhole', 'right_with_pinhole']);
   expect(DEFAULT_FORM_OPTIONS.snellen.map(option => option.label)).toEqual(
-    ['20/20', '20/25', '20/30', '20/40', '20/50', '20/60', '20/70', '20/100', '20/200']);
+    ['6/3', '6/4.5', '6/6', '6/7.5', '6/9', '6/12', '6/15', '6/18', '6/24', '6/30', '6/36', '6/60']);
 });
 
 test('a sticker is looked up by id; one removed from the list still shows, in grey', () => {
@@ -51,4 +51,13 @@ test('the queue card shows the sticker colour beside the number and says it to s
     renderer?.unmount();
     log.mockRestore();
   }
+});
+
+test('readings are in metres: Station data refuses a Snellen list in feet', () => {
+  const { draftError } = require('../src/components/station-data/OptionListEditor');
+  const { normalizeSnellenMetres } = require('../src/lib/snellen');
+  expect(normalizeSnellenMetres(' 6 / 7.5 ')).toBe('6/7.5');
+  expect(normalizeSnellenMetres('20/20')).toBeNull();
+  expect(draftError('snellen', [{ id: '6/6', label: '6/6' }])).toBeNull();
+  expect(draftError('snellen', [{ id: '20/20', label: '20/20' }])).toBe('"20/20" is not a Snellen reading in metres such as 6/6 or 6/12.');
 });

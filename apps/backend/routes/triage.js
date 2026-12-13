@@ -25,8 +25,18 @@ router.post('/visual-acuity', authenticateToken, async (req, res) => {
     if (await rejectUnsavableVisit(db, res, visit_id)) return;
     if (await rejectChangedRecord(db, res, 'visual_acuity', visit_id, req.body.expected_updated_at)) return;
     const sent = ACUITY_READINGS.filter((field) => Object.prototype.hasOwnProperty.call(req.body, field));
-    // With glasses is optional: only for patients who brought their glasses.
-    const acuity = normalizeSnellenFields(req.body, sent);
+    // With glasses is optional: only for patients who brought their glasses. A reading saved in feet
+    // (before metres) may be sent back unchanged.
+    let savedAcuity = {};
+    if (sent.length) {
+        try {
+            savedAcuity = (await db.query(`SELECT ${sent.join(', ')} FROM visual_acuity WHERE visit_id = $1`, [visit_id])).rows[0] ?? {};
+        } catch (err) {
+            console.error('Error loading the saved visual acuity:', err);
+            return res.status(500).json({ error: 'Internal Server Error' });
+        }
+    }
+    const acuity = normalizeSnellenFields(req.body, sent, savedAcuity);
     if (acuity.error) {
         return res.status(400).json({ error: acuity.error });
     }

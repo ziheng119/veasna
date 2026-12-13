@@ -193,21 +193,40 @@ const db = require("../config/db");
       const save = (url, body) =>
         request(app).post(url).set("Authorization", "Bearer " + token("admin")).send(body);
       expect((await save("/triage/visual-acuity", { visit_id: 1, left_with_glasses: "glasses" })).status).toBe(400);
-      expect((await save("/triage/visual-acuity", { visit_id: 1, left_without_pinhole: "20/40", left_with_glasses: "20 / 25" })).status).toBe(200);
+      expect((await save("/triage/visual-acuity", { visit_id: 1, left_without_pinhole: "6/12", left_with_glasses: "6 / 7.5" })).status).toBe(200);
       expect((await client.query("SELECT left_without_pinhole, left_with_glasses, right_with_glasses FROM visual_acuity")).rows[0])
-        .toEqual({ left_without_pinhole: "20/40", left_with_glasses: "20/25", right_with_glasses: null });
+        .toEqual({ left_without_pinhole: "6/12", left_with_glasses: "6/7.5", right_with_glasses: null });
       // "Refer to optician": false by default, saved when sent, kept when a save leaves it out.
       expect((await client.query("SELECT refer_optician FROM visual_acuity")).rows[0].refer_optician).toBe(false);
       expect((await save("/triage/visual-acuity", { visit_id: 1, refer_optician: "yes" })).status).toBe(400);
-      expect((await save("/triage/visual-acuity", { visit_id: 1, left_without_pinhole: "20/40", refer_optician: true })).status).toBe(200);
-      expect((await save("/triage/visual-acuity", { visit_id: 1, left_without_pinhole: "20/50" })).status).toBe(200);
+      expect((await save("/triage/visual-acuity", { visit_id: 1, left_without_pinhole: "6/12", refer_optician: true })).status).toBe(200);
+      expect((await save("/triage/visual-acuity", { visit_id: 1, left_without_pinhole: "6/15" })).status).toBe(200);
       expect((await client.query("SELECT refer_optician FROM visual_acuity")).rows[0].refer_optician).toBe(true);
       expect((await save("/triage/visual-acuity", { visit_id: 1, refer_optician: false })).status).toBe(200);
       expect((await client.query("SELECT refer_optician FROM visual_acuity")).rows[0].refer_optician).toBe(false);
-      expect((await save("/visits/seva/1", { diagnosis: "Cataract", right_with_glasses_new: "20/30" })).status).toBe(200);
+      expect((await save("/visits/seva/1", { diagnosis: "Cataract", right_with_glasses_new: "6/9" })).status).toBe(200);
       const seva = (await request(app).get("/visits/seva/1").set("Authorization", "Bearer " + token("admin"))).body;
-      expect(seva).toMatchObject({ right_with_glasses_new: "20/30", left_with_glasses_new: null });
+      expect(seva).toMatchObject({ right_with_glasses_new: "6/9", left_with_glasses_new: null });
     });
+    test("readings are in metres; one saved in feet stays as recorded and can be re-saved unchanged", async () => {
+      const save = (url, body) =>
+        request(app).post(url).set("Authorization", "Bearer " + token("admin")).send(body);
+      const refused = await save("/visits/seva/1", { diagnosis: "Cataract", left_without_pinhole_new: "20/40" });
+      expect(refused.status).toBe(400);
+      expect(refused.body.error).toMatch(/in metres such as 6\/6 or 6\/12/);
+      // A reading recorded in feet before the change.
+      await client.query("UPDATE seva SET left_without_pinhole_new = '20/40' WHERE visit_id = 1");
+      expect((await save("/visits/seva/1", { diagnosis: "Cataract", left_without_pinhole_new: "20/40" })).status).toBe(200);
+      expect((await client.query("SELECT left_without_pinhole_new FROM seva WHERE visit_id = 1")).rows[0].left_without_pinhole_new).toBe("20/40");
+      // Changing it means a reading in metres.
+      expect((await save("/visits/seva/1", { diagnosis: "Cataract", left_without_pinhole_new: "20/60" })).status).toBe(400);
+      expect((await save("/visits/seva/1", { diagnosis: "Cataract", left_without_pinhole_new: "6/18" })).status).toBe(200);
+      // Triage's earlier readings follow the same rule.
+      await client.query("UPDATE visual_acuity SET right_without_pinhole = '20/30' WHERE visit_id = 1");
+      expect((await save("/triage/visual-acuity", { visit_id: 1, right_without_pinhole: "20/30" })).status).toBe(200);
+      expect((await save("/triage/visual-acuity", { visit_id: 1, right_without_pinhole: "20/20" })).status).toBe(400);
+    });
+
     test("Triage saves Suspected eye problems and notes without touching readings an earlier visit took", async () => {
       await client.query("TRUNCATE visual_acuity");
       const save = (body) =>
@@ -222,22 +241,22 @@ const db = require("../config/db");
       expect(await row()).toMatchObject({ suspected_eye_problems: false, notes: "" });
       // Readings saved before the eye check moved (or corrected on the patient record) stay when Triage
       // saves without them; the tick stays when a save leaves it out.
-      expect((await save({ left_without_pinhole: "20/40", right_without_pinhole: "20/30", refer_optician: true })).status).toBe(200);
+      expect((await save({ left_without_pinhole: "6/12", right_without_pinhole: "6/9", refer_optician: true })).status).toBe(200);
       expect((await save({ suspected_eye_problems: true, notes: "Asked again" })).status).toBe(200);
       expect(await row()).toMatchObject({
-        left_without_pinhole: "20/40", right_without_pinhole: "20/30", refer_optician: true, suspected_eye_problems: true, notes: "Asked again",
+        left_without_pinhole: "6/12", right_without_pinhole: "6/9", refer_optician: true, suspected_eye_problems: true, notes: "Asked again",
       });
       expect((await save({ left_without_pinhole: "", notes: "Asked again" })).status).toBe(200);
-      expect(await row()).toMatchObject({ left_without_pinhole: null, right_without_pinhole: "20/30", suspected_eye_problems: true });
+      expect(await row()).toMatchObject({ left_without_pinhole: null, right_without_pinhole: "6/9", suspected_eye_problems: true });
     });
     test("Partner NGO saves Send to optician with its readings, and keeps it when a save leaves it out", async () => {
       await client.query("TRUNCATE seva");
       const save = (body) => request(app).post("/visits/seva/1").set("Authorization", "Bearer " + token("user")).send(body);
       const get = async () => (await request(app).get("/visits/seva/1").set("Authorization", "Bearer " + token("user"))).body;
       expect((await save({ diagnosis: "Myopia", refer_optician: "yes" })).status).toBe(400);
-      expect((await save({ diagnosis: "Myopia", left_without_pinhole_new: "20/200" })).status).toBe(200);
-      expect(await get()).toMatchObject({ refer_optician: false, left_without_pinhole_new: "20/200" });
-      expect((await save({ diagnosis: "Myopia", left_without_pinhole_new: "20/200", refer_optician: true })).status).toBe(200);
+      expect((await save({ diagnosis: "Myopia", left_without_pinhole_new: "6/60" })).status).toBe(200);
+      expect(await get()).toMatchObject({ refer_optician: false, left_without_pinhole_new: "6/60" });
+      expect((await save({ diagnosis: "Myopia", left_without_pinhole_new: "6/60", refer_optician: true })).status).toBe(200);
       expect((await save({ diagnosis: "Myopia, both eyes" })).status).toBe(200);
       expect(await get()).toMatchObject({ refer_optician: true, diagnosis: "Myopia, both eyes" });
       expect((await save({ diagnosis: "Myopia", refer_optician: false })).status).toBe(200);

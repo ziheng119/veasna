@@ -12,7 +12,7 @@ import { useConfirm } from "@/hooks/useConfirm";
 import { resetFormOptions, saveFormOptions } from "@/lib/api/formOptions/formOptions";
 import { useFormOptionsStore } from "@/stores/useFormOptionsStore";
 import type { FormOption, FormOptionKey } from "@/lib/types/formOptions";
-import { normalizeSnellen } from "@/lib/snellen";
+import { normalizeSnellenMetres } from "@/lib/snellen";
 
 interface Props {
   listKey: FormOptionKey;
@@ -38,8 +38,8 @@ export function draftError(listKey: FormOptionKey, items: FormOption[]): string 
   if (items.length === 0) return "Keep at least one choice.";
   if (items.some(item => !item.label.trim())) return "Every choice needs a name.";
   if (listKey === "snellen") {
-    const bad = items.find(item => !normalizeSnellen(item.label));
-    if (bad) return `"${bad.label}" is not a Snellen fraction such as 20/20 or 20/40.`;
+    const bad = items.find(item => !normalizeSnellenMetres(item.label));
+    if (bad) return `"${bad.label}" is not a Snellen reading in metres such as 6/6 or 6/12.`;
   }
   if (listKey === "sticker_colours") {
     const bad = items.find(item => !/^#[0-9a-f]{6}$/i.test(item.colour ?? ""));
