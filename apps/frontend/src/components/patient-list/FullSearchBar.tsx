@@ -36,7 +36,7 @@ export function FullSearchBar({ placeholder, onSearchChange }: FullSearchBarProp
                 flex items-center bg-card border rounded-full px-4 py-3 transition-all duration-200
                 ${isFocused ? 'border-primary shadow-sm ring-2 ring-primary/20' : 'border-border hover:border-primary/40'}
             `}>
-                <SearchIcon className='h-5 w-5 text-muted-foreground mr-3' />  
+                <SearchIcon aria-hidden='true' className='h-5 w-5 text-muted-foreground mr-3' />  
 
                 <input
                     type='text'
@@ -46,6 +46,8 @@ export function FullSearchBar({ placeholder, onSearchChange }: FullSearchBarProp
                     onBlur={() => setIsFocused(false)}
                     onKeyDown={handleKeyDown}
                     placeholder={placeholder}
+                    // Its name stays once the placeholder is replaced by what is typed.
+                    aria-label={placeholder}
                     className="flex-1 bg-transparent outline-none text-foreground placeholder-muted-foreground"
                 />
 
