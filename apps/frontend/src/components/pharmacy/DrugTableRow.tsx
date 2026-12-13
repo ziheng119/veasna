@@ -5,7 +5,7 @@ import { StockStatusBadge } from "./StockStatusBadge"
 import { StockCountInput } from "./StockCountInput"
 import { DrugUnitSelect } from "./DrugUnitSelect"
 import { TrashIcon, EditIcon } from "@/assets/icons"
-import { useEffect, useState } from "react"
+import { Fragment, useEffect, useState } from "react"
 import { Check, X } from "lucide-react"
 import { DrugUnit, formatQuantity, stockPercent, unitWord } from "@/constants/drugUnits"
 
@@ -106,7 +106,11 @@ export function DrugTableRow({ drug, onStockCountChange, onDrugNameChange, onUni
               </div>
             ) : (
               <div className="flex items-center gap-2">
-                <span className="text-sm font-medium text-foreground">{drug.drug_name}</span>
+                {/* Long names (e.g. "Dextromethorphan/triprolidine") break rather than run under the unit. */}
+                <span className="min-w-0 text-sm font-medium text-foreground [overflow-wrap:anywhere]">
+                  {/* A combination ("Amoxicillin/clavulanic acid") may break after each slash. */}
+                  {drug.drug_name.split("/").map((part, i) => <Fragment key={i}>{i > 0 && <>/<wbr /></>}{part}</Fragment>)}
+                </span>
                 {canManage && <button
                   onClick={() => setIsEditingName(true)} aria-label={`Rename ${drug.drug_name}`}
                   className="p-1 text-muted-foreground hover:text-foreground hover:bg-accent rounded opacity-0 group-hover:opacity-100 transition-opacity"

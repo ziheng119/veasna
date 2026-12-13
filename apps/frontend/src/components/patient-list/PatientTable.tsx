@@ -23,19 +23,20 @@ interface PatientTableProps {
 // Columns in display order; every one but Actions sorts the list. Header labels wrap at spaces, so
 // each width fits at least the label's longest word and its sort arrow (and the column's values);
 // on wide screens (2xl) Date of Birth and Current Station get room for one line. The names and
-// address share the rest, at least 122px each at the table's narrowest. (Widths are plain pixels:
-// a fixed-layout table treats max()/calc() widths as automatic.)
+// address share the rest: about 100px of text each at the table's narrowest (1002px of fixed
+// columns in 1370px), so names wrap at spaces. (Widths are plain pixels: a fixed-layout table
+// treats max()/calc() widths as automatic.)
 const COLUMNS: SortableColumn<PatientSortKey>[] = [
-  { key: 'queue_no', label: 'Queue No.', width: 'w-[92px]' },
+  { key: 'queue_no', label: 'Queue No.', width: 'w-[108px]' },
   { key: 'english_name', label: 'English Name' },
   { key: 'khmer_name', label: 'Khmer Name' },
-  { key: 'date_of_birth', label: 'Date of Birth', width: 'w-[128px] 2xl:w-[160px]' },
-  { key: 'age', label: 'Age', width: 'w-[86px]' },
-  { key: 'sex', label: 'Sex', width: 'w-[86px]' },
-  { key: 'phone_number', label: 'Phone No.', width: 'w-[132px]' },
+  { key: 'date_of_birth', label: 'Date of Birth', width: 'w-[120px] 2xl:w-[140px]' },
+  { key: 'age', label: 'Age', width: 'w-[68px]' },
+  { key: 'sex', label: 'Sex', width: 'w-[68px]' },
+  { key: 'phone_number', label: 'Phone No.', width: 'w-[104px]' },
   { key: 'address', label: 'Address' },
-  { key: 'face_id', label: 'Unique ID', width: 'w-[160px]' },
-  { key: 'last_visit_date', label: 'Last Seen', width: 'w-[132px]' },
+  { key: 'face_id', label: 'Unique ID', width: 'w-[150px]' },
+  { key: 'last_visit_date', label: 'Last Seen', width: 'w-[104px]' },
   { key: 'current_station', label: 'Current Station', width: 'w-[152px] 2xl:w-[184px]' },
 ];
 
@@ -69,7 +70,8 @@ export function PatientTable({ patients, allPatients = patients, onViewPatient, 
               sort={sort}
               onSort={(key) => setSort(nextPatientSort(sort, key))}
               headRef={headRef}
-              trailing={<th className={cn(TABLE_HEADER_TEXT, 'w-32 py-3 pl-5 pr-6')}>Actions</th>}
+              dense
+              trailing={<th className={cn(TABLE_HEADER_TEXT, 'w-32 py-3 pl-3 pr-6')}>Actions</th>}
             />
 
             <tbody className="bg-card divide-y divide-border">

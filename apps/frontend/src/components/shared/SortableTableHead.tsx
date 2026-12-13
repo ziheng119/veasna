@@ -27,13 +27,15 @@ export const TABLE_HEADER_TEXT = "uppercase text-left text-xs font-medium text-m
  * that column (clicking the sorted one reverses it). Used by the Patient List and the pharmacy's
  * medication table. Give the scrolling box `scroll-below-head` and the refs from useStickyTableHead.
  */
-export function SortableTableHead<K extends string>({ columns, sort, onSort, headRef, trailing }: {
+export function SortableTableHead<K extends string>({ columns, sort, onSort, headRef, trailing, dense = false }: {
   columns: SortableColumn<K>[];
   sort: TableSort<K>;
   onSort: (key: K) => void;
   headRef?: React.Ref<HTMLTableSectionElement>;
   // Header cells after the sortable ones (e.g. Actions).
   trailing?: ReactNode;
+  // Less side padding, to line up with body cells padded px-3 (the first column stays at pl-6).
+  dense?: boolean;
 }) {
   return (
     <thead ref={headRef} className="bg-muted sticky top-0 z-10">
@@ -46,7 +48,7 @@ export function SortableTableHead<K extends string>({ columns, sort, onSort, hea
             <th
               key={key}
               aria-sort={active ? (sort.direction === "asc" ? "ascending" : "descending") : undefined}
-              className={cn(width, "py-1.5", index === 0 ? "pl-4 pr-3" : "px-3")}
+              className={cn(width, "py-1.5", index === 0 ? "pl-4 pr-3" : dense ? "px-1" : "px-3")}
             >
               <button
                 type="button"

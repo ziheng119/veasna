@@ -21,7 +21,9 @@ import { canEditSavedData, isAdmin as isAdminRole } from "@/lib/permissions";
 const STAGGERED_ROWS = 15;
 
 // Room on the sides of each cell; the first column has a little more, clear of the family stripe.
-const CELL = "px-5 py-3 text-sm text-foreground";
+// Typed text (names, addresses) wraps at spaces; a long unbroken value breaks instead of spilling
+// into the next column of the fixed-width table.
+const CELL = "px-3 py-3 text-sm text-foreground [overflow-wrap:anywhere]";
 
 interface PatientTableRowProps {
     patient: PatientInfo
@@ -101,13 +103,14 @@ export function PatientTableRow({ patient, index = 0, allPatients, onViewPatient
                     {patient.queue_no}
                 </td>
                 <td className={CELL}>
-                    <span className="flex items-center gap-2">
-                        <span className="min-w-0">{patient.english_name}</span>
-                        {family && <FamilyBadge family={family} />}
-                    </span>
+                    {/* The badge flows after the name, dropping to the next line when the column is
+                        too narrow for both, rather than sitting on top of the name. */}
+                    {patient.english_name}
+                    {family && <FamilyBadge family={family} className="ml-2 align-middle" />}
                 </td>
                 <td className={CELL}>{patient.khmer_name}</td>
-                <td className={cn(CELL, "whitespace-nowrap")}>{unknownBirthDateText(patient.date_of_birth, patient.date_of_birth_estimated) ?? formatDate(patient.date_of_birth)}</td>
+                {/* A date stays on one line; "Age 45, DOB unknown" wraps after the comma. */}
+                <td className={cn(CELL, !patient.date_of_birth_estimated && "whitespace-nowrap")}>{unknownBirthDateText(patient.date_of_birth, patient.date_of_birth_estimated) ?? formatDate(patient.date_of_birth)}</td>
                 <td className={CELL}>{calculateAge(patient.date_of_birth)}</td>
                 <td className={CELL}>{patient.sex}</td>
                 <td className={CELL}>{patient.phone_number}</td>
@@ -129,7 +132,7 @@ export function PatientTableRow({ patient, index = 0, allPatients, onViewPatient
                         : finished && <ReturnToScreeningButton patient={patient} onChanged={onFamilyChanged}
                             open={bringingBack} onOpenChange={setBringingBack} />}
                 </td>
-                <td className="py-3 pl-4 pr-6 text-sm text-foreground">
+                <td className="py-3 pl-2 pr-6 text-sm text-foreground">
                     <div className="flex items-center gap-0.5">
 
                         {/* Every record of the patient. The list holds only patients this account may
