@@ -16,6 +16,7 @@ import type { FormOption } from "@/lib/types/formOptions";
 import type { PartnerNgoReferralType } from "@/lib/api/analytics";
 import { useFormOptions } from "@/stores/useFormOptionsStore";
 import PartnerNgoReferralTables from "./PartnerNgoReferralTables";
+import PrintPartnerNgoLetters from "./PrintPartnerNgoLetters";
 import { getSevaReferrals, SevaReferralRow } from "@/lib/api/visit/seva/getSevaReferrals";
 import { useUserStore } from "@/stores/useUserStore";
 import { ClipboardList } from "lucide-react";
@@ -44,6 +45,7 @@ export default function SevaReferralListDialog() {
   const [rows, setRows] = useState<SevaReferralRow[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const referralTypes = useFormOptions("seva_referrals");
+  const types = groupByType(rows, referralTypes);
 
   useEffect(() => {
     if (!open || !token) return;
@@ -89,7 +91,10 @@ export default function SevaReferralListDialog() {
           ) : rows.length === 0 ? (
             <p className="py-6 text-center text-sm text-muted-foreground">No patients have been marked for referral.</p>
           ) : (
-            <PartnerNgoReferralTables types={groupByType(rows, referralTypes)} />
+            <div className="space-y-4">
+              <div className="flex justify-end"><PrintPartnerNgoLetters types={types} /></div>
+              <PartnerNgoReferralTables types={types} />
+            </div>
           )}
         </DialogContent>
       </Dialog>

@@ -7,6 +7,7 @@ import { AnalyticsPartnerNgo, AnalyticsPeriod, getAnalyticsPartnerNgo } from "@/
 import { cn } from "@/lib/utils";
 import { hostToday } from "@/stores/useHostClockStore";
 import PartnerNgoReferralTables from "@/components/seva/PartnerNgoReferralTables";
+import PrintPartnerNgoLetters from "@/components/seva/PrintPartnerNgoLetters";
 import { fieldClass, Segmented, SectionCard } from "./ui";
 
 // This section picks its own range, like printing referrals, rather than following the page's filters.
@@ -67,6 +68,8 @@ export default function PartnerNgoSection({ id, token, refresh }: Props) {
 
   return <SectionCard id={id} title={`${PARTNER_NGO_NAME} referrals`}
     description={total > 0 ? `${total} ${total === 1 ? "patient" : "patients"}: ${counts}` : undefined}
+    // Prints the patients shown, once the tables match the chosen dates.
+    actions={data && <PrintPartnerNgoLetters types={data.types} disabled={!current} />}
     info={`From "Referral needed" on the ${PARTNER_NGO_NAME} form, by visit date. The referral date is the one set on the form. Referral types are edited on the Station data page. This section has its own dates, separate from the page's time period.`}>
     <div className="mb-4 flex flex-wrap items-end gap-3">
       {/* Labelled, because these dates are this section's own, not the page's time period. */}
