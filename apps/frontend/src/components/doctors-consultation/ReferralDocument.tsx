@@ -55,15 +55,15 @@ function ReferralPage({ referral, patient, visitId, hef, visitDate, logoUrl }: P
     {field("Referred to", referredTo)}
 
     {/* Three columns in three rows, so the reason for referral has the most room on the page:
-        names and sex; date of birth and the address (two columns wide); health coverage. */}
+        names and sex; date of birth; the three health-coverage cards together on the last line.
+        The address is left off the letter. */}
     <section className="patient">
       {field("Patient name", patient.english_name)}
       {field("Khmer name", patient.khmer_name)}
       {field("Sex", patient.sex)}
       {/* "Age 45, DOB unknown" breaks only after the comma, even in the narrow third column. */}
       {field("Date of birth", unknownBirthDateText(patient.date_of_birth, patient.date_of_birth_estimated) ?? patient.date_of_birth?.slice(0, 10), "field dob")}
-      {field("Address", patient.address, "field wide")}
-      {field("At-risk card", yesNo(hef?.hasAtRiskCard))}
+      {field("At-risk card", yesNo(hef?.hasAtRiskCard), "field cards")}
       {field("HEF", yesNo(hef?.hasHef))}
       {field("NSSF", yesNo(hef?.hasNssf))}
     </section>
@@ -122,7 +122,7 @@ export function referralBatchDocumentHtml(referrals: PrintableReferral[], { logo
       .patient { display: grid; grid-template-columns: 1.15fr 1fr 0.85fr; column-gap: 4mm; margin: 2mm 0 2.5mm; padding: 1mm 3mm; border: 1px solid #bbb; border-radius: 2mm; font-size: 10pt; }
       .patient .field { gap: 2.5mm; margin: 0.3mm 0; line-height: 1.2; }
       .patient .field strong { flex-basis: auto; }
-      .patient .wide { grid-column: span 2; }
+      .patient .cards { grid-column-start: 1; }
       .patient .dob span { overflow-wrap: normal; }
       .greeting { margin: 2mm 0 0.5mm; }
       .opening { margin: 0 0 1.5mm; }

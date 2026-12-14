@@ -64,9 +64,12 @@ test('the letter names the hospital day, is dated the screening day, and lists a
   expect([...order].sort((a, b) => a - b)).toEqual(order);
   expect(html).toMatch(/<strong>At-risk card<\/strong><span>Yes<\/span>/);
   expect(html).toMatch(/<strong>NSSF<\/strong><span>Not recorded<\/span>/);
-  // Three columns in the patient box, the address across two; the signature block on the left.
+  // Three columns in the patient box, the three cards starting their own last line; no address.
   expect(html).toContain('.patient { display: grid; grid-template-columns: 1.15fr 1fr 0.85fr;');
-  expect(html).toContain('<div class="field wide"><strong>Address</strong>');
+  expect(html).toContain('.patient .cards { grid-column-start: 1; }');
+  expect(html).toContain('<div class="field cards"><strong>At-risk card</strong>');
+  expect(html).not.toContain('Address');
+  expect(html).not.toContain('Village');
   expect(html).toContain('.signature { width: 75mm; margin: 2mm 0 2mm; break-inside: avoid; }');
 });
 
@@ -87,9 +90,10 @@ test('the closing and signature sit at the foot of a one-page-high letter', () =
   expect(html).toMatch(/<div class="closing"><p>Yours sincerely,<\/p><div class="signature">/);
 });
 
-test('the patient box reads names and sex, then date of birth and address; the opening is one sentence', () => {
+test('the patient box reads names and sex, then date of birth, then the cards; the opening is one sentence', () => {
   const html = referralDocumentHtml(referral, { english_name: 'Test Patient', khmer_name: 'ខ', sex: 'M', date_of_birth: '1961-03-05', address: 'Kbal Kor' }, 12, { visitDate: '2026-12-13' });
-  const order = ['Patient name', 'Khmer name', '>Sex<', 'Date of birth', 'Address', 'At-risk card'].map((label) => html.indexOf(label));
+  const order = ['Patient name', 'Khmer name', '>Sex<', 'Date of birth', 'At-risk card'].map((label) => html.indexOf(label));
+  expect(html).not.toContain('Kbal Kor');
   expect(order.every((index, i) => index > -1 && (i === 0 || index > order[i - 1]))).toBe(true);
   expect(html).toContain('<p class="greeting">Dear Doctor,</p>');
   expect(html).toMatch(/<p class="opening">\s*Thank you for assessing and managing this patient, seen at our screening clinic on 2026-12-13\.\s*<\/p>/);
