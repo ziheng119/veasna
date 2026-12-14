@@ -53,7 +53,8 @@ interface QueuePatientPickerProps {
 
 // The actions on a queue card (Clear TB, Next, Send to, Discharge): stacked down the card's right
 // edge, each an icon and its label on one line, so the card stays as tall as the patient's details.
-const CARD_ACTION = "h-8 w-full justify-start gap-1.5 px-2 text-xs font-normal";
+// On touch screens each is 40px tall, to be easy to tap.
+const CARD_ACTION = "h-8 w-full justify-start gap-1.5 px-2 text-xs font-normal pointer-coarse:h-10";
 
 export default function QueuePatientPicker({
   station,
@@ -279,7 +280,7 @@ export default function QueuePatientPicker({
               type="button"
               variant="ghost"
               size="icon"
-              className="size-7 animate-in fade-in zoom-in-75 duration-150"
+              className="size-7 animate-in fade-in zoom-in-75 duration-150 pointer-coarse:size-9"
               aria-expanded={!compact}
               aria-label={compact ? "Show queue" : "Fold queue"}
               title={compact ? "Show queue" : "Fold queue"}

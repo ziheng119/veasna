@@ -3,7 +3,7 @@
 import { ComponentType, PointerEvent, ReactNode, useState } from "react";
 import { createPortal } from "react-dom";
 import * as Menu from "@radix-ui/react-dropdown-menu";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, UserRound } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export interface AccountMenuItem {
@@ -47,15 +47,18 @@ export default function AccountMenu({ username, items, note }: { username: strin
   return (
     <Menu.Root open={open} onOpenChange={changeOpen} modal={false}>
       <Menu.Trigger asChild>
-        <button type="button"
+        {/* On phones the button is a person icon, so the top bar's page button has room for the page's
+            name; the username shows at the top of the open menu. */}
+        <button type="button" aria-label={`Account: ${username}`}
           className={cn(
-            "group inline-flex h-9 items-center gap-2 rounded-lg bg-muted px-3 text-sm font-semibold text-foreground outline-none",
+            "group inline-flex h-9 w-9 items-center justify-center gap-2 rounded-lg bg-muted text-sm font-semibold text-foreground outline-none md:w-auto md:px-3",
             "transition-[background-color,transform] duration-200 hover:bg-accent active:scale-95 focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transform-none",
             // The open menu's top row takes its place.
             "data-[state=open]:invisible",
           )}>
-          {username}
-          <ChevronDown className="size-4 transition-transform duration-300 group-hover:translate-y-0.5 motion-reduce:transition-none" aria-hidden="true" />
+          <UserRound className="size-4 md:hidden" aria-hidden="true" />
+          <span className="hidden md:inline">{username}</span>
+          <ChevronDown className="hidden size-4 transition-transform duration-300 group-hover:translate-y-0.5 motion-reduce:transition-none md:block" aria-hidden="true" />
         </button>
       </Menu.Trigger>
       <Menu.Portal>

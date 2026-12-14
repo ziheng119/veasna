@@ -14,6 +14,7 @@ import GuideButton from "@/components/guide/GuideButton";
 import AccountMenu, { AccountMenuItem } from "./AccountMenu";
 import SearchBar from "./SearchBar";
 import PermissionSummary from "./PermissionSummary";
+import PageMenu from "./PageMenu";
 
 const MIN_SPIN_MS = 600;
 
@@ -59,9 +60,10 @@ export default function TopNav() {
     router.push("/login");
   };
 
-  const isActive = (path: string) => {
-    return pathname === path;
-  };
+  // Pharmacy's own pages (e.g. its Dashboard) count as Pharmacy.
+  const isActive = (path: string) =>
+    pathname === path || (path === "/pharmacy" && pathname.startsWith("/pharmacy/"));
+  const pageLinks = NAVIGATION.filter(item => canAccessPage(user, item.href));
 
   const linkBaseClass = "rounded-md px-2 py-2 xl:px-3 text-sm font-semibold transition-[color,background-color,transform] duration-200 hover:-translate-y-px active:translate-y-0 active:scale-95 motion-reduce:transform-none";
   const activeLinkClass = "bg-primary/10 text-primary";
@@ -86,14 +88,16 @@ export default function TopNav() {
 
   return (
     <nav className="sticky top-0 z-40 border-b border-border bg-card/95 backdrop-blur">
-      <div className="mx-auto flex w-full max-w-[1600px] items-center justify-between px-4 py-3 xl:px-6">
-        {/* Search for anyone in today's clinic, then the page links */}
-        <div className="flex min-w-0 items-center gap-3">
+      <div className="mx-auto flex w-full max-w-[1600px] items-center justify-between gap-2 px-3 py-2 md:px-4 md:py-3 xl:px-6">
+        {/* Search for anyone in today's clinic, then the page links: on phones folded into one
+            button naming the current page, so the bar stays one row. */}
+        <div className="flex min-w-0 items-center gap-2 md:gap-3">
           {user?.token && <SearchBar />}
-          <div className="flex flex-wrap items-center gap-1" data-tour="nav">
-            {NAVIGATION.filter(item => canAccessPage(user, item.href)).map(item => (
+          {pageLinks.length > 0 && <PageMenu links={pageLinks} isActive={isActive} className="md:hidden" />}
+          <div className="hidden flex-wrap items-center gap-1 md:flex" data-tour="nav">
+            {pageLinks.map(item => (
               <Link key={item.href} href={item.href}
-                className={`${linkBaseClass} ${isActive(item.href) || (item.href === "/pharmacy" && pathname.startsWith("/pharmacy/")) ? activeLinkClass : inactiveLinkClass}`}>
+                className={`${linkBaseClass} ${isActive(item.href) ? activeLinkClass : inactiveLinkClass}`}>
                 {item.label}
               </Link>
             ))}
@@ -101,7 +105,7 @@ export default function TopNav() {
         </div>
 
         {/* Refresh Button */}
-        <div className="flex items-center gap-3">
+        <div className="flex shrink-0 items-center gap-1.5 md:gap-3">
           <Button
             onClick={handleRefresh}
             disabled={isRefreshing}
@@ -129,7 +133,7 @@ export default function TopNav() {
         </div>
       </div>
       {user?.role === "user" && user.screening_date && (
-        <p className="mx-auto w-full max-w-[1600px] px-4 pb-2 text-xs text-muted-foreground xl:px-6">
+        <p className="mx-auto w-full max-w-[1600px] px-3 pb-2 text-xs text-muted-foreground md:px-4 xl:px-6">
           Screening day {formatDayLabel(user.screening_date)}
         </p>
       )}

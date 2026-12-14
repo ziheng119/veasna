@@ -234,6 +234,11 @@ A few things worth knowing:
   For a screening-day account it also shows what the account may do (green bubbles, left)
   and may not do (red bubbles, right); its screening
   day shows in a line under the top bar.
+- **Phones and tablets.** On a phone the page links fold into one button naming the
+  page you are on (tap it for the same pages, in the same order), and the account menu
+  is a person icon. On any touch screen buttons are larger (40–44px) and tapping a
+  greyed-out button shows why it can't be used yet. The copyright footer shows only
+  on screens 1024px wide and up.
 - **Patient List** (the first tab) opens sorted by **Last Seen**, most recent first: today's patients
   on top, the most recently registered first. Click any column header to sort by it
   (the sorted header is raised and bold, with a coloured arrow); click again to

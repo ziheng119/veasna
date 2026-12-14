@@ -269,7 +269,13 @@ and don't load fonts from the internet.
 
 A sticky top bar (nav links on the left, refresh, account menu and the ? guide on the
 right) sits above a centred content area with a maximum width of 1600px and 24px side
-padding. Pages are stacks of cards with 20px gaps.
+padding. Pages are stacks of cards with 20px gaps. The layout is as tall as the visible screen
+(`h-dvh`), so sticky buttons are never under a phone browser's toolbar.
+
+Below `md` (768px, phones) the bar stays one row: the page links fold into one button that
+names the current page and opens the same links in the same order (`PageMenu`), the account
+button is a person icon (the username tops its open menu), and side padding drops to 12px.
+The copyright footer shows only from `lg`.
 
 Station pages pair a queue card with the open patient's forms. From the `xl` breakpoint
 (1280px) they sit side by side as panes that scroll on their own. The queue folds to a
@@ -322,7 +328,10 @@ their members' cards.
 ## Components
 
 ### Buttons
-Tactile and confident, but small: 36px tall, 14px medium text.
+Tactile and confident, but small: 36px tall, 14px medium text. On touch screens
+(`pointer-coarse`) they grow to finger size: 44px (small ones 40px, queue-card actions 40px);
+with a mouse they keep these sizes. A greyed-out button explains itself on hover, and on touch
+when tapped (`DisabledActionHint`).
 - **Shape:** gently rounded (8.4px). Small 32px and large 40px sizes exist, plus a 36px square icon button.
 - **Primary:** Project Battambang blue with near-white text.
 - **Success:** Done Green, used when a step is complete ("Save & next" on a finished form), with a one-off pop and glow as it turns green.
