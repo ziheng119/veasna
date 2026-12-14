@@ -235,7 +235,7 @@ export default function SearchBar() {
               size="icon"
               aria-label="Close clinic search"
               onClick={closeSearch}
-              className="group size-7 rounded-full"
+              className="group size-7 rounded-full pointer-coarse:size-9"
             >
               <CrossIcon width={20} height={20} color="currentColor" />
             </Button>
