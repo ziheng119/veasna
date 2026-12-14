@@ -46,6 +46,14 @@ reporting on a trip afterwards.
   before), **All time**, or **Choose dates** (from and to, by visit date). It is the
   station's **Referral list** pop-up for those dates; the types are edited on
   [Station data](station-data.md).
+  **Print referral letters** (with the **Print and download** permission) prints a letter for
+  every patient shown, each on its own A4 page, in the order of the tables. The letter has the
+  Project Battambang letterhead, "Referred to" the referral type (with the referral date if
+  one is set), the patient's names, sex, date of birth and phone, and the diagnosis. It is
+  dated the screening day and signed off by CARIS Foundation, with the signature, name and
+  date left blank to fill in by hand. The station's **Referral list** pop-up has the same
+  button. Printing never changes any record. The organisation name is
+  `PARTNER_NGO_ORGANISATION` in `apps/frontend/src/constants/partnerNgo.ts`.
 - **Optician referrals** lists the patients Partner NGO marked **Suspected myopia** → **Send to optician** for
   (under the eye readings), newest visit first: name, markers, sex, date of birth, phone,
   address, and the Snellen readings taken (L left eye, R right eye) with the Partner NGO notes.

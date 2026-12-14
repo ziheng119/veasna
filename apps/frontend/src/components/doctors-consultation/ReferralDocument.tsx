@@ -1,4 +1,5 @@
 /* eslint-disable @next/next/no-head-element, @next/next/no-img-element -- Standalone print document, not a Next route. */
+import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { printPageCss } from "@/lib/printPage";
 import { unknownBirthDateText } from "@/lib/birthDate";
@@ -99,8 +100,17 @@ function ReferralPage({ referral, patient, visitId, hef, visitDate, logoUrl }: P
 
 /** One print job, sharing the individual template; every referral starts a fresh page. */
 export function referralBatchDocumentHtml(referrals: PrintableReferral[], { logoUrl }: PrintOptions = {}) {
+  return letterDocumentHtml(`${LETTERHEAD.organisation} — Referral`,
+    referrals.map(item => <ReferralPage key={item.visitId} {...item} logoUrl={logoUrl} />));
+}
+
+/**
+ * A printable document of referral letters, one <article> per letter, each starting a fresh A4 page.
+ * The styles are shared by every kind of referral letter (Consult and Partner NGO).
+ */
+export function letterDocumentHtml(title: string, pages: ReactNode) {
   return "<!doctype html>" + renderToStaticMarkup(<html lang="en"><head>
-    <meta charSet="utf-8" /><title>{`${LETTERHEAD.organisation} — Referral`}</title>
+    <meta charSet="utf-8" /><title>{title}</title>
     <style>{`
       ${printPageCss("A4", "12mm 16mm", "article")}
       * { box-sizing: border-box; }
@@ -138,5 +148,5 @@ export function referralBatchDocumentHtml(referrals: PrintableReferral[], { logo
       .unsigned { font-weight: bold; margin-top: 3mm; font-size: 10pt; }
       footer { border-top: 1px solid #aaa; padding: 2mm 0; font-size: 8.5pt; color: #555; }
     `}</style>
-  </head><body>{referrals.map(item => <ReferralPage key={item.visitId} {...item} logoUrl={logoUrl} />)}</body></html>);
+  </head><body>{pages}</body></html>);
 }
