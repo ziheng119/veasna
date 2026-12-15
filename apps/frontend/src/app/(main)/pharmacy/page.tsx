@@ -9,6 +9,7 @@ import { useUserStore } from "@/stores/useUserStore"
 import { can } from "@/lib/permissions"
 import { useRealtimeStore } from "@/stores/useRealtimeStore"
 import { DashboardStats } from "@/components/pharmacy/DashboardStats"
+import DownloadStockButton from "@/components/pharmacy/DownloadStockButton"
 import { MedicationTable } from "@/components/pharmacy/MedicationTable"
 import { DispenseForm } from "@/components/pharmacy/DispenseForm"
 import { retryableRequestId } from "@/lib/requestId"
@@ -94,11 +95,12 @@ export default function Pharmacy() {
 
     return (
       <div className={PAGE_SHELL}>
-        <PageHeader title="Pharmacy" actions={
+        <PageHeader title="Pharmacy" actions={<>
+          <DownloadStockButton />
           <Button asChild variant="outline">
             <Link href="/pharmacy/dashboard"><Settings aria-hidden="true" />Manage inventory</Link>
           </Button>
-        } />
+        </>} />
 
         {stats && <DashboardStats stats={stats} />}
 

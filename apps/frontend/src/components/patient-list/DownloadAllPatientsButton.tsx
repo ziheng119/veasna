@@ -11,13 +11,12 @@ import { can } from "@/lib/permissions";
 import { downloadFile, toCsv } from "@/components/analytics/exportCsv";
 import { hostToday } from "@/stores/useHostClockStore";
 import { apiFetch, readError } from "@/lib/api/request";
+import { downloadWorkbook } from "@/lib/api/downloadWorkbook";
 
 const formats = [
   { extension: "xlsx", label: "Excel (.xlsx)" },
   { extension: "csv", label: "CSV (.csv)" },
 ] as const;
-const workbookType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
-const zipFileHeader = 0x504b0304;
 
 export default function DownloadAllPatientsButton() {
   const user = useUserStore((state) => state.user);
@@ -27,29 +26,22 @@ export default function DownloadAllPatientsButton() {
   const download = async (format: (typeof formats)[number]["extension"]) => {
     setBusy(true);
     try {
-      const query = format === "xlsx" ? "?format=xlsx" : "";
-      const res = await apiFetch(`${backend_url}/api/export/patients${query}`, {
+      const filename = `veasna-all-patients-${hostToday()}.${format}`;
+      if (format === "xlsx") {
+        // Every patient and visit: allow longer than an ordinary request.
+        const saved = await downloadWorkbook("export/patients?format=xlsx", filename, user?.token, {
+          timeoutMs: 120_000, invalid: "The host returned an invalid Excel file. Try again or choose CSV.",
+        });
+        if (saved) toast.success("Excel workbook ready.");
+        else toast("There are no patients to download yet.");
+        return;
+      }
+      const res = await apiFetch(`${backend_url}/api/export/patients`, {
         cache: "no-store",
         headers: { Authorization: `Bearer ${user?.token}` },
-        // Every patient and visit: allow longer than an ordinary request.
         timeoutMs: 120_000,
       });
       if (!res.ok) throw new Error(await readError(res, "Download failed"));
-      if (res.status === 204) {
-        toast("There are no patients to download yet.");
-        return;
-      }
-      const filename = `veasna-all-patients-${hostToday()}.${format}`;
-      if (format === "xlsx") {
-        const workbook = await res.blob();
-        const header = new DataView(await workbook.slice(0, 4).arrayBuffer());
-        if (workbook.type !== workbookType || header.byteLength !== 4 || header.getUint32(0) !== zipFileHeader) {
-          throw new Error("The host returned an invalid Excel file. Try again or choose CSV.");
-        }
-        downloadFile(workbook, filename);
-        toast.success("Excel workbook ready.");
-        return;
-      }
       const rows: Record<string, string | number | boolean | null>[] = await res.json();
       if (!rows.length) {
         toast("There are no patients to download yet.");

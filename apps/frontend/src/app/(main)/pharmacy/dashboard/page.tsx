@@ -8,6 +8,7 @@ import Link from "next/link"
 import { LayoutDashboard } from "lucide-react"
 import { PlusIcon } from "@/assets/icons"
 import { AddDrugSidebar } from "@/components/pharmacy/AddDrugSidebar"
+import DownloadStockButton from "@/components/pharmacy/DownloadStockButton"
 import { FullSearchBar } from "@/components/patient-list/FullSearchBar"
 import { getDrugs, addDrug, updateDrugCount, updateDrugName, updateDrugUnit, updateDrugStockLevel, deleteDrug, AddDrugPayload } from "@/lib/api/pharmacy/pharmacy"
 import { DrugUnit, unitWord } from "@/constants/drugUnits"
@@ -132,11 +133,12 @@ export default function PharmacyDashboard() {
 
     return (
       <div className={PAGE_SHELL}>
-          <PageHeader title="Manage inventory" actions={
+          <PageHeader title="Manage inventory" actions={<>
+            <DownloadStockButton />
             <Button asChild variant="outline">
               <Link href="/pharmacy"><LayoutDashboard aria-hidden="true" />View pharmacy</Link>
             </Button>
-          } />
+          </>} />
 
             <div className="flex items-center justify-between">
               <FullSearchBar

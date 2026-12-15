@@ -117,4 +117,4 @@ async function createPatientWorkbook(rows) {
   return workbook.xlsx.writeBuffer();
 }
 
-module.exports = { createPatientWorkbook, WorkbookLimitError };
+module.exports = { createPatientWorkbook, WorkbookLimitError, cellValue };
