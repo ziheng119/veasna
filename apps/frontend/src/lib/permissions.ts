@@ -17,7 +17,7 @@ export const PERMISSIONS = [
   { key: "view_past_visits", label: "See past visits", description: "Open the records of visits from earlier days: a patient's visit history.", group: "Patients", requires: ["view_past"] },
   { key: "edit_past", label: "Edit past visits", description: "Correct the records of visits from earlier days.", group: "Patients", requires: ["edit_today", "view_past_visits"] },
   { key: "pharmacy", label: "Pharmacy stock", description: "Add drugs, change stock counts, dispense and cancel prescriptions.", group: "Extras" },
-  { key: "print", label: "Print and download", description: "Print referrals and download the patient data spreadsheet.", group: "Extras" },
+  { key: "print", label: "Print and download", description: "Print referrals and download the patient data and pharmacy stock spreadsheets.", group: "Extras" },
   { key: "analytics", label: "Analytics", description: "Open the Analytics page: totals, trends and referral lists.", group: "Extras" },
 ] as const satisfies readonly { key: string; label: string; description: string; group: string; requires?: readonly string[] }[];
 

@@ -69,7 +69,7 @@ permission reaches devices signed in with the account on their next page change.
 | **See past visits** | The records of earlier visits: **Past visits** on queue cards, every visit in Visit History, and earlier days in the queue, referral and prescription lists and the download. Ticks **See past patients** | Only that day's visits |
 | **Edit past visits** | Correcting visits from earlier days. Ticks **Edit today's queue** and **See past visits** | Earlier visits are read-only |
 | **Pharmacy stock** | Adding medicines, changing stock counts and names, dispensing, and cancelling prescriptions | The pharmacy is read-only; the dispense buttons are not shown |
-| **Print and download** | **Save & print referral**, **Print referrals** (Consult and Analytics) and **Download patient data** (Excel or CSV). Without **See past visits**, only that day's visits are printed or downloaded | The print and download buttons are not shown |
+| **Print and download** | **Save & print referral**, **Print referrals** (Consult and Analytics), **Download patient data** (Excel or CSV) and **Download stock (Excel)** on Pharmacy. Without **See past visits**, only that day's visits are printed or downloaded | The print and download buttons are not shown |
 | **Analytics** | The **Analytics** page, including the referral lists | Analytics is not in the menu |
 
 Unticking a permission also unticks the ones that need it, and the pop-up says what else
@@ -95,6 +95,7 @@ a visit, a referral or a medicine.
 | Open **Analytics** | **Analytics** | Yes |
 | Print a referral, or referrals for a day, a period or every date at once | **Print and download** | Yes |
 | **Download patient data** (Patient List) | **Print and download** | Yes |
+| **Download stock (Excel)** (Pharmacy and Manage inventory) | **Print and download** | Yes |
 | Change the choices in station forms (**Station data**) | No | Yes |
 | Create, change or remove screening-day accounts (**Accounts**) | No | Yes |
 | Register a patient or start a new visit | **Edit today's queue** | Yes |

@@ -1,5 +1,6 @@
 // routes/export.js
 // GET /api/export/patients - patient reporting rows for CSV, or a workbook with ?format=xlsx.
+// GET /api/export/pharmacy - the pharmacy stock as a workbook.
 // The print permission and visit date scope are enforced by authorizeApi.
 const express = require('express');
 const router = express.Router();
@@ -9,6 +10,10 @@ const { visitOnDaySql } = require('../utils/dayScope');
 const { currentVisitDate } = require('../utils/queueNumber');
 const { createPatientWorkbook, WorkbookLimitError } = require('../utils/patientWorkbook');
 const { routeOrderSql } = require('../utils/stationRoute');
+const { createPharmacyWorkbook } = require('../utils/pharmacyWorkbook');
+const { RESERVED_SQL } = require('../utils/pharmacyStock');
+const { stockBandSql } = require('../utils/drugUnits');
+const { ensureDrugUnits } = require('../utils/ensureSchema');
 
 router.get('/patients', authenticateToken, async (req, res) => {
   const { rows } = await db.query(`
@@ -80,6 +85,33 @@ router.get('/patients', authenticateToken, async (req, res) => {
     return res.status(422).json({ error: error.message });
   }
   return res.attachment(`veasna-all-patients-${currentVisitDate()}.xlsx`).send(workbook);
+});
+
+// Every drug, A to Z, with what pending prescriptions reserve and the stock status shown on the
+// Inventory badge (bands on available stock against the total stock level, utils/drugUnits.js).
+router.get('/pharmacy', authenticateToken, async (req, res) => {
+  try {
+    // The stock columns the Pharmacy page adds on first use, so a new host can export straight away.
+    await ensureDrugUnits();
+    const band = stockBandSql('d.available_count', 'd.total_stock_level');
+    const { rows } = await db.query(`
+      SELECT d.drug_name, d.unit, d.stock_count, d.reserved_count, d.available_count, d.total_stock_level,
+        CASE WHEN ${band.out} THEN 'Out of stock' WHEN ${band.low} THEN 'Low'
+             WHEN ${band.medium} THEN 'Medium' ELSE 'In stock' END AS stock_status,
+        TO_CHAR(d.last_updated_at, 'YYYY-MM-DD HH24:MI') AS last_updated_at, u.username AS last_updated_by
+      FROM (SELECT p.*, ${RESERVED_SQL} AS reserved_count, p.stock_count - ${RESERVED_SQL} AS available_count
+            FROM pharmacy p) d
+      LEFT JOIN users u ON u.id = d.last_updated_by
+      ORDER BY d.drug_name ASC, d.id ASC
+    `);
+    res.setHeader('Cache-Control', 'no-store');
+    if (!rows.length) return res.status(204).end();
+    const workbook = await createPharmacyWorkbook(rows);
+    return res.attachment(`veasna-pharmacy-stock-${currentVisitDate()}.xlsx`).send(workbook);
+  } catch (error) {
+    console.error('Pharmacy stock export failed:', error);
+    return res.status(500).json({ error: 'Unable to export the pharmacy stock. Please try again.' });
+  }
 });
 
 module.exports = router;

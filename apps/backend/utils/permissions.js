@@ -25,7 +25,7 @@ function normalizeRole(role) {
 //               and downloads of earlier days' visits). Without it an account sees its day's visits only.
 //   edit_past   Correct visits from earlier days.
 //   pharmacy    Add drugs, change stock counts, dispense and cancel prescriptions.
-//   print       Print referrals and download all patient data.
+//   print       Print referrals and download all patient data and the pharmacy stock.
 //   analytics   The Analytics page.
 // Deleting records, Station data and Accounts stay admin-only.
 const PERMISSIONS = ["view_today", "edit_today", "view_past", "view_past_visits", "edit_past", "pharmacy", "print", "analytics"];

@@ -223,7 +223,9 @@ A few things worth knowing:
   Prescriptions to dispense**, or cancels it to release the stock. Dispensing needs
   the admin account or the **Pharmacy stock** permission. On **Pharmacy → Inventory**, the
   medication table sorts by any column, like Patient List (A to Z by drug name at first),
-  and its headers stay in place while the list scrolls.
+  and its headers stay in place while the list scrolls. **Download stock (Excel)**, on
+  Pharmacy and Manage inventory, saves every drug's counts, total stock level and stock
+  status as a spreadsheet (with the **Print and download** permission).
 - **Referral letters** print with the logo saved at
   `apps/frontend/public/btb-logo.png`, if there is one.
 - Queues, patient lists and open forms update automatically on every device when

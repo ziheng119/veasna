@@ -261,6 +261,10 @@ with a message that the screening has ended. See [accounts](../../docs/user-role
   Add `?format=xlsx` to download an Excel workbook of the same rows, with station headings on the
   first row and field names on the second. An empty Excel export returns `204`. Both formats require
   `print`. Without `view_past_visits`, they include only visits on the account's day.
+- **GET** `export/pharmacy` downloads the pharmacy stock as an Excel workbook, one row per drug (A to Z):
+  drug, unit, on the shelf, reserved for pending prescriptions, available, total stock level,
+  available as % of that level, stock status (Out of stock, Low, Medium or In stock, as on the
+  Inventory badge), last updated and by whom. No drugs returns `204`. Requires `print`.
 - **DELETE** `visits/{id}`: removes a visit and all its records. Admin only.
 
 ---
